@@ -140,3 +140,12 @@
   3. 旧工作室进程未完全退出，导致请求命中旧代码（测试出现“通过但回复空”）→ 清理全部 `studio.py` 进程后在 8765 端口重启，四个模型复测均返回“连接正常”。
   4. 聊天界面把模型返回的 Markdown 粗体 `**` 原样显示 → 前端增加安全格式化（先转义再处理加粗/行内代码）。
 - 真实对话联调：以“主创助理（总控）”角色对滨江项目提问，GLM 5.3 返回三段建议（能帮什么、必须由用户确认什么、需用户提供的资料），标签为“AI 建议（待确认）”，对话写入 `projects/riverfront-creative-center/studio/chat.json`；无头截图确认界面不再提示未配置模型。
+
+### 22. 探测 Gemini 生图/识图与 OpenRouter 免费媒体能力
+- Gemini 接口：`generativelanguage.googleapis.com` 解析到 172.217.x.x，TCP 443 连接超时（curl 退出码 28）；模型列表与 interactions 请求均超时，因此该密钥在本机网络环境下暂时无法验证或接入；密钥未写入任何文件或配置。
+- OpenRouter 探测：当前 448 个模型中，能输出图片的模型 14 个，全部为收费模型，0 个免费生图模型。
+- 免费识图实测（发送本地效果图缩略图）：
+  - `nvidia/nemotron-3.5-super-vl:free`、`nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`：HTTP 503，上游提示 content safety screening temporarily unavailable；
+  - `google/gemma-4-31b-it:free`、`google/gemma-4-26b-a4b-it:free`：HTTP 429，免费共享池限流；
+  - `openrouter/free`：HTTP 503（自动路由到上述不可用上游）。
+- 结论：目前免费识图与免费生图均不可稳定使用；效果图仍由本地离线绘图引擎生成（不依赖模型）。未改动业务代码。

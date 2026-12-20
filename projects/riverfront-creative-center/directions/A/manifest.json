@@ -1,0 +1,241 @@
+{
+  "direction_id": "A",
+  "name": "曲水云院",
+  "archetype": "courtyard",
+  "generated_at": "2026-12-20 15:38:53",
+  "sheets": [
+    {
+      "key": "site_plan",
+      "sheet_no": "Z-01",
+      "title": "总平面图",
+      "title_en": "SITE PLAN",
+      "kind": "site",
+      "file_svg": "drawings/Z-01_site_plan.svg",
+      "file_png": "drawings/png/Z-01_site_plan.png",
+      "width": 1600,
+      "height": 1130,
+      "rendered": true
+    },
+    {
+      "key": "basement",
+      "sheet_no": "A-00",
+      "title": "地下一层平面图",
+      "title_en": "BASEMENT FLOOR PLAN",
+      "kind": "basement",
+      "file_svg": "drawings/A-00_basement.svg",
+      "file_png": "drawings/png/A-00_basement.png",
+      "width": 1600,
+      "height": 1130,
+      "rendered": true
+    },
+    {
+      "key": "floor_1",
+      "sheet_no": "A-01",
+      "title": "首层平面图",
+      "title_en": "GROUND FLOOR PLAN",
+      "kind": "floor",
+      "file_svg": "drawings/A-01_floor_1.svg",
+      "file_png": "drawings/png/A-01_floor_1.png",
+      "width": 1600,
+      "height": 1130,
+      "rendered": true
+    },
+    {
+      "key": "floor_2",
+      "sheet_no": "A-02",
+      "title": "二层平面图",
+      "title_en": "FLOOR 2 PLAN",
+      "kind": "floor",
+      "file_svg": "drawings/A-02_floor_2.svg",
+      "file_png": "drawings/png/A-02_floor_2.png",
+      "width": 1600,
+      "height": 1130,
+      "rendered": true
+    },
+    {
+      "key": "floor_3",
+      "sheet_no": "A-03",
+      "title": "三层平面图",
+      "title_en": "FLOOR 3 PLAN",
+      "kind": "floor",
+      "file_svg": "drawings/A-03_floor_3.svg",
+      "file_png": "drawings/png/A-03_floor_3.png",
+      "width": 1600,
+      "height": 1130,
+      "rendered": true
+    },
+    {
+      "key": "floor_4",
+      "sheet_no": "A-04",
+      "title": "四层平面图",
+      "title_en": "FLOOR 4 PLAN",
+      "kind": "floor",
+      "file_svg": "drawings/A-04_floor_4.svg",
+      "file_png": "drawings/png/A-04_floor_4.png",
+      "width": 1600,
+      "height": 1130,
+      "rendered": true
+    },
+    {
+      "key": "floor_5",
+      "sheet_no": "A-05",
+      "title": "五层平面图",
+      "title_en": "FLOOR 5 PLAN",
+      "kind": "floor",
+      "file_svg": "drawings/A-05_floor_5.svg",
+      "file_png": "drawings/png/A-05_floor_5.png",
+      "width": 1600,
+      "height": 1130,
+      "rendered": true
+    },
+    {
+      "key": "floor_6",
+      "sheet_no": "A-06",
+      "title": "六层平面图",
+      "title_en": "FLOOR 6 PLAN",
+      "kind": "floor",
+      "file_svg": "drawings/A-06_floor_6.svg",
+      "file_png": "drawings/png/A-06_floor_6.png",
+      "width": 1600,
+      "height": 1130,
+      "rendered": true
+    },
+    {
+      "key": "roof",
+      "sheet_no": "A-07",
+      "title": "屋顶层平面图",
+      "title_en": "ROOF PLAN",
+      "kind": "roof",
+      "file_svg": "drawings/A-07_roof.svg",
+      "file_png": "drawings/png/A-07_roof.png",
+      "width": 1600,
+      "height": 1130,
+      "rendered": true
+    },
+    {
+      "key": "elevation_south",
+      "sheet_no": "E-01",
+      "title": "南立面图",
+      "title_en": "SOUTH ELEVATION",
+      "kind": "elevation",
+      "file_svg": "drawings/E-01_elevation_south.svg",
+      "file_png": "drawings/png/E-01_elevation_south.png",
+      "width": 1600,
+      "height": 1130,
+      "rendered": true
+    },
+    {
+      "key": "elevation_north",
+      "sheet_no": "E-02",
+      "title": "北立面图",
+      "title_en": "NORTH ELEVATION",
+      "kind": "elevation",
+      "file_svg": "drawings/E-02_elevation_north.svg",
+      "file_png": "drawings/png/E-02_elevation_north.png",
+      "width": 1600,
+      "height": 1130,
+      "rendered": true
+    },
+    {
+      "key": "elevation_east",
+      "sheet_no": "E-03",
+      "title": "东立面图",
+      "title_en": "EAST ELEVATION",
+      "kind": "elevation",
+      "file_svg": "drawings/E-03_elevation_east.svg",
+      "file_png": "drawings/png/E-03_elevation_east.png",
+      "width": 1600,
+      "height": 1130,
+      "rendered": true
+    },
+    {
+      "key": "elevation_west",
+      "sheet_no": "E-04",
+      "title": "西立面图",
+      "title_en": "WEST ELEVATION",
+      "kind": "elevation",
+      "file_svg": "drawings/E-04_elevation_west.svg",
+      "file_png": "drawings/png/E-04_elevation_west.png",
+      "width": 1600,
+      "height": 1130,
+      "rendered": true
+    },
+    {
+      "key": "section_1-1",
+      "sheet_no": "P-01",
+      "title": "1-1 剖面图",
+      "title_en": "SECTION 1-1 · EAST–WEST",
+      "kind": "section",
+      "file_svg": "drawings/P-01_section_1-1.svg",
+      "file_png": "drawings/png/P-01_section_1-1.png",
+      "width": 1600,
+      "height": 1130,
+      "rendered": true
+    },
+    {
+      "key": "section_2-2",
+      "sheet_no": "P-02",
+      "title": "2-2 剖面图",
+      "title_en": "SECTION 2-2 · NORTH–SOUTH",
+      "kind": "section",
+      "file_svg": "drawings/P-02_section_2-2.svg",
+      "file_png": "drawings/png/P-02_section_2-2.png",
+      "width": 1600,
+      "height": 1130,
+      "rendered": true
+    }
+  ],
+  "renderings": [
+    {
+      "key": "axo_02_sw",
+      "title": "场地鸟瞰 · 西南视角",
+      "kind": "axo",
+      "file_svg": "renderings/axo_02_sw.svg",
+      "file_png": "renderings/png/axo_02_sw.png",
+      "width": 1920,
+      "height": 1080,
+      "rendered": true
+    },
+    {
+      "key": "axo_01_se",
+      "title": "场地鸟瞰 · 东南视角",
+      "kind": "axo",
+      "file_svg": "renderings/axo_01_se.svg",
+      "file_png": "renderings/png/axo_01_se.png",
+      "width": 1920,
+      "height": 1080,
+      "rendered": true
+    },
+    {
+      "key": "rendering_01_entrance",
+      "title": "主入口广场 · 人视",
+      "kind": "perspective",
+      "file_svg": "renderings/rendering_01_entrance.svg",
+      "file_png": "renderings/png/rendering_01_entrance.png",
+      "width": 1920,
+      "height": 1080,
+      "rendered": true
+    },
+    {
+      "key": "rendering_02_courtyard",
+      "title": "中央庭院 · 人视",
+      "kind": "perspective",
+      "file_svg": "renderings/rendering_02_courtyard.svg",
+      "file_png": "renderings/png/rendering_02_courtyard.png",
+      "width": 1920,
+      "height": 1080,
+      "rendered": true
+    },
+    {
+      "key": "rendering_03_signature",
+      "title": "滨水步道 / 空中露台 · 场景",
+      "kind": "perspective",
+      "file_svg": "renderings/rendering_03_signature.svg",
+      "file_png": "renderings/png/rendering_03_signature.png",
+      "width": 1920,
+      "height": 1080,
+      "rendered": true
+    }
+  ],
+  "errors": []
+}

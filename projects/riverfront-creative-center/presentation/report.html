@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>滨江创意文化中心 · 建筑概念方案设计成果</title>
+<style>
+:root{--paper:#F4F0E8;--paper2:#EAE3D6;--ink:#1E2B29;--muted:#68746E;--line:#D6CEC0;--white:#FDFBF7;--accent:#B65C38;--sage:#5F7F72;--ochre:#C29A58;--dark:#1A2523;--radius:12px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:78px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC","Hiragino Sans GB",sans-serif;line-height:1.75;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.top-progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,#B65C38,#C29A58,#5F7F72);z-index:1000}
+.nav{position:fixed;top:0;left:0;right:0;height:64px;background:rgba(244,240,232,.92);backdrop-filter:blur(12px);border-bottom:1px solid rgba(30,43,41,.08);z-index:900;display:flex;align-items:center}
+.nav .inner{width:100%;max-width:1320px;margin:0 auto;padding:0 26px;display:flex;align-items:center;gap:22px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.5px;white-space:nowrap}
+.brand i{width:22px;height:22px;background:var(--accent);display:inline-block;border-radius:3px;position:relative}
+.brand i::after{content:"";position:absolute;inset:5px;border:1.5px solid var(--paper)}
+.nav-links{display:flex;gap:6px;margin-left:auto;overflow:auto;scrollbar-width:none}
+.nav-links a{padding:8px 12px;border-radius:999px;font-size:13.5px;color:#3D4A45;white-space:nowrap;transition:.2s}
+.nav-links a:hover{background:#E8E0D2}
+.nav-links a.active{background:var(--ink);color:var(--paper)}
+.nav-actions{display:flex;gap:8px;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border-radius:999px;border:1px solid transparent;font-size:13.5px;font-weight:600;transition:.22s}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#9E4C2C;transform:translateY(-1px)}
+.btn-dark{background:var(--ink);color:var(--paper)}
+.btn-dark:hover{background:#2C3B37;transform:translateY(-1px)}
+.btn-outline{border-color:rgba(30,43,41,.22);color:var(--ink);background:rgba(253,251,247,.6)}
+.btn-outline:hover{border-color:var(--ink);background:#fff}
+.btn-ghost{color:#E9EFE9;border-color:rgba(255,255,255,.32);background:rgba(255,255,255,.06)}
+.btn-ghost:hover{background:rgba(255,255,255,.15)}
+.wrap{max-width:1320px;margin:0 auto;padding:0 28px}
+.hero{position:relative;min-height:92vh;padding:150px 0 70px;display:flex;align-items:center;color:#F5F1E8;overflow:hidden;background:var(--dark)}
+.hero-bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.9;transform:scale(1.02)}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(18,27,25,.96) 0%,rgba(18,27,25,.86) 36%,rgba(18,27,25,.34) 68%,rgba(18,27,25,.15) 100%)}
+.hero .wrap{position:relative;z-index:2;width:100%}
+.hero .kicker{color:#E7C7AC;letter-spacing:3px;font-size:12.5px;font-weight:700;margin-bottom:20px}
+.hero h1{font-size:clamp(42px,6vw,82px);line-height:1.12;margin:0 0 14px;letter-spacing:3px;font-weight:800}
+.hero .sub{font-size:clamp(18px,2.1vw,27px);color:#E7C7AC;font-weight:700;letter-spacing:4px;margin-bottom:16px}
+.hero .lead{max-width:660px;color:#C4D0C8;font-size:15.5px;line-height:1.9;margin:0 0 28px}
+.hero .chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:26px}
+.hero .chip{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);color:#F2EEE3;padding:8px 14px;border-radius:999px;font-size:13px}
+.hero .chip b{color:#E7C7AC}
+.hero-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-width:740px;margin:26px 0 30px}
+.hero-metrics div{border-left:2px solid var(--accent);padding:2px 0 2px 14px}
+.hero-metrics b{display:block;font-size:23px;letter-spacing:.5px;color:#FAF7EF}
+.hero-metrics span{font-size:12px;color:#9FB1A8}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px}
+.scroll-hint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);z-index:2;color:#B9C7BE;font-size:12px;letter-spacing:2px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.scroll-hint::after{content:"";width:1px;height:32px;background:linear-gradient(#B9C7BE,transparent)}
+section.sec{padding:86px 0;position:relative}
+section.sec.alt{background:#EDE6D9}
+section.sec.dark{background:var(--dark);color:#F2EEE4}
+.sec-head{margin-bottom:40px;max-width:860px}
+.sec-head .kicker{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:2.4px;color:var(--accent);margin-bottom:10px}
+.sec-head .kicker::before{content:"";width:24px;height:2px;background:var(--accent)}
+.sec-head h2{font-size:clamp(28px,3.3vw,42px);line-height:1.25;margin:0 0 10px;letter-spacing:1px}
+.sec-head p{color:var(--muted);font-size:15.5px;margin:0;max-width:760px}
+.dark .sec-head p{color:#A9BBB2}
+.grid{display:grid;gap:20px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:0 10px 34px rgba(35,40,35,.045)}
+.card h3{margin:0 0 8px;font-size:19px}
+.card p{margin:0;color:#43514B;font-size:14.5px}
+.card .num{font-size:13px;font-weight:800;letter-spacing:1.5px;color:var(--accent)}
+.stat .v{font-size:30px;font-weight:800;letter-spacing:.5px;line-height:1.2;margin:4px 0 2px}
+.stat .l{font-size:12.5px;color:var(--muted)}
+.stat .t{font-size:12px;color:var(--accent);font-weight:700;margin-top:4px}
+.cmp-tag{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.5px}
+.tag-pass{background:#E4EEE7;color:#3E6651}
+.tag-warn{background:#F5EAD4;color:#8C6524}
+.tag-fail{background:#F4DCD4;color:#9E3B24}
+.figure{border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);background:#fff;box-shadow:0 14px 40px rgba(30,40,35,.08)}
+.figure img{width:100%;height:auto;cursor:zoom-in;transition:transform .5s ease}
+.figure:hover img{transform:scale(1.018)}
+.figure .cap{padding:12px 16px;font-size:12.5px;color:var(--muted);background:var(--white);border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
+.figure.paperbg{background:#F5F0E6}
+.figure.paperbg img{object-fit:contain}
+.two-col{display:grid;grid-template-columns:1.05fr .95fr;gap:34px;align-items:start}
+.two-col.wide-left{grid-template-columns:1.35fr .65fr}
+.two-col.wide-right{grid-template-columns:.65fr 1.35fr}
+.list{margin:0;padding:0;list-style:none}
+.list li{position:relative;padding-left:22px;margin-bottom:12px;color:#33423D;font-size:14.5px}
+.list li::before{content:"";position:absolute;left:2px;top:11px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.list.dark li{color:#C2CFC7}
+.list.dark li::before{background:var(--ochre)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:8px 16px;font-size:14px;padding:15px 0}
+.kv+.kv{border-top:1px dashed var(--line)}
+.kv span:first-child{color:var(--muted)}
+.kv b{font-weight:700}
+table.tbl{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff;border-radius:10px;overflow:hidden}
+.tbl th{background:var(--ink);color:var(--paper);text-align:left;padding:11px 13px;font-weight:600;font-size:12.5px;letter-spacing:.5px}
+.tbl td{padding:10px 13px;border-bottom:1px solid #EBE5D9;vertical-align:top}
+.tbl tr:nth-child(even) td{background:#F8F4EC}
+.tbl .r{text-align:right}
+.pill-row{display:flex;flex-wrap:wrap;gap:8px}
+.pill{padding:5px 12px;border-radius:999px;background:#EFE8DA;color:#3E4B46;font-size:12.5px;font-weight:600}
+.pill.accent{background:#F2E1D5;color:#9E4C2C}
+/* 方案章节 */
+.dir-head{position:relative;padding:0;border-radius:18px;overflow:hidden;background:var(--ink);color:#F5F1E8;margin-bottom:44px;display:grid;grid-template-columns:1.05fr .95fr;min-height:420px}
+.dir-head .txt{padding:46px 44px;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:2}
+.dir-head .id{font-size:15px;letter-spacing:3px;font-weight:800;color:var(--c,#E7C7AC)}
+.dir-head h3{font-size:clamp(38px,4.6vw,64px);margin:10px 0 8px;letter-spacing:4px;line-height:1.1}
+.dir-head .sub{font-size:18px;font-weight:700;color:#E4D9C9;letter-spacing:2px}
+.dir-head .tag{margin:16px 0 22px;color:#B7C6BD;font-size:14.5px;max-width:560px}
+.dir-head .metrics{display:flex;flex-wrap:wrap;gap:22px}
+.dir-head .metrics b{display:block;font-size:20px}
+.dir-head .metrics span{font-size:11.5px;color:#9FB1A8}
+.dir-head .img{position:relative;min-height:280px}
+.dir-head .img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dir-head .img::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--ink) 0%,rgba(30,43,41,.1) 28%,transparent 100%)}
+.dir-head .score{position:absolute;right:18px;bottom:18px;z-index:3;background:rgba(20,29,27,.82);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px 16px;color:#F5F1E8;font-size:12.5px}
+.dir-head .score b{font-size:23px;color:#E7C7AC;display:block;line-height:1.2}
+.subsec{margin-top:52px;scroll-margin-top:90px}
+.subsec-title{display:flex;align-items:baseline;gap:14px;margin:0 0 18px;font-size:22px;letter-spacing:1px}
+.subsec-title span{font-size:11.5px;letter-spacing:2px;color:var(--accent);font-weight:800}
+.subsec-title::after{content:"";flex:1;height:1px;background:var(--line)}
+.gallery{display:grid;gap:16px}
+.gallery.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gallery.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gallery.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+.moves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.move{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:16px 18px;border-left:4px solid var(--c,var(--accent))}
+.move b{display:block;margin-bottom:4px}
+.move span{font-size:13px;color:#4A5852;line-height:1.65}
+.video-card{background:var(--dark);border-radius:16px;padding:16px;color:#F2EEE4;border:1px solid #33423E}
+.video-card video{width:100%;border-radius:10px;display:block;background:#000;max-height:70vh}
+.video-card .meta{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px 6px 4px;font-size:12.5px;color:#A9BBB2}
+.video-card .meta b{color:#F2EEE4;font-size:15px}
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.check{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:9px;padding:11px 13px;font-size:13px}
+.check .dot{flex:0 0 8px;width:8px;height:8px;border-radius:50%;margin-top:6px}
+.dot.pass{background:#5B8A6E}.dot.warn{background:#C79A4B}.dot.fail{background:#B64C32}
+.check b{display:block;font-size:13px;margin-bottom:2px}
+.check small{color:var(--muted);font-size:11.8px;display:block;line-height:1.55}
+.reco{background:linear-gradient(135deg,#1B2624,#2A3B36);color:#F2EEE4;border-radius:16px;padding:38px 40px;display:grid;grid-template-columns:1.1fr .9fr;gap:32px;align-items:center}
+.reco .big{font-size:48px;font-weight:800;letter-spacing:3px;line-height:1.15;margin:6px 0 8px}
+.reco .k{color:#E7C7AC;letter-spacing:2px;font-size:12px;font-weight:700}
+.reco p{color:#BAC9C0;font-size:14.5px}
+.deliver{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.deliver a{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:6px;transition:.22s}
+.deliver a:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 14px 32px rgba(30,40,35,.09)}
+.deliver b{font-size:16px}
+.deliver small{color:var(--muted);font-size:12.5px;line-height:1.6}
+.deliver em{font-style:normal;color:var(--accent);font-size:12px;font-weight:700;margin-top:4px}
+.note{font-size:12.5px;color:var(--muted);line-height:1.75}
+.dark .note{color:#93A69D}
+.footer{padding:46px 0;background:#141D1B;color:#8FA39A;font-size:12.5px}
+.footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+/* lightbox */
+.lightbox{position:fixed;inset:0;z-index:2000;background:rgba(12,17,16,.94);display:none;align-items:center;justify-content:center;padding:34px}
+.lightbox.open{display:flex}
+.lightbox img{max-width:94vw;max-height:82vh;object-fit:contain;border-radius:8px;box-shadow:0 30px 90px rgba(0,0,0,.5);background:#fff}
+.lb-cap{position:absolute;left:0;right:0;bottom:16px;text-align:center;color:#D9E2DC;font-size:13.5px;padding:0 70px}
+.lb-btn{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;font-size:20px}
+.lb-close{position:absolute;top:18px;right:22px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;font-size:20px}
+.lb-prev{left:20px}.lb-next{right:20px}
+.lb-btn:hover,.lb-close:hover{background:rgba(255,255,255,.2)}
+@media (max-width:1020px){
+ .nav-links{display:none}
+ .two-col,.two-col.wide-left,.two-col.wide-right,.reco,.dir-head{grid-template-columns:1fr}
+ .g3,.g4,.deliver{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dir-head .img{min-height:260px;order:-1}
+ .hero-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:680px){
+ .wrap{padding:0 18px}
+ .g2,.g3,.g4,.gallery.two,.gallery.three,.gallery.four,.moves,.checks,.deliver{grid-template-columns:1fr}
+ section.sec{padding:58px 0}
+ .hero{padding-top:120px}
+ .nav-actions .btn-outline{display:none}
+ .reco{padding:26px}
+ .dir-head .txt{padding:30px 24px}
+}
+@media print{
+ .nav,.top-progress,.scroll-hint,.lb-btn,.lb-close{display:none!important}
+ .reveal{opacity:1!important;transform:none!important}
+ body{background:#fff}
+ section.sec{padding:34px 0;break-before:page}
+ .hero{min-height:auto;padding:60px 0}
+ .figure,.card,.dir-head{box-shadow:none}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="top-progress" id="progress"></div>
+<header class="nav">
+  <div class="inner">
+    <a class="brand" href="#top"><i></i><span>滨江创意文化中心</span></a>
+    <nav class="nav-links" id="navlinks"><a href="#overview">概览</a><a href="#brief">任务书</a><a href="#site">场地</a><a href="#strategy">策略与知识</a><a href="#workshop">主创讨论</a><a href="#dir-A">方案 A</a><a href="#dir-B">方案 B</a><a href="#dir-C">方案 C</a><a href="#compare">比选</a><a href="#deliver">交付成果</a></nav>
+    <div class="nav-actions">
+      <a class="btn btn-outline" href="design_report.pptx" download>下载 PPTX</a>
+      <a class="btn btn-primary" href="../canvas/index.html" target="_blank">无限画布</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero" id="top">
+  <div class="hero-bg" style="background-image:url('assets/A_axo_01_se.jpg')"></div>
+  <div class="wrap">
+    <div class="kicker">建筑概念方案设计 ｜ 全流程推演成果</div>
+    <h1>滨江创意文化中心</h1>
+    <div class="sub">概念方案设计汇报</div>
+    <p class="lead">文化创意综合体 ｜ 夏热冬冷地区 ｜ 从任务书解析、知识库引用与多轮主创讨论，到三案深化、全套图纸效果图、演示视频与标准化汇报文件的一体化交付。</p>
+    <div class="chips"><span class="chip"><b>方案 A</b> 曲水云院 · 围合院落式 · 江南记忆的当代转译</span><span class="chip"><b>方案 B</b> 双翼叠台 · 板式退台式 · 云白金属与空中花园</span><span class="chip"><b>方案 C</b> 创意聚落 · 街巷聚落式 · 红砖与耐候钢的工业记忆</span></div>
+    <div class="hero-metrics">
+      <div><b>28,000㎡</b><span>用地面积</span></div>
+      <div><b>50,400㎡</b><span>地上计容上限</span></div>
+      <div><b>36m / 8F</b><span>限高 / 层数</span></div>
+      <div><b>32.0%</b><span>绿地率下限</span></div>
+    </div>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#dir-A">查看推荐方案 A · 曲水云院</a>
+      <a class="btn btn-ghost" href="#dir-A">三案对比</a>
+      <a class="btn btn-ghost" href="../canvas/index.html" target="_blank">打开无限画布 ↗</a>
+      <a class="btn btn-ghost" href="design_report.pptx" download>下载汇报 PPTX ↓</a>
+    </div>
+  </div>
+  <div class="scroll-hint">向下浏览</div>
+</section>
+
+<section class="sec" id="overview">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="kicker">OVERVIEW · 成果概览</div>
+      <h2>从一份任务书，到一套可汇报的完整方案</h2>
+      <p>滨江创意文化中心 概念方案设计覆盖任务书解析、知识库引用、策略推导、三轮主创讨论、三案推演、图纸与效果图、演示视频与标准化汇报。以下为全部成果入口。</p></div>
+    <div class="grid g4 reveal"><div class="card stat"><div class="l">差异化设计方向</div><div class="v">3</div><div class="t">围合院落 / 板式退台 / 街巷聚落</div></div><div class="card stat"><div class="l">A3 概念图纸</div><div class="v">48</div><div class="t">总平 · 各层平面 · 四向立面 · 剖面</div></div><div class="card stat"><div class="l">鸟瞰与人视效果图</div><div class="v">15</div><div class="t">每案 2 张鸟瞰 + 3 张关键空间</div></div><div class="card stat"><div class="l">设计演示视频</div><div class="v">3</div><div class="t">另含 6 张分析图与 1 套 PPT/HTML/画布</div></div></div>
+    <div class="grid g3 reveal" style="margin-top:22px"><a class="card" href="#dir-A" style="padding:0;overflow:hidden;display:block;border-top:4px solid #B65C38"><img src="" alt="曲水云院鸟瞰" loading="lazy" style="width:100%;aspect-ratio:16/8.2;object-fit:cover"><div style="padding:20px 22px"><div style="display:flex;justify-content:space-between;align-items:center"><span class="num" style="color:#B65C38;font-weight:800;letter-spacing:1.5px">方案 A</span><span class="pill accent">★ 推荐深化</span></div><h3 style="margin:8px 0 4px;font-size:23px">曲水云院</h3><p style="color:var(--muted);font-size:13.5px;margin-bottom:12px">围合院落式 · 江南记忆的当代转译</p><p style="font-size:14px">四水归堂，院院相生</p><div style="display:flex;gap:16px;margin-top:14px;font-size:12.5px;color:var(--muted)"><span>综合 <b style="color:#B65C38;font-size:16px">8.89</b></span><span>合规 <b>9.10</b>/10</span><span>排名 <b>1</b></span></div></div></a><a class="card" href="#dir-B" style="padding:0;overflow:hidden;display:block;border-top:4px solid #5E8094"><img src="" alt="双翼叠台鸟瞰" loading="lazy" style="width:100%;aspect-ratio:16/8.2;object-fit:cover"><div style="padding:20px 22px"><div style="display:flex;justify-content:space-between;align-items:center"><span class="num" style="color:#5E8094;font-weight:800;letter-spacing:1.5px">方案 B</span><span class="pill ">备选方向</span></div><h3 style="margin:8px 0 4px;font-size:23px">双翼叠台</h3><p style="color:var(--muted);font-size:13.5px;margin-bottom:12px">板式退台式 · 云白金属与空中花园</p><p style="font-size:14px">双翼张开，层层叠台</p><div style="display:flex;gap:16px;margin-top:14px;font-size:12.5px;color:var(--muted)"><span>综合 <b style="color:#5E8094;font-size:16px">8.88</b></span><span>合规 <b>9.46</b>/10</span><span>排名 <b>2</b></span></div></div></a><a class="card" href="#dir-C" style="padding:0;overflow:hidden;display:block;border-top:4px solid #8A7650"><img src="" alt="创意聚落鸟瞰" loading="lazy" style="width:100%;aspect-ratio:16/8.2;object-fit:cover"><div style="padding:20px 22px"><div style="display:flex;justify-content:space-between;align-items:center"><span class="num" style="color:#8A7650;font-weight:800;letter-spacing:1.5px">方案 C</span><span class="pill ">备选方向</span></div><h3 style="margin:8px 0 4px;font-size:23px">创意聚落</h3><p style="color:var(--muted);font-size:13.5px;margin-bottom:12px">街巷聚落式 · 红砖与耐候钢的工业记忆</p><p style="font-size:14px">街巷成院，聚落生长</p><div style="display:flex;gap:16px;margin-top:14px;font-size:12.5px;color:var(--muted)"><span>综合 <b style="color:#8A7650;font-size:16px">8.83</b></span><span>合规 <b>9.46</b>/10</span><span>排名 <b>3</b></span></div></div></a></div>
+  </div>
+</section>
+
+<section class="sec alt" id="brief">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="kicker">01 · 任务书解读</div><h2>先把条件和约束读透</h2>
+      <p>程序自动解析任务书中的用地、指标、功能配比、退线与目标，形成统一的设计输入，并由指标反推体量容量与可能的冲突项。</p></div>
+    <div class="two-col">
+      <div class="reveal">
+        <h3 class="subsec-title" style="margin-top:0"><span>CONTROL</span>核心控制指标</h3>
+        <div class="grid g3"><div class="card stat"><div class="l">用地面积</div><div class="v" style="font-size:25px">28,000 ㎡</div><div class="t">东西 200m × 南北 140m</div></div><div class="card stat"><div class="l">地上计容上限</div><div class="v" style="font-size:25px">50,400 ㎡</div><div class="t">容积率 ≤ 1.80</div></div><div class="card stat"><div class="l">建筑密度</div><div class="v" style="font-size:25px">≤ 38.0%</div><div class="t">绿地率 ≥ 32.0%</div></div><div class="card stat"><div class="l">建筑高度</div><div class="v" style="font-size:25px">≤ 36 m</div><div class="t">地上 ≤ 8 层 · 地下 1 层</div></div><div class="card stat"><div class="l">机动车停车</div><div class="v" style="font-size:25px">≥ 404 辆</div><div class="t">配比 0.8 车位 / 100㎡</div></div><div class="card stat"><div class="l">建筑退线</div><div class="v" style="font-size:19px">北10 / 南12 / 东8 / 西10 m</div><div class="t">体量须落在退线包络内</div></div></div>
+        <div class="card" style="margin-top:20px">
+          <h3>功能构成与面积配比</h3><div style="display:grid;grid-template-columns:90px 1fr 76px 58px;gap:10px;align-items:center;margin:9px 0;font-size:13.5px"><span>创意办公</span><span style="height:9px;background:#E4DBCB;border-radius:6px;overflow:hidden;display:block"><i style="display:block;height:100%;width:100.0%;background:var(--sage);border-radius:6px"></i></span><b style="font-size:12.5px;text-align:right">21,200㎡</b><span style="font-size:12px;color:var(--muted);text-align:right">42%</span></div><div style="display:grid;grid-template-columns:90px 1fr 76px 58px;gap:10px;align-items:center;margin:9px 0;font-size:13.5px"><span>文化展览</span><span style="height:9px;background:#E4DBCB;border-radius:6px;overflow:hidden;display:block"><i style="display:block;height:100%;width:47.2%;background:var(--sage);border-radius:6px"></i></span><b style="font-size:12.5px;text-align:right">10,000㎡</b><span style="font-size:12px;color:var(--muted);text-align:right">20%</span></div><div style="display:grid;grid-template-columns:90px 1fr 76px 58px;gap:10px;align-items:center;margin:9px 0;font-size:13.5px"><span>文创商业</span><span style="height:9px;background:#E4DBCB;border-radius:6px;overflow:hidden;display:block"><i style="display:block;height:100%;width:38.2%;background:var(--sage);border-radius:6px"></i></span><b style="font-size:12.5px;text-align:right">8,100㎡</b><span style="font-size:12px;color:var(--muted);text-align:right">16%</span></div><div style="display:grid;grid-template-columns:90px 1fr 76px 58px;gap:10px;align-items:center;margin:9px 0;font-size:13.5px"><span>共享服务</span><span style="height:9px;background:#E4DBCB;border-radius:6px;overflow:hidden;display:block"><i style="display:block;height:100%;width:33.5%;background:var(--sage);border-radius:6px"></i></span><b style="font-size:12.5px;text-align:right">7,100㎡</b><span style="font-size:12px;color:var(--muted);text-align:right">14%</span></div><div style="display:grid;grid-template-columns:90px 1fr 76px 58px;gap:10px;align-items:center;margin:9px 0;font-size:13.5px"><span>创意工坊</span><span style="height:9px;background:#E4DBCB;border-radius:6px;overflow:hidden;display:block"><i style="display:block;height:100%;width:18.9%;background:var(--sage);border-radius:6px"></i></span><b style="font-size:12.5px;text-align:right">4,000㎡</b><span style="font-size:12px;color:var(--muted);text-align:right">8%</span></div>
+        </div>
+      </div>
+      <div class="reveal">
+        <h3 class="subsec-title" style="margin-top:0"><span>GOALS</span>目标与定位</h3>
+        <div class="card"><ul class="list"><li>打造一座开放共享、步行友好的城市文化客厅，让公共生活沿水岸展开，让创意发生在院落与街巷之间。</li><li>处理好南侧城市主干道展示面、东侧车行组织与西侧滨江景观资源之间的关系，做到南动北静、人车分流。</li><li>以院落、退台、街巷等空间原型回应江南滨水地域气质，避免简单仿古或符号化拼贴。</li><li>提供可分时开放、可分栋运营的弹性空间，兼顾文化品牌形象与长期运营。</li><li>落实绿色低碳、海绵城市与全龄友好理念，创造舒适宜人的微气候。</li></ul></div>
+        <div class="card" style="margin-top:18px;background:#F8F2E8">
+          <h3 style="font-size:16px">设计命题</h3>
+          <p>把城市客流引向水岸，让公共生活发生在院落与街巷之间；在刚性指标与限高之内，用空间原型而不是表皮符号建立场所感。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="site">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="kicker">02 · 场地解读</div><h2>城市关系、景观资源与约束</h2>
+      <p>南侧主干道是城市展示面与人流来向，东侧次干道承担车行与后勤，北侧居住社区需要声与尺度的缓冲，西侧滨江绿带与河道是最重要的景观面。</p></div>
+    <div class="two-col wide-left reveal">
+      <div><figure class="figure" style="margin:0"><img src="assets/site_analysis.png" alt="场地条件与设计命题分析图" loading="lazy" data-lightbox="assets/site_analysis.png" data-cap="场地条件与设计命题分析图"><div class="cap"><span>场地条件与设计命题分析图</span><a href="assets/site_analysis.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure></div>
+      <div>
+        <div class="card" style="border-left:4px solid var(--sage)"><h3>城市界面</h3><p>南动北静、东车西景：主入口与前场面向南侧城市干道；机动车与地库坡道集中东侧；北侧控制体量与噪声。</p></div>
+        <div class="card" style="margin-top:16px;border-left:4px solid var(--sage)"><h3>景观资源</h3><p>西侧滨江绿带与河道：降低西侧体量、留出视线通廊，滨水步道与场地步行系统连续衔接。</p></div>
+        <div class="card" style="margin-top:16px;border-left:4px solid var(--accent)"><h3>约束与挑战</h3><p>计容 50,400㎡、密度 ≤ 38%、限高 36m、退线 8~12m；满铺基底平均约 4.7 层，必须依靠庭院、退台与街巷创造体验。</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec alt" id="strategy">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="kicker">03 · 知识依据与设计策略</div><h2>从矛盾到空间原型</h2>
+      <p>知识库中的规范、原理、案例与材料经验，与场地条件和任务书目标一起，推导出六大策略支柱与“一核·两轴·多院·多点”的空间结构。</p></div>
+    <div class="reveal"><figure class="figure" style="margin:0"><img src="assets/strategy_framework.png" alt="设计策略框架图" loading="lazy" data-lightbox="assets/strategy_framework.png" data-cap="设计策略框架图"><div class="cap"><span>设计策略框架图</span><a href="assets/strategy_framework.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure></div>
+    <div class="subsec reveal">
+      <h3 class="subsec-title"><span>KNOWLEDGE</span>知识库依据与动态维护</h3>
+      <div class="two-col wide-right" style="align-items:center">
+        <div>
+          <div class="pill-row" style="margin-bottom:14px"><span class="pill accent">共 47 条知识</span><span class="pill">规范标准 <b style="color:var(--accent)">11</b></span><span class="pill">设计原理 <b style="color:var(--accent)">8</b></span><span class="pill">类型要点 <b style="color:var(--accent)">6</b></span><span class="pill">案例参考 <b style="color:var(--accent)">5</b></span><span class="pill">材料构造 <b style="color:var(--accent)">6</b></span></div>
+          <div class="card"><h3 style="font-size:17px">可随时增、改、删的知识库</h3>
+            <p style="margin-bottom:10px">知识库存储于技能目录 <code>knowledge/kb.json</code>，是策略推导、合规校核与汇报引用的共同依据；每次新增、修改、删除都会立即影响后续检索与设计输出。</p>
+            <p style="font-size:12.5px;color:var(--muted);line-height:1.9;font-family:Consolas,monospace">arch.py kb list / search 关键词 / add / update &lt;ID&gt; / delete &lt;ID&gt; / export</p></div>
+        </div>
+        <div class="grid g2"><div class="card" style="padding:18px 20px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span class="pill accent" style="font-size:11px">REG-003</span><span style="font-size:11.5px;color:var(--muted)">规范标准</span></div><h3 style="font-size:15.5px;margin-bottom:4px">用地退线、建筑间距与城市界面</h3><p style="font-size:12.8px">建筑必须同时满足退用地红线、日照间距、消防间距、视觉退让与地下管线保护等多重控制。</p></div><div class="card" style="padding:18px 20px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span class="pill accent" style="font-size:11px">PRI-006</span><span style="font-size:11.5px;color:var(--muted)">设计原理</span></div><h3 style="font-size:15.5px;margin-bottom:4px">尺度与人体体验：广场、街道、走廊与中庭</h3><p style="font-size:12.8px">好空间靠合适尺度：主广场 20~40m、步行街 D/H 约 1~2、走廊 2.4~3m、入口雨棚出挑 3~6m。</p></div><div class="card" style="padding:18px 20px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span class="pill accent" style="font-size:11px">TYP-001</span><span style="font-size:11.5px;color:var(--muted)">类型策略</span></div><h3 style="font-size:15.5px;margin-bottom:4px">文化 / 艺术馆设计要点</h3><p style="font-size:12.8px">文化建筑的核心是“公共客厅 + 灵活展厅 + 后勤藏好”；首层尽量开放，把庭院和灰空间做成城市礼物。</p></div><div class="card" style="padding:18px 20px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span class="pill accent" style="font-size:11px">CAS-004</span><span style="font-size:11.5px;color:var(--muted)">案例参考</span></div><h3 style="font-size:15.5px;margin-bottom:4px">上海杨浦滨江公共空间：工业遗存与贯通步道</h3><p style="font-size:12.8px">保留码头、吊机、钢结构与工业肌理，用连续滨水步道和锚固节点把生产岸线转为生活岸线。</p></div><div class="card" style="padding:18px 20px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span class="pill accent" style="font-size:11px">MAT-006</span><span style="font-size:11.5px;color:var(--muted)">材料构造</span></div><h3 style="font-size:15.5px;margin-bottom:4px">屋顶绿化、露台与立体景观</h3><p style="font-size:12.8px">屋顶绿化与露台把第五立面变成公共空间，同时改善保温、雨水与微气候，但需做好防水、荷载与灌溉。</p></div><div class="card" style="padding:18px 20px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span class="pill accent" style="font-size:11px">CLI-001</span><span style="font-size:11.5px;color:var(--muted)">气候地域</span></div><h3 style="font-size:15.5px;margin-bottom:4px">夏热冬冷地区滨水场地策略</h3><p style="font-size:12.8px">江南滨水场地要兼顾夏季通风遮阳、冬季日照防潮与防洪排涝；建筑宜南向展开、临水侧退台。</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="workshop">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="kicker">04 · 模拟主创讨论</div><h2>先碰撞，再收敛</h2>
+      <p>模拟主创建筑师、城市设计与总图、空间与功能、形态与立面、景观与生态、结构与成本、运营与策划等角色，围绕条件与知识库展开三轮讨论，形成 2~3 个真正不同的方向。</p></div>
+    <div class="grid g3 reveal"><div class="card" style="border-top:4px solid var(--sage)"><div class="num">第 1 轮</div><h3 style="font-size:21px;margin:4px 0 6px">破题发散</h3><p style="font-size:12.5px;color:var(--muted)">目标：对齐任务书条件，提出差异化原型，明确每个方向只保留一个核心记忆点。</p><div style="margin-top:12px"><div style="font-size:12px;color:var(--accent);font-weight:700">林工（主创建筑师 · 对齐条件）</div><p style="font-size:13px;color:#3C4A45;line-height:1.72;margin-top:3px">先对齐条件：滨江创意文化中心用地 28,000㎡，计容不超过 50,400㎡，容积率 1.80，密度不超过 38%，绿地率不低于 32%，限高 36m，地上不超过 8 层、地下 1 层，停车至少 404 辆。南侧是城市主界面，东侧适合车行…</p></div><div style="margin-top:12px"><div style="font-size:12px;color:var(--accent);font-weight:700">周工（城市设计与总图 · 三种总图原型）</div><p style="font-size:13px;color:#3C4A45;line-height:1.72;margin-top:3px">总图先摆 3 个原型：A 围合院落式，三翼围合中央水院，南侧公共客厅贴城市、面向主入口；B 板式退台式，南北双翼错动，中间下沉花园；C 街巷聚落式，十个小体量沿三排街巷展开。 三者都把主入口放南侧、车行靠东侧，但空间体验完全不是一回事。</p></div><div style="margin-top:12px"><div style="font-size:12px;color:var(--accent);font-weight:700">沈工（空间与功能 · 公共底盘与上部效率）</div><p style="font-size:13px;color:#3C4A45;line-height:1.72;margin-top:3px">功能上我建议统一策略：首层和局部二层放公共客厅、展览、文创商业与咖啡，二层以上放创意办公、工坊和共享服务。区别在体验：A 的展览围绕水院展开，像逛园子；B 的公共基座和下沉花园叠在一起，效率最高；C 每个体量独立成单元，小团队可以拎包入住。</p></div></div><div class="card" style="border-top:4px solid var(--sage)"><div class="num">第 2 轮</div><h3 style="font-size:21px;margin:4px 0 6px">质询碰撞</h3><p style="font-size:12.5px;color:var(--muted)">目标：逐案挑毛病，给出可执行的风险应对，守住消防、指标、成本与运营底线。</p><div style="margin-top:12px"><div style="font-size:12px;color:var(--accent);font-weight:700">林工（主创建筑师 · 开轮定调）</div><p style="font-size:13px;color:#3C4A45;line-height:1.72;margin-top:3px">每个方向都别护短。先从最容易被否掉的地方问：消防、防水、成本、运营。问题回答不上来的，说明方案还没想透。</p></div><div style="margin-top:12px"><div style="font-size:12px;color:var(--accent);font-weight:700">周工（城市设计与总图 · A 消防与总图 · 质询）</div><p style="font-size:13px;color:#3C4A45;line-height:1.72;margin-top:3px">A 的中央水院被三翼围住，消防车道和登高场地怎么进？会不会为了景观把消防堵死？</p></div><div style="margin-top:12px"><div style="font-size:12px;color:var(--accent);font-weight:700">周工（城市设计与总图 · A 消防与总图 · 回应）</div><p style="font-size:13px;color:#3C4A45;line-height:1.72;margin-top:3px">南侧公共客厅与庭院之间留 6m 宽硬质铺装，平时是步行与市集，消防时可通行；北翼沿北侧支路设登高面。水院里不布置阻碍登高的乔木、廊桥和景墙，景观只在消防底线之上叠加。</p></div></div><div class="card" style="border-top:4px solid var(--accent)"><div class="num">第 3 轮</div><h3 style="font-size:21px;margin:4px 0 6px">收敛定调</h3><p style="font-size:12.5px;color:var(--muted)">目标：确定方向命名、推荐顺序、底线规则与下一步动作。</p><div style="margin-top:12px"><div style="font-size:12px;color:var(--accent);font-weight:700">林工（主创建筑师 · 回到任务书）</div><p style="font-size:13px;color:#3C4A45;line-height:1.72;margin-top:3px">回到任务书目标：江州市滨江新城正在推进老码头片区更新。项目用地位于城市生活岸线与滨江绿带的交汇处，北侧为成熟居住社区，南侧面向城市主干道，西侧紧邻滨江绿带与河道。业主希望把这里建设成为一座面向市民和创意人群的“城市文化客厅”，以文化展览…</p></div><div style="margin-top:12px"><div style="font-size:12px;color:var(--accent);font-weight:700">周工（城市设计与总图 · 总图比较）</div><p style="font-size:13px;color:#3C4A45;line-height:1.72;margin-top:3px">从总图看，A 的城市界面最完整，B 的采光通风最好、指标余量最大，C 的街巷最亲人。合规上 B 最稳，A 密度接近上限要盯紧内院消防，C 要处理好多栋施工与运营交叉。</p></div><div style="margin-top:12px"><div style="font-size:12px;color:var(--accent);font-weight:700">沈工（空间与功能 · 定位与取舍）</div><p style="font-size:13px;color:#3C4A45;line-height:1.72;margin-top:3px">如果目标是文化品牌和城市形象，A 更有记忆点；如果以招商和效率为先，B 更稳；如果希望先开南街、滚动开发，C 最灵活。</p></div></div></div>
+    <div class="card reveal" style="margin-top:22px"><h3>主创拍板</h3><div style="margin-top:8px"><div class="kv"><span><span class="pill accent" style="margin-right:8px">D1</span><b style="color:var(--ink)">保留方向</b></span><span style="text-align:right;max-width:780px">保留 A 曲水云院、B 双翼叠台、C 创意聚落 共 3 个差异化方向进入同深度推演，不用同一体量换皮。</span></div><div class="kv"><span><span class="pill accent" style="margin-right:8px">D2</span><b style="color:var(--ink)">推荐顺序</b></span><span style="text-align:right;max-width:780px">A 作为深化首选，B 作为效率与生态优先的稳健备选，C 作为运营与分期导向的备选。</span></div><div class="kv"><span><span class="pill accent" style="margin-right:8px">D3</span><b style="color:var(--ink)">共同底线</b></span><span style="text-align:right;max-width:780px">所有方向必须满足：建筑落在退线内、高度 ≤ 36m、计容 ≤ 50,400㎡、密度 ≤ 38%、地面绿地率 ≥ 32%、机动车位 ≥ 404 辆、消防车道净宽 ≥ 4m、主入口无障碍。</span></div><div class="kv"><span><span class="pill accent" style="margin-right:8px">D4</span><b style="color:var(--ink)">下一步</b></span><span style="text-align:right;max-width:780px">把方向转成统一体量数据，完成指标与规范校核、总平/各层平面/四向立面/剖面/鸟瞰/效果图/演示视频，最后整合为 PPTX 与 HTML 汇报。</span></div></div></div>
+  </div>
+</section>
+
+<section class="sec " id="dir-A" style="--c:#B65C38">
+  <div class="wrap">
+    <div class="dir-head reveal">
+      <div class="txt">
+        <div class="id" style="color:#B65C38">方案 A ｜ CHAPTER 05</div>
+        <h3>曲水云院</h3>
+        <div class="sub">围合院落式 · 江南记忆的当代转译</div>
+        <p class="tag">四水归堂，院院相生</p>
+        <div class="metrics">
+          <div><b>50,400㎡</b><span>地上计容</span></div>
+          <div><b>1.80</b><span>容积率</span></div>
+          <div><b>37.3%</b><span>建筑密度</span></div>
+          <div><b>26.4m / 6F</b><span>高度 / 层数</span></div>
+          <div><b>新江南 · 白墙木构</b><span>立面风格</span></div>
+        </div>
+      </div>
+      <div class="img"><img src="assets/A_axo_02_sw.jpg" alt="曲水云院鸟瞰" loading="lazy"></div>
+      <div class="score">综合得分 <b>8.89</b>合规 9.10/10 · 第 1 名 · ★ 推荐</div>
+    </div>
+
+    <div class="subsec reveal" style="margin-top:0">
+      <h3 class="subsec-title"><span>CONCEPT</span>概念叙事与空间手法</h3>
+      <div class="two-col">
+        <div><p style="font-size:15px;color:#364540;margin:0 0 14px">以江南院落为空间原型，南侧公共客厅面向城市打开，西、东、北三翼围合中央水院；体量由南向北、由西向东逐级升高，在滨水一侧退让出通透的视线通廊。白墙、深檐、木格栅与灰瓦屋面用当代构造重新表达，让文化展示、创意办公与日常休闲围绕院落发生。</p><ul class="list"><li>沿南侧城市主干道展开约 100m 宽的公共客厅，首层通透、檐下可停留，把最好的城市界面还给市民。</li><li>西、东、北三翼围合出中央水院，展览、工坊、办公与咖啡围绕院子展开，形成“院院相生”的日常。</li><li>体量向滨水一侧逐级跌落，屋顶花园与滨水步道串联，让建筑成为城市与水岸之间的柔软过渡。</li></ul></div>
+        <div><div class="moves"><div class="move"><b>南厅迎客</b><span>南侧 3 层公共客厅横向展开，首层设置架空檐廊与主入口，承接城市人流。</span></div><div class="move"><b>四水归堂</b><span>西、东、北三翼围合约 90m×50m 中央水院，形成安静内聚的公共核心。</span></div><div class="move"><b>北高南低</b><span>北翼 6 层作为背景，东翼 5 层、西翼 4 层向滨水跌落，形成有层次的天际线。</span></div><div class="move"><b>屋顶游园</b><span>低层屋面设置绿化与露台，以室外楼梯和连廊串联成空中游线。</span></div></div>
+          <div class="card" style="margin-top:14px"><h3 style="font-size:16px">立面与景观</h3>
+            <p style="font-size:13.5px;margin-bottom:6px"><b>立面：</b>新江南 · 白墙木构 —— 白色肌理涂料、木纹铝板格栅、深灰铝板窗框、Low-E 中空玻璃、深灰金属屋面</p>
+            <p style="font-size:13.5px"><b>景观：</b>四院一水 · 步移景异 —— 入口前院、中央水院、滨水平台、屋顶花园</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="subsec reveal">
+      <h3 class="subsec-title"><span>GENERATION</span>设计生成：体量 · 功能 · 景观 · 交通</h3>
+      <figure class="figure" style="margin:0"><img src="assets/concept_A.png" alt="方案 A 生成逻辑：体量生成 / 功能分区 / 景观结构 / 交通流线" loading="lazy" data-lightbox="assets/concept_A.png" data-cap="方案 A 生成逻辑：体量生成 / 功能分区 / 景观结构 / 交通流线"><div class="cap"><span>方案 A 生成逻辑：体量生成 / 功能分区 / 景观结构 / 交通流线</span><a href="assets/concept_A.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure>
+    </div>
+
+    <div class="subsec reveal">
+      <h3 class="subsec-title"><span>PERSPECTIVES</span>关键空间效果图</h3>
+      <div class="gallery two"><figure class="figure" style="margin:0"><img src="assets/A_rendering_01_entrance.jpg" alt="01 主入口广场 · 人视" loading="lazy" data-lightbox="assets/A_rendering_01_entrance.jpg" data-cap="01 主入口广场 · 人视"><div class="cap"><span>01 主入口广场 · 人视</span><a href="assets/A_rendering_01_entrance.jpg" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure" style="margin:0"><img src="assets/A_rendering_02_courtyard.jpg" alt="02 中央庭院 / 街巷 · 人视" loading="lazy" data-lightbox="assets/A_rendering_02_courtyard.jpg" data-cap="02 中央庭院 / 街巷 · 人视"><div class="cap"><span>02 中央庭院 / 街巷 · 人视</span><a href="assets/A_rendering_02_courtyard.jpg" target="_blank" rel="noopener">查看原图 ↗</a></div></figure></div>
+      <div class="gallery" style="grid-template-columns:1.25fr .75fr;margin-top:16px"><figure class="figure" style="margin:0"><img src="assets/A_rendering_03_signature.jpg" alt="03 标志场景 · 人视" loading="lazy" data-lightbox="assets/A_rendering_03_signature.jpg" data-cap="03 标志场景 · 人视"><div class="cap"><span>03 标志场景 · 人视</span><a href="assets/A_rendering_03_signature.jpg" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><div class="card" style="background:linear-gradient(160deg,#F8F3E9,#EFE6D6)"><div class="num">空间氛围</div><h3 style="font-size:22px;margin:6px 0 10px">四水归堂，院院相生</h3><p style="font-size:13.8px">沿南侧城市主干道展开约 100m 宽的公共客厅，首层通透、檐下可停留，把最好的城市界面还给市民。</p><div class="pill-row" style="margin-top:16px"><span class="pill accent">新江南 · 白墙木构</span><span class="pill">四院一水 · 步移景异</span></div></div></div>
+    </div>
+
+    <div class="subsec reveal">
+      <h3 class="subsec-title"><span>DRAWINGS</span>图纸成果：总平 · 平面 · 立面 · 剖面</h3>
+      <figure class="figure paperbg" style="margin:0"><img src="assets/A_site_plan.png" alt="总平面图 · SITE PLAN" loading="lazy" data-lightbox="assets/A_site_plan.png" data-cap="总平面图 · SITE PLAN"><div class="cap"><span>总平面图 · SITE PLAN</span><a href="assets/A_site_plan.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure>
+      <div class="gallery four" style="margin-top:16px"><figure class="figure paperbg" style="margin:0"><img src="assets/A_floor_1.png" alt="首层平面图 · 城市客厅" loading="lazy" data-lightbox="assets/A_floor_1.png" data-cap="首层平面图 · 城市客厅"><div class="cap"><span>首层平面图 · 城市客厅</span><a href="assets/A_floor_1.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/A_floor_2.png" alt="标准层平面图 · 创意办公" loading="lazy" data-lightbox="assets/A_floor_2.png" data-cap="标准层平面图 · 创意办公"><div class="cap"><span>标准层平面图 · 创意办公</span><a href="assets/A_floor_2.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/A_roof.png" alt="屋顶层平面图 · 第五立面" loading="lazy" data-lightbox="assets/A_roof.png" data-cap="屋顶层平面图 · 第五立面"><div class="cap"><span>屋顶层平面图 · 第五立面</span><a href="assets/A_roof.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/A_basement.png" alt="地下一层平面图 · 车库设备" loading="lazy" data-lightbox="assets/A_basement.png" data-cap="地下一层平面图 · 车库设备"><div class="cap"><span>地下一层平面图 · 车库设备</span><a href="assets/A_basement.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure></div>
+      <div class="gallery four" style="margin-top:16px"><figure class="figure paperbg" style="margin:0"><img src="assets/A_elevation_south.png" alt="南立面图 · 城市主界面" loading="lazy" data-lightbox="assets/A_elevation_south.png" data-cap="南立面图 · 城市主界面"><div class="cap"><span>南立面图 · 城市主界面</span><a href="assets/A_elevation_south.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/A_elevation_north.png" alt="北立面图 · 社区界面" loading="lazy" data-lightbox="assets/A_elevation_north.png" data-cap="北立面图 · 社区界面"><div class="cap"><span>北立面图 · 社区界面</span><a href="assets/A_elevation_north.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/A_elevation_east.png" alt="东立面图 · 车行界面" loading="lazy" data-lightbox="assets/A_elevation_east.png" data-cap="东立面图 · 车行界面"><div class="cap"><span>东立面图 · 车行界面</span><a href="assets/A_elevation_east.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/A_elevation_west.png" alt="西立面图 · 滨水界面" loading="lazy" data-lightbox="assets/A_elevation_west.png" data-cap="西立面图 · 滨水界面"><div class="cap"><span>西立面图 · 滨水界面</span><a href="assets/A_elevation_west.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure></div>
+      <div class="gallery two" style="margin-top:16px"><figure class="figure paperbg" style="margin:0"><img src="assets/A_section_1-1.png" alt="1-1 剖面图 · 东西向" loading="lazy" data-lightbox="assets/A_section_1-1.png" data-cap="1-1 剖面图 · 东西向"><div class="cap"><span>1-1 剖面图 · 东西向</span><a href="assets/A_section_1-1.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/A_section_2-2.png" alt="2-2 剖面图 · 南北向" loading="lazy" data-lightbox="assets/A_section_2-2.png" data-cap="2-2 剖面图 · 南北向"><div class="cap"><span>2-2 剖面图 · 南北向</span><a href="assets/A_section_2-2.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure></div>
+    </div>
+
+    <div class="subsec reveal">
+      <h3 class="subsec-title"><span>FILM</span>设计演示视频</h3>
+      
+        <div class="two-col wide-left">
+          <div class="video-card"><video controls preload="metadata" poster="assets/A_poster.jpg"><source src="assets/A_film.mp4" type="video/mp4">您的浏览器不支持视频播放，请<a href="assets/A_film.mp4" download>下载 MP4</a>。</video>
+            <div class="meta"><span><b>方案 A · 曲水云院 设计演示视频</b>　45 秒 · 24fps · MP4</span><a class="btn btn-ghost" href="../directions/A/film/film.html" target="_blank" style="padding:6px 14px;font-size:12px">独立播放页 ↗</a></div></div>
+          <div><h3 class="subsec-title" style="margin-top:0"><span>FILM</span>视频章节</h3><div class="pill-row"><span class="pill">片头 · 3.2s</span><span class="pill">A 曲水云院：从条件到空间 · 4.4s</span><span class="pill">场地鸟瞰 · 东南视角 · 4.2s</span><span class="pill">总平面图 · 4.0s</span><span class="pill">首层平面图 · 3.8s</span><span class="pill">南立面图 · 3.6s</span><span class="pill">1-1 剖面图 · 3.6s</span><span class="pill">主入口广场 · 人视 · 3.8s</span><span class="pill">中央庭院 · 人视 · 3.8s</span><span class="pill">标志场景 · 人视 · 4.0s</span><span class="pill">指标与合规 · 4.0s</span><span class="pill">片尾 · 2.8s</span></div>
+            <p class="note" style="margin-top:16px">视频由方案图纸、分析图与效果图自动合成，带平移缩放与字幕，无音轨（正式汇报可后期配音/配乐）。同时输出 MP4 与离线播放页。</p>
+            <div style="margin-top:16px"><a class="btn btn-dark" href="../directions/A/film/film.html" target="_blank">打开视频播放页</a></div></div>
+        </div>
+    </div>
+
+    <div class="subsec reveal">
+      <h3 class="subsec-title"><span>INDICATORS &amp; COMPLIANCE</span>技术指标与合规校核</h3>
+      <div class="two-col">
+        <div><div class="card"><h3 style="margin-bottom:6px">关键技术指标</h3><div class="kv"><span>地上计容面积</span><b>50,400 ㎡ <small style="color:var(--muted);font-weight:400">≤ 50,400 ㎡</small></b></div><div class="kv"><span>容积率</span><b>1.80 <small style="color:var(--muted);font-weight:400">≤ 1.80</small></b></div><div class="kv"><span>建筑密度</span><b>37.3% <small style="color:var(--muted);font-weight:400">≤ 38.0%</small></b></div><div class="kv"><span>绿地率（估算）</span><b>37.9% <small style="color:var(--muted);font-weight:400">≥ 32.0%</small></b></div><div class="kv"><span>建筑高度 / 层数</span><b>26.4m / 6F <small style="color:var(--muted);font-weight:400">≤ 36m</small></b></div><div class="kv"><span>机动车位</span><b>405 辆 <small style="color:var(--muted);font-weight:400">需求 404 辆</small></b></div></div>
+          <div class="card" style="margin-top:16px"><h3 style="margin-bottom:6px">功能面积分配</h3><div class="kv"><span>创意办公</span><b>21,200 ㎡ <small style="color:var(--muted);font-weight:400">42.1%</small></b></div><div class="kv"><span>文化展览</span><b>10,000 ㎡ <small style="color:var(--muted);font-weight:400">19.8%</small></b></div><div class="kv"><span>文创商业</span><b>8,100 ㎡ <small style="color:var(--muted);font-weight:400">16.1%</small></b></div><div class="kv"><span>共享服务</span><b>7,100 ㎡ <small style="color:var(--muted);font-weight:400">14.1%</small></b></div><div class="kv"><span>创意工坊</span><b>4,000 ㎡ <small style="color:var(--muted);font-weight:400">7.9%</small></b></div></div>
+          <div class="pill-row" style="margin-top:16px"><a class="btn btn-outline" href="../directions/A/summary.md" target="_blank">方案说明 MD ↗</a><a class="btn btn-outline" href="../directions/A/compliance.md" target="_blank">合规报告 MD ↗</a></div></div>
+        <div><div class="card" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-left:5px solid #B65C38">
+            <div><div class="num">合规校核结论</div><h3 style="font-size:23px;margin:4px 0 2px">通过（含提示项）</h3><p style="font-size:12.8px">通过 7 项 · 提示 5 项 · 不满足 0 项</p></div>
+            <div style="text-align:right"><div style="font-size:36px;font-weight:800;color:#B65C38;line-height:1">9.10</div><div style="font-size:12px;color:var(--muted)">合规得分 / 10</div></div></div>
+          <div class="checks" style="margin-top:14px"><div class="check"><span class="dot pass"></span><div><b>计容面积与容积率 <span class="cmp-tag tag-pass">通过</span></b><small>50,400㎡ / FAR 1.80　｜　要求 ≤ 50,400㎡ / FAR 1.80</small></div></div><div class="check"><span class="dot warn"></span><div><b>建筑密度 <span class="cmp-tag tag-warn">提示</span></b><small>37.3%　｜　要求 ≤ 38.0%</small></div></div><div class="check"><span class="dot pass"></span><div><b>绿地率（地面估算） <span class="cmp-tag tag-pass">通过</span></b><small>37.9%　｜　要求 ≥ 32.0%</small></div></div><div class="check"><span class="dot pass"></span><div><b>建筑限高 <span class="cmp-tag tag-pass">通过</span></b><small>26.4m　｜　要求 ≤ 36m</small></div></div><div class="check"><span class="dot pass"></span><div><b>地上层数 <span class="cmp-tag tag-pass">通过</span></b><small>6 层　｜　要求 ≤ 8 层</small></div></div><div class="check"><span class="dot pass"></span><div><b>建筑退线 <span class="cmp-tag tag-pass">通过</span></b><small>北 22.5 / 南 12.1 / 东 8.2 / 西 10.1 m　｜　要求 北 10 / 南 12 / 东 8 / 西 10 m</small></div></div><div class="check"><span class="dot pass"></span><div><b>机动车停车位 <span class="cmp-tag tag-pass">通过</span></b><small>405 辆　｜　要求 ≥ 404 辆</small></div></div><div class="check"><span class="dot warn"></span><div><b>消防车道与登高场地（概念） <span class="cmp-tag tag-warn">提示</span></b><small>已预留环通/可通行铺装与北侧/沿街登高面　｜　要求 净宽净高 ≥ 4m、环通或回车、沿长边登高</small></div></div><div class="check"><span class="dot warn"></span><div><b>防火分区与安全出口（概念） <span class="cmp-tag tag-warn">提示</span></b><small>最大单体基底约 4,374㎡，每栋设 ≥2 部疏散楼梯　｜　要求 防火分区面积与安全出口数量满足 GB 50016</small></div></div><div class="check"><span class="dot warn"></span><div><b>采光与自然通风（概念） <span class="cmp-tag tag-warn">提示</span></b><small>存在较大进深体量：W（进深约 33m）、E（进深约 46m）、N（进深约 31m）　｜　要求 主要使用空间获得直接采光/穿堂风</small></div></div><div class="check"><span class="dot warn"></span><div><b>无障碍与全龄友好（概念） <span class="cmp-tag tag-warn">提示</span></b><small>主入口设缓坡/电梯，核心筒含无障碍电梯　｜　要求 连续无障碍路径与无障碍设施</small></div></div><div class="check"><span class="dot pass"></span><div><b>功能面积闭合 <span class="cmp-tag tag-pass">通过</span></b><small>50,400㎡　｜　要求 = 计容 50,400㎡</small></div></div></div>
+          <div class="card" style="margin-top:14px"><h3 style="font-size:16px">深化阶段需落实</h3><ul class="list" style="margin-top:8px"><li>建筑密度：密度接近上限，后续增加连廊/雨棚/配套时需防止超限（是否计入按地方规则）。</li><li>消防车道与登高场地（概念）：概念阶段无法替代消防专项；总图与景观深化须锁定 4m 净宽消防车道与登高操作场地，不得被树木、景墙、水景占用。</li><li>防火分区与安全出口（概念）：平面概念已按核心筒居中、上下贯通考虑；中庭、大空间展厅、下沉广场需专项防排烟与防火分隔复核，最终以消防审查为准。</li><li>采光与自然通风（概念）：大进深体量需通过内院、天井或高侧窗补光，标准层深化时需做日照/采光与通风模拟。</li><li>无障碍与全龄友好（概念）：首层与场地高差处须设缓坡或电梯，公共卫生间设无障碍厕位；具体尺寸按 GB 55019-2021 复核。</li></ul><p class="note" style="margin-top:10px">以上为概念方案阶段估算与要点校核，不替代正式报规、消防审查、日照分析、交通评估与施工图审查；规范数值以现行版本及项目所在地规定为准。</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="sec alt" id="dir-B" style="--c:#5E8094">
+  <div class="wrap">
+    <div class="dir-head reveal">
+      <div class="txt">
+        <div class="id" style="color:#5E8094">方案 B ｜ CHAPTER 06</div>
+        <h3>双翼叠台</h3>
+        <div class="sub">板式退台式 · 云白金属与空中花园</div>
+        <p class="tag">双翼张开，层层叠台</p>
+        <div class="metrics">
+          <div><b>50,400㎡</b><span>地上计容</span></div>
+          <div><b>1.80</b><span>容积率</span></div>
+          <div><b>29.1%</b><span>建筑密度</span></div>
+          <div><b>34.8m / 8F</b><span>高度 / 层数</span></div>
+          <div><b>现代简约 · 云白金属</b><span>立面风格</span></div>
+        </div>
+      </div>
+      <div class="img"><img src="assets/B_axo_02_sw.jpg" alt="双翼叠台鸟瞰" loading="lazy"></div>
+      <div class="score">综合得分 <b>8.88</b>合规 9.46/10 · 第 2 名</div>
+    </div>
+
+    <div class="subsec reveal" style="margin-top:0">
+      <h3 class="subsec-title"><span>CONCEPT</span>概念叙事与空间手法</h3>
+      <div class="two-col">
+        <div><p style="font-size:15px;color:#364540;margin:0 0 14px">南北两条东西向板式体量错位展开，中部以 3 层公共基座和连廊缝合，形成约 35m 宽的下沉花园。体量端部与上部逐级退台，露出木色露台与空中花园；云白铝板、连续横向玻璃带与深灰竖向百叶构成轻盈的水平线条，把最好的南向采光与滨水视野留给办公、展览与共享空间。</p><ul class="list"><li>两条板式体量像张开的双翼，把南向采光与滨水视野最大化，也让风从中间穿过。</li><li>3 层公共基座把入口大厅、展览、商业与共享服务连成一体，下沉花园和连桥成为最有活力的地方。</li><li>上部体量逐级退台，木色露台与种植屋面像层层叠起的空中花园，让高层办公也能走出户外。</li></ul></div>
+        <div><div class="moves"><div class="move"><b>双翼错动</b><span>南北两条板式体量错位布置，南翼偏西、北翼偏东，最大化南向面宽与庭院开口。</span></div><div class="move"><b>南低北高</b><span>南翼按 7/8/7 层起伏，北翼 8/8/7 层，东侧连廊 6 层，形成双峰天际线。</span></div><div class="move"><b>空中叠台</b><span>相邻体量屋面逐级退台，设置木平台与种植池，形成可进入的立体花园。</span></div><div class="move"><b>中央客厅</b><span>两翼之间形成约 35m 宽下沉庭院，3 层公共基座以连桥、扶梯串联上下。</span></div></div>
+          <div class="card" style="margin-top:14px"><h3 style="font-size:16px">立面与景观</h3>
+            <p style="font-size:13.5px;margin-bottom:6px"><b>立面：</b>现代简约 · 云白金属 —— 云白铝板、浅灰金属百叶、Low-E 玻璃幕墙、木色铝板露台、深灰窗框</p>
+            <p style="font-size:13.5px"><b>景观：</b>两庭一廊 · 立体花园 —— 入口水景广场、中央下沉花园、空中连桥、屋顶叠台</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="subsec reveal">
+      <h3 class="subsec-title"><span>GENERATION</span>设计生成：体量 · 功能 · 景观 · 交通</h3>
+      <figure class="figure" style="margin:0"><img src="assets/concept_B.png" alt="方案 B 生成逻辑：体量生成 / 功能分区 / 景观结构 / 交通流线" loading="lazy" data-lightbox="assets/concept_B.png" data-cap="方案 B 生成逻辑：体量生成 / 功能分区 / 景观结构 / 交通流线"><div class="cap"><span>方案 B 生成逻辑：体量生成 / 功能分区 / 景观结构 / 交通流线</span><a href="assets/concept_B.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure>
+    </div>
+
+    <div class="subsec reveal">
+      <h3 class="subsec-title"><span>PERSPECTIVES</span>关键空间效果图</h3>
+      <div class="gallery two"><figure class="figure" style="margin:0"><img src="assets/B_rendering_01_entrance.jpg" alt="01 主入口广场 · 人视" loading="lazy" data-lightbox="assets/B_rendering_01_entrance.jpg" data-cap="01 主入口广场 · 人视"><div class="cap"><span>01 主入口广场 · 人视</span><a href="assets/B_rendering_01_entrance.jpg" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure" style="margin:0"><img src="assets/B_rendering_02_courtyard.jpg" alt="02 中央庭院 / 街巷 · 人视" loading="lazy" data-lightbox="assets/B_rendering_02_courtyard.jpg" data-cap="02 中央庭院 / 街巷 · 人视"><div class="cap"><span>02 中央庭院 / 街巷 · 人视</span><a href="assets/B_rendering_02_courtyard.jpg" target="_blank" rel="noopener">查看原图 ↗</a></div></figure></div>
+      <div class="gallery" style="grid-template-columns:1.25fr .75fr;margin-top:16px"><figure class="figure" style="margin:0"><img src="assets/B_rendering_03_signature.jpg" alt="03 标志场景 · 人视" loading="lazy" data-lightbox="assets/B_rendering_03_signature.jpg" data-cap="03 标志场景 · 人视"><div class="cap"><span>03 标志场景 · 人视</span><a href="assets/B_rendering_03_signature.jpg" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><div class="card" style="background:linear-gradient(160deg,#F8F3E9,#EFE6D6)"><div class="num">空间氛围</div><h3 style="font-size:22px;margin:6px 0 10px">双翼张开，层层叠台</h3><p style="font-size:13.8px">两条板式体量像张开的双翼，把南向采光与滨水视野最大化，也让风从中间穿过。</p><div class="pill-row" style="margin-top:16px"><span class="pill accent">现代简约 · 云白金属</span><span class="pill">两庭一廊 · 立体花园</span></div></div></div>
+    </div>
+
+    <div class="subsec reveal">
+      <h3 class="subsec-title"><span>DRAWINGS</span>图纸成果：总平 · 平面 · 立面 · 剖面</h3>
+      <figure class="figure paperbg" style="margin:0"><img src="assets/B_site_plan.png" alt="总平面图 · SITE PLAN" loading="lazy" data-lightbox="assets/B_site_plan.png" data-cap="总平面图 · SITE PLAN"><div class="cap"><span>总平面图 · SITE PLAN</span><a href="assets/B_site_plan.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure>
+      <div class="gallery four" style="margin-top:16px"><figure class="figure paperbg" style="margin:0"><img src="assets/B_floor_1.png" alt="首层平面图 · 城市客厅" loading="lazy" data-lightbox="assets/B_floor_1.png" data-cap="首层平面图 · 城市客厅"><div class="cap"><span>首层平面图 · 城市客厅</span><a href="assets/B_floor_1.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/B_floor_2.png" alt="标准层平面图 · 创意办公" loading="lazy" data-lightbox="assets/B_floor_2.png" data-cap="标准层平面图 · 创意办公"><div class="cap"><span>标准层平面图 · 创意办公</span><a href="assets/B_floor_2.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/B_roof.png" alt="屋顶层平面图 · 第五立面" loading="lazy" data-lightbox="assets/B_roof.png" data-cap="屋顶层平面图 · 第五立面"><div class="cap"><span>屋顶层平面图 · 第五立面</span><a href="assets/B_roof.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/B_basement.png" alt="地下一层平面图 · 车库设备" loading="lazy" data-lightbox="assets/B_basement.png" data-cap="地下一层平面图 · 车库设备"><div class="cap"><span>地下一层平面图 · 车库设备</span><a href="assets/B_basement.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure></div>
+      <div class="gallery four" style="margin-top:16px"><figure class="figure paperbg" style="margin:0"><img src="assets/B_elevation_south.png" alt="南立面图 · 城市主界面" loading="lazy" data-lightbox="assets/B_elevation_south.png" data-cap="南立面图 · 城市主界面"><div class="cap"><span>南立面图 · 城市主界面</span><a href="assets/B_elevation_south.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/B_elevation_north.png" alt="北立面图 · 社区界面" loading="lazy" data-lightbox="assets/B_elevation_north.png" data-cap="北立面图 · 社区界面"><div class="cap"><span>北立面图 · 社区界面</span><a href="assets/B_elevation_north.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/B_elevation_east.png" alt="东立面图 · 车行界面" loading="lazy" data-lightbox="assets/B_elevation_east.png" data-cap="东立面图 · 车行界面"><div class="cap"><span>东立面图 · 车行界面</span><a href="assets/B_elevation_east.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/B_elevation_west.png" alt="西立面图 · 滨水界面" loading="lazy" data-lightbox="assets/B_elevation_west.png" data-cap="西立面图 · 滨水界面"><div class="cap"><span>西立面图 · 滨水界面</span><a href="assets/B_elevation_west.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure></div>
+      <div class="gallery two" style="margin-top:16px"><figure class="figure paperbg" style="margin:0"><img src="assets/B_section_1-1.png" alt="1-1 剖面图 · 东西向" loading="lazy" data-lightbox="assets/B_section_1-1.png" data-cap="1-1 剖面图 · 东西向"><div class="cap"><span>1-1 剖面图 · 东西向</span><a href="assets/B_section_1-1.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/B_section_2-2.png" alt="2-2 剖面图 · 南北向" loading="lazy" data-lightbox="assets/B_section_2-2.png" data-cap="2-2 剖面图 · 南北向"><div class="cap"><span>2-2 剖面图 · 南北向</span><a href="assets/B_section_2-2.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure></div>
+    </div>
+
+    <div class="subsec reveal">
+      <h3 class="subsec-title"><span>FILM</span>设计演示视频</h3>
+      
+        <div class="two-col wide-left">
+          <div class="video-card"><video controls preload="metadata" poster="assets/B_poster.jpg"><source src="assets/B_film.mp4" type="video/mp4">您的浏览器不支持视频播放，请<a href="assets/B_film.mp4" download>下载 MP4</a>。</video>
+            <div class="meta"><span><b>方案 B · 双翼叠台 设计演示视频</b>　45 秒 · 24fps · MP4</span><a class="btn btn-ghost" href="../directions/B/film/film.html" target="_blank" style="padding:6px 14px;font-size:12px">独立播放页 ↗</a></div></div>
+          <div><h3 class="subsec-title" style="margin-top:0"><span>FILM</span>视频章节</h3><div class="pill-row"><span class="pill">片头 · 3.2s</span><span class="pill">B 双翼叠台：从条件到空间 · 4.4s</span><span class="pill">场地鸟瞰 · 东南视角 · 4.2s</span><span class="pill">总平面图 · 4.0s</span><span class="pill">首层平面图 · 3.8s</span><span class="pill">南立面图 · 3.6s</span><span class="pill">1-1 剖面图 · 3.6s</span><span class="pill">主入口广场 · 人视 · 3.8s</span><span class="pill">中央庭院 · 人视 · 3.8s</span><span class="pill">标志场景 · 人视 · 4.0s</span><span class="pill">指标与合规 · 4.0s</span><span class="pill">片尾 · 2.8s</span></div>
+            <p class="note" style="margin-top:16px">视频由方案图纸、分析图与效果图自动合成，带平移缩放与字幕，无音轨（正式汇报可后期配音/配乐）。同时输出 MP4 与离线播放页。</p>
+            <div style="margin-top:16px"><a class="btn btn-dark" href="../directions/B/film/film.html" target="_blank">打开视频播放页</a></div></div>
+        </div>
+    </div>
+
+    <div class="subsec reveal">
+      <h3 class="subsec-title"><span>INDICATORS &amp; COMPLIANCE</span>技术指标与合规校核</h3>
+      <div class="two-col">
+        <div><div class="card"><h3 style="margin-bottom:6px">关键技术指标</h3><div class="kv"><span>地上计容面积</span><b>50,400 ㎡ <small style="color:var(--muted);font-weight:400">≤ 50,400 ㎡</small></b></div><div class="kv"><span>容积率</span><b>1.80 <small style="color:var(--muted);font-weight:400">≤ 1.80</small></b></div><div class="kv"><span>建筑密度</span><b>29.1% <small style="color:var(--muted);font-weight:400">≤ 38.0%</small></b></div><div class="kv"><span>绿地率（估算）</span><b>50.2% <small style="color:var(--muted);font-weight:400">≥ 32.0%</small></b></div><div class="kv"><span>建筑高度 / 层数</span><b>34.8m / 8F <small style="color:var(--muted);font-weight:400">≤ 36m</small></b></div><div class="kv"><span>机动车位</span><b>405 辆 <small style="color:var(--muted);font-weight:400">需求 404 辆</small></b></div></div>
+          <div class="card" style="margin-top:16px"><h3 style="margin-bottom:6px">功能面积分配</h3><div class="kv"><span>创意办公</span><b>21,200 ㎡ <small style="color:var(--muted);font-weight:400">42.1%</small></b></div><div class="kv"><span>文化展览</span><b>10,000 ㎡ <small style="color:var(--muted);font-weight:400">19.8%</small></b></div><div class="kv"><span>文创商业</span><b>8,100 ㎡ <small style="color:var(--muted);font-weight:400">16.1%</small></b></div><div class="kv"><span>共享服务</span><b>7,100 ㎡ <small style="color:var(--muted);font-weight:400">14.1%</small></b></div><div class="kv"><span>创意工坊</span><b>4,000 ㎡ <small style="color:var(--muted);font-weight:400">7.9%</small></b></div></div>
+          <div class="pill-row" style="margin-top:16px"><a class="btn btn-outline" href="../directions/B/summary.md" target="_blank">方案说明 MD ↗</a><a class="btn btn-outline" href="../directions/B/compliance.md" target="_blank">合规报告 MD ↗</a></div></div>
+        <div><div class="card" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-left:5px solid #5E8094">
+            <div><div class="num">合规校核结论</div><h3 style="font-size:23px;margin:4px 0 2px">通过（含提示项）</h3><p style="font-size:12.8px">通过 9 项 · 提示 3 项 · 不满足 0 项</p></div>
+            <div style="text-align:right"><div style="font-size:36px;font-weight:800;color:#5E8094;line-height:1">9.46</div><div style="font-size:12px;color:var(--muted)">合规得分 / 10</div></div></div>
+          <div class="checks" style="margin-top:14px"><div class="check"><span class="dot pass"></span><div><b>计容面积与容积率 <span class="cmp-tag tag-pass">通过</span></b><small>50,400㎡ / FAR 1.80　｜　要求 ≤ 50,400㎡ / FAR 1.80</small></div></div><div class="check"><span class="dot pass"></span><div><b>建筑密度 <span class="cmp-tag tag-pass">通过</span></b><small>29.1%　｜　要求 ≤ 38.0%</small></div></div><div class="check"><span class="dot pass"></span><div><b>绿地率（地面估算） <span class="cmp-tag tag-pass">通过</span></b><small>50.2%　｜　要求 ≥ 32.0%</small></div></div><div class="check"><span class="dot pass"></span><div><b>建筑限高 <span class="cmp-tag tag-pass">通过</span></b><small>34.8m　｜　要求 ≤ 36m</small></div></div><div class="check"><span class="dot pass"></span><div><b>地上层数 <span class="cmp-tag tag-pass">通过</span></b><small>8 层　｜　要求 ≤ 8 层</small></div></div><div class="check"><span class="dot pass"></span><div><b>建筑退线 <span class="cmp-tag tag-pass">通过</span></b><small>北 35.9 / 南 12.0 / 东 18.7 / 西 17.1 m　｜　要求 北 10 / 南 12 / 东 8 / 西 10 m</small></div></div><div class="check"><span class="dot pass"></span><div><b>机动车停车位 <span class="cmp-tag tag-pass">通过</span></b><small>405 辆　｜　要求 ≥ 404 辆</small></div></div><div class="check"><span class="dot warn"></span><div><b>消防车道与登高场地（概念） <span class="cmp-tag tag-warn">提示</span></b><small>已预留环通/可通行铺装与北侧/沿街登高面　｜　要求 净宽净高 ≥ 4m、环通或回车、沿长边登高</small></div></div><div class="check"><span class="dot warn"></span><div><b>防火分区与安全出口（概念） <span class="cmp-tag tag-warn">提示</span></b><small>最大单体基底约 2,158㎡，每栋设 ≥2 部疏散楼梯　｜　要求 防火分区面积与安全出口数量满足 GB 50016</small></div></div><div class="check"><span class="dot pass"></span><div><b>采光与自然通风（概念） <span class="cmp-tag tag-pass">通过</span></b><small>标准体量进深约 17~25m　｜　要求 主要使用空间获得直接采光/穿堂风</small></div></div><div class="check"><span class="dot warn"></span><div><b>无障碍与全龄友好（概念） <span class="cmp-tag tag-warn">提示</span></b><small>主入口设缓坡/电梯，核心筒含无障碍电梯　｜　要求 连续无障碍路径与无障碍设施</small></div></div><div class="check"><span class="dot pass"></span><div><b>功能面积闭合 <span class="cmp-tag tag-pass">通过</span></b><small>50,400㎡　｜　要求 = 计容 50,400㎡</small></div></div></div>
+          <div class="card" style="margin-top:14px"><h3 style="font-size:16px">深化阶段需落实</h3><ul class="list" style="margin-top:8px"><li>消防车道与登高场地（概念）：概念阶段无法替代消防专项；总图与景观深化须锁定 4m 净宽消防车道与登高操作场地，不得被树木、景墙、水景占用。</li><li>防火分区与安全出口（概念）：平面概念已按核心筒居中、上下贯通考虑；中庭、大空间展厅、下沉广场需专项防排烟与防火分隔复核，最终以消防审查为准。</li><li>无障碍与全龄友好（概念）：首层与场地高差处须设缓坡或电梯，公共卫生间设无障碍厕位；具体尺寸按 GB 55019-2021 复核。</li></ul><p class="note" style="margin-top:10px">以上为概念方案阶段估算与要点校核，不替代正式报规、消防审查、日照分析、交通评估与施工图审查；规范数值以现行版本及项目所在地规定为准。</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="sec " id="dir-C" style="--c:#8A7650">
+  <div class="wrap">
+    <div class="dir-head reveal">
+      <div class="txt">
+        <div class="id" style="color:#8A7650">方案 C ｜ CHAPTER 07</div>
+        <h3>创意聚落</h3>
+        <div class="sub">街巷聚落式 · 红砖与耐候钢的工业记忆</div>
+        <p class="tag">街巷成院，聚落生长</p>
+        <div class="metrics">
+          <div><b>50,400㎡</b><span>地上计容</span></div>
+          <div><b>1.80</b><span>容积率</span></div>
+          <div><b>32.0%</b><span>建筑密度</span></div>
+          <div><b>30.6m / 7F</b><span>高度 / 层数</span></div>
+          <div><b>工业记忆 · 红砖耐候钢</b><span>立面风格</span></div>
+        </div>
+      </div>
+      <div class="img"><img src="assets/C_axo_02_sw.jpg" alt="创意聚落鸟瞰" loading="lazy"></div>
+      <div class="score">综合得分 <b>8.83</b>合规 9.46/10 · 第 3 名</div>
+    </div>
+
+    <div class="subsec reveal" style="margin-top:0">
+      <h3 class="subsec-title"><span>CONCEPT</span>概念叙事与空间手法</h3>
+      <div class="two-col">
+        <div><p style="font-size:15px;color:#364540;margin:0 0 14px">把大体量拆成 10 个 3~7 层的小体量，沿三排错落排布，围合出两条东西向、两条南北向的步行街巷。红砖、耐候钢、深色钢框与大面积工业玻璃转译仓库与厂房的空间记忆；每个体量拥有独立核心筒与结构单元，可分栋运营、分期建设，南侧商业街、中央创意广场与北侧工坊形成全天候的活力街区。</p><ul class="list"><li>十个小房子像村落一样散落，街巷宽 9~14m，走在里面像逛一座有屋顶的创意市集。</li><li>红砖墙、耐候钢雨棚和黑色钢窗保留工业记忆，底层工坊与咖啡把制作过程直接展示给街道。</li><li>每个小房子都能独立运营、分期建设，南侧商业街先开门，中央广场与北侧工坊逐步生长。</li></ul></div>
+        <div><div class="moves"><div class="move"><b>十院成聚</b><span>10 个 3~7 层独立体量沿三排错落排布，形成亲切的小尺度聚落。</span></div><div class="move"><b>街巷骨架</b><span>主街串联南入口、中央广场与北侧工坊，支巷连接口袋庭院与后勤。</span></div><div class="move"><b>工业记忆</b><span>红砖墙面、耐候钢雨棚、深色钢框与外露管廊，转译仓库/厂房的空间记忆。</span></div><div class="move"><b>可逆生长</b><span>每个体量独立核心筒与结构单元，可分栋运营、分期建设。</span></div></div>
+          <div class="card" style="margin-top:14px"><h3 style="font-size:16px">立面与景观</h3>
+            <p style="font-size:13.5px;margin-bottom:6px"><b>立面：</b>工业记忆 · 红砖耐候钢 —— 清水红砖、耐候钢、深灰钢框、超白玻璃、局部木色格栅</p>
+            <p style="font-size:13.5px"><b>景观：</b>街巷即展厅 · 口袋庭院 —— 南入口创意广场、创意主街、口袋庭院、屋顶工坊露台</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="subsec reveal">
+      <h3 class="subsec-title"><span>GENERATION</span>设计生成：体量 · 功能 · 景观 · 交通</h3>
+      <figure class="figure" style="margin:0"><img src="assets/concept_C.png" alt="方案 C 生成逻辑：体量生成 / 功能分区 / 景观结构 / 交通流线" loading="lazy" data-lightbox="assets/concept_C.png" data-cap="方案 C 生成逻辑：体量生成 / 功能分区 / 景观结构 / 交通流线"><div class="cap"><span>方案 C 生成逻辑：体量生成 / 功能分区 / 景观结构 / 交通流线</span><a href="assets/concept_C.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure>
+    </div>
+
+    <div class="subsec reveal">
+      <h3 class="subsec-title"><span>PERSPECTIVES</span>关键空间效果图</h3>
+      <div class="gallery two"><figure class="figure" style="margin:0"><img src="assets/C_rendering_01_entrance.jpg" alt="01 主入口广场 · 人视" loading="lazy" data-lightbox="assets/C_rendering_01_entrance.jpg" data-cap="01 主入口广场 · 人视"><div class="cap"><span>01 主入口广场 · 人视</span><a href="assets/C_rendering_01_entrance.jpg" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure" style="margin:0"><img src="assets/C_rendering_02_courtyard.jpg" alt="02 中央庭院 / 街巷 · 人视" loading="lazy" data-lightbox="assets/C_rendering_02_courtyard.jpg" data-cap="02 中央庭院 / 街巷 · 人视"><div class="cap"><span>02 中央庭院 / 街巷 · 人视</span><a href="assets/C_rendering_02_courtyard.jpg" target="_blank" rel="noopener">查看原图 ↗</a></div></figure></div>
+      <div class="gallery" style="grid-template-columns:1.25fr .75fr;margin-top:16px"><figure class="figure" style="margin:0"><img src="assets/C_rendering_03_signature.jpg" alt="03 标志场景 · 人视" loading="lazy" data-lightbox="assets/C_rendering_03_signature.jpg" data-cap="03 标志场景 · 人视"><div class="cap"><span>03 标志场景 · 人视</span><a href="assets/C_rendering_03_signature.jpg" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><div class="card" style="background:linear-gradient(160deg,#F8F3E9,#EFE6D6)"><div class="num">空间氛围</div><h3 style="font-size:22px;margin:6px 0 10px">街巷成院，聚落生长</h3><p style="font-size:13.8px">十个小房子像村落一样散落，街巷宽 9~14m，走在里面像逛一座有屋顶的创意市集。</p><div class="pill-row" style="margin-top:16px"><span class="pill accent">工业记忆 · 红砖耐候钢</span><span class="pill">街巷即展厅 · 口袋庭院</span></div></div></div>
+    </div>
+
+    <div class="subsec reveal">
+      <h3 class="subsec-title"><span>DRAWINGS</span>图纸成果：总平 · 平面 · 立面 · 剖面</h3>
+      <figure class="figure paperbg" style="margin:0"><img src="assets/C_site_plan.png" alt="总平面图 · SITE PLAN" loading="lazy" data-lightbox="assets/C_site_plan.png" data-cap="总平面图 · SITE PLAN"><div class="cap"><span>总平面图 · SITE PLAN</span><a href="assets/C_site_plan.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure>
+      <div class="gallery four" style="margin-top:16px"><figure class="figure paperbg" style="margin:0"><img src="assets/C_floor_1.png" alt="首层平面图 · 城市客厅" loading="lazy" data-lightbox="assets/C_floor_1.png" data-cap="首层平面图 · 城市客厅"><div class="cap"><span>首层平面图 · 城市客厅</span><a href="assets/C_floor_1.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/C_floor_2.png" alt="标准层平面图 · 创意办公" loading="lazy" data-lightbox="assets/C_floor_2.png" data-cap="标准层平面图 · 创意办公"><div class="cap"><span>标准层平面图 · 创意办公</span><a href="assets/C_floor_2.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/C_roof.png" alt="屋顶层平面图 · 第五立面" loading="lazy" data-lightbox="assets/C_roof.png" data-cap="屋顶层平面图 · 第五立面"><div class="cap"><span>屋顶层平面图 · 第五立面</span><a href="assets/C_roof.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/C_basement.png" alt="地下一层平面图 · 车库设备" loading="lazy" data-lightbox="assets/C_basement.png" data-cap="地下一层平面图 · 车库设备"><div class="cap"><span>地下一层平面图 · 车库设备</span><a href="assets/C_basement.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure></div>
+      <div class="gallery four" style="margin-top:16px"><figure class="figure paperbg" style="margin:0"><img src="assets/C_elevation_south.png" alt="南立面图 · 城市主界面" loading="lazy" data-lightbox="assets/C_elevation_south.png" data-cap="南立面图 · 城市主界面"><div class="cap"><span>南立面图 · 城市主界面</span><a href="assets/C_elevation_south.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/C_elevation_north.png" alt="北立面图 · 社区界面" loading="lazy" data-lightbox="assets/C_elevation_north.png" data-cap="北立面图 · 社区界面"><div class="cap"><span>北立面图 · 社区界面</span><a href="assets/C_elevation_north.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/C_elevation_east.png" alt="东立面图 · 车行界面" loading="lazy" data-lightbox="assets/C_elevation_east.png" data-cap="东立面图 · 车行界面"><div class="cap"><span>东立面图 · 车行界面</span><a href="assets/C_elevation_east.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/C_elevation_west.png" alt="西立面图 · 滨水界面" loading="lazy" data-lightbox="assets/C_elevation_west.png" data-cap="西立面图 · 滨水界面"><div class="cap"><span>西立面图 · 滨水界面</span><a href="assets/C_elevation_west.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure></div>
+      <div class="gallery two" style="margin-top:16px"><figure class="figure paperbg" style="margin:0"><img src="assets/C_section_1-1.png" alt="1-1 剖面图 · 东西向" loading="lazy" data-lightbox="assets/C_section_1-1.png" data-cap="1-1 剖面图 · 东西向"><div class="cap"><span>1-1 剖面图 · 东西向</span><a href="assets/C_section_1-1.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure><figure class="figure paperbg" style="margin:0"><img src="assets/C_section_2-2.png" alt="2-2 剖面图 · 南北向" loading="lazy" data-lightbox="assets/C_section_2-2.png" data-cap="2-2 剖面图 · 南北向"><div class="cap"><span>2-2 剖面图 · 南北向</span><a href="assets/C_section_2-2.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure></div>
+    </div>
+
+    <div class="subsec reveal">
+      <h3 class="subsec-title"><span>FILM</span>设计演示视频</h3>
+      
+        <div class="two-col wide-left">
+          <div class="video-card"><video controls preload="metadata" poster="assets/C_poster.jpg"><source src="assets/C_film.mp4" type="video/mp4">您的浏览器不支持视频播放，请<a href="assets/C_film.mp4" download>下载 MP4</a>。</video>
+            <div class="meta"><span><b>方案 C · 创意聚落 设计演示视频</b>　45 秒 · 24fps · MP4</span><a class="btn btn-ghost" href="../directions/C/film/film.html" target="_blank" style="padding:6px 14px;font-size:12px">独立播放页 ↗</a></div></div>
+          <div><h3 class="subsec-title" style="margin-top:0"><span>FILM</span>视频章节</h3><div class="pill-row"><span class="pill">片头 · 3.2s</span><span class="pill">C 创意聚落：从条件到空间 · 4.4s</span><span class="pill">场地鸟瞰 · 东南视角 · 4.2s</span><span class="pill">总平面图 · 4.0s</span><span class="pill">首层平面图 · 3.8s</span><span class="pill">南立面图 · 3.6s</span><span class="pill">1-1 剖面图 · 3.6s</span><span class="pill">主入口广场 · 人视 · 3.8s</span><span class="pill">中央庭院 · 人视 · 3.8s</span><span class="pill">标志场景 · 人视 · 4.0s</span><span class="pill">指标与合规 · 4.0s</span><span class="pill">片尾 · 2.8s</span></div>
+            <p class="note" style="margin-top:16px">视频由方案图纸、分析图与效果图自动合成，带平移缩放与字幕，无音轨（正式汇报可后期配音/配乐）。同时输出 MP4 与离线播放页。</p>
+            <div style="margin-top:16px"><a class="btn btn-dark" href="../directions/C/film/film.html" target="_blank">打开视频播放页</a></div></div>
+        </div>
+    </div>
+
+    <div class="subsec reveal">
+      <h3 class="subsec-title"><span>INDICATORS &amp; COMPLIANCE</span>技术指标与合规校核</h3>
+      <div class="two-col">
+        <div><div class="card"><h3 style="margin-bottom:6px">关键技术指标</h3><div class="kv"><span>地上计容面积</span><b>50,400 ㎡ <small style="color:var(--muted);font-weight:400">≤ 50,400 ㎡</small></b></div><div class="kv"><span>容积率</span><b>1.80 <small style="color:var(--muted);font-weight:400">≤ 1.80</small></b></div><div class="kv"><span>建筑密度</span><b>32.0% <small style="color:var(--muted);font-weight:400">≤ 38.0%</small></b></div><div class="kv"><span>绿地率（估算）</span><b>45.9% <small style="color:var(--muted);font-weight:400">≥ 32.0%</small></b></div><div class="kv"><span>建筑高度 / 层数</span><b>30.6m / 7F <small style="color:var(--muted);font-weight:400">≤ 36m</small></b></div><div class="kv"><span>机动车位</span><b>405 辆 <small style="color:var(--muted);font-weight:400">需求 404 辆</small></b></div></div>
+          <div class="card" style="margin-top:16px"><h3 style="margin-bottom:6px">功能面积分配</h3><div class="kv"><span>创意办公</span><b>21,200 ㎡ <small style="color:var(--muted);font-weight:400">42.1%</small></b></div><div class="kv"><span>文化展览</span><b>10,000 ㎡ <small style="color:var(--muted);font-weight:400">19.8%</small></b></div><div class="kv"><span>文创商业</span><b>8,100 ㎡ <small style="color:var(--muted);font-weight:400">16.1%</small></b></div><div class="kv"><span>共享服务</span><b>7,100 ㎡ <small style="color:var(--muted);font-weight:400">14.1%</small></b></div><div class="kv"><span>创意工坊</span><b>4,000 ㎡ <small style="color:var(--muted);font-weight:400">7.9%</small></b></div></div>
+          <div class="pill-row" style="margin-top:16px"><a class="btn btn-outline" href="../directions/C/summary.md" target="_blank">方案说明 MD ↗</a><a class="btn btn-outline" href="../directions/C/compliance.md" target="_blank">合规报告 MD ↗</a></div></div>
+        <div><div class="card" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-left:5px solid #8A7650">
+            <div><div class="num">合规校核结论</div><h3 style="font-size:23px;margin:4px 0 2px">通过（含提示项）</h3><p style="font-size:12.8px">通过 9 项 · 提示 3 项 · 不满足 0 项</p></div>
+            <div style="text-align:right"><div style="font-size:36px;font-weight:800;color:#8A7650;line-height:1">9.46</div><div style="font-size:12px;color:var(--muted)">合规得分 / 10</div></div></div>
+          <div class="checks" style="margin-top:14px"><div class="check"><span class="dot pass"></span><div><b>计容面积与容积率 <span class="cmp-tag tag-pass">通过</span></b><small>50,400㎡ / FAR 1.80　｜　要求 ≤ 50,400㎡ / FAR 1.80</small></div></div><div class="check"><span class="dot pass"></span><div><b>建筑密度 <span class="cmp-tag tag-pass">通过</span></b><small>32.0%　｜　要求 ≤ 38.0%</small></div></div><div class="check"><span class="dot pass"></span><div><b>绿地率（地面估算） <span class="cmp-tag tag-pass">通过</span></b><small>45.9%　｜　要求 ≥ 32.0%</small></div></div><div class="check"><span class="dot pass"></span><div><b>建筑限高 <span class="cmp-tag tag-pass">通过</span></b><small>30.6m　｜　要求 ≤ 36m</small></div></div><div class="check"><span class="dot pass"></span><div><b>地上层数 <span class="cmp-tag tag-pass">通过</span></b><small>7 层　｜　要求 ≤ 8 层</small></div></div><div class="check"><span class="dot pass"></span><div><b>建筑退线 <span class="cmp-tag tag-pass">通过</span></b><small>北 32.9 / 南 15.9 / 东 11.4 / 西 13.4 m　｜　要求 北 10 / 南 12 / 东 8 / 西 10 m</small></div></div><div class="check"><span class="dot pass"></span><div><b>机动车停车位 <span class="cmp-tag tag-pass">通过</span></b><small>405 辆　｜　要求 ≥ 404 辆</small></div></div><div class="check"><span class="dot warn"></span><div><b>消防车道与登高场地（概念） <span class="cmp-tag tag-warn">提示</span></b><small>已预留环通/可通行铺装与北侧/沿街登高面　｜　要求 净宽净高 ≥ 4m、环通或回车、沿长边登高</small></div></div><div class="check"><span class="dot warn"></span><div><b>防火分区与安全出口（概念） <span class="cmp-tag tag-warn">提示</span></b><small>最大单体基底约 1,232㎡，每栋设 ≥2 部疏散楼梯　｜　要求 防火分区面积与安全出口数量满足 GB 50016</small></div></div><div class="check"><span class="dot pass"></span><div><b>采光与自然通风（概念） <span class="cmp-tag tag-pass">通过</span></b><small>标准体量进深约 18~27m　｜　要求 主要使用空间获得直接采光/穿堂风</small></div></div><div class="check"><span class="dot warn"></span><div><b>无障碍与全龄友好（概念） <span class="cmp-tag tag-warn">提示</span></b><small>主入口设缓坡/电梯，核心筒含无障碍电梯　｜　要求 连续无障碍路径与无障碍设施</small></div></div><div class="check"><span class="dot pass"></span><div><b>功能面积闭合 <span class="cmp-tag tag-pass">通过</span></b><small>50,400㎡　｜　要求 = 计容 50,400㎡</small></div></div></div>
+          <div class="card" style="margin-top:14px"><h3 style="font-size:16px">深化阶段需落实</h3><ul class="list" style="margin-top:8px"><li>消防车道与登高场地（概念）：概念阶段无法替代消防专项；总图与景观深化须锁定 4m 净宽消防车道与登高操作场地，不得被树木、景墙、水景占用。</li><li>防火分区与安全出口（概念）：平面概念已按核心筒居中、上下贯通考虑；中庭、大空间展厅、下沉广场需专项防排烟与防火分隔复核，最终以消防审查为准。</li><li>无障碍与全龄友好（概念）：首层与场地高差处须设缓坡或电梯，公共卫生间设无障碍厕位；具体尺寸按 GB 55019-2021 复核。</li></ul><p class="note" style="margin-top:10px">以上为概念方案阶段估算与要点校核，不替代正式报规、消防审查、日照分析、交通评估与施工图审查；规范数值以现行版本及项目所在地规定为准。</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec alt" id="compare">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="kicker">08 · 方案比选</div><h2>让推荐结论有据可依</h2>
+      <p>综合得分 = 讨论加权分 × 0.85 + 合规校核分 × 0.15；合规校核覆盖计容、密度、绿地、限高、层数、退线、停车、消防、采光、无障碍与面积闭合等 12 项。</p></div>
+    <div class="reveal"><figure class="figure" style="margin:0"><img src="assets/comparison_chart.png" alt="三案比选：综合得分与关键技术指标" loading="lazy" data-lightbox="assets/comparison_chart.png" data-cap="三案比选：综合得分与关键技术指标"><div class="cap"><span>三案比选：综合得分与关键技术指标</span><a href="assets/comparison_chart.png" target="_blank" rel="noopener">查看原图 ↗</a></div></figure></div>
+    <div class="reveal" style="margin-top:22px;overflow:auto">
+      <table class="tbl"><thead><tr><th>方案</th><th class="r">加权分</th><th class="r">合规分</th><th class="r">综合得分</th><th class="r">计容</th><th class="r">容积率</th><th class="r">密度</th><th class="r">绿地率</th><th class="r">最高</th><th class="r">车位</th></tr></thead><tbody><tr><td><b>A 曲水云院</b> <span class="pill accent">★ 推荐</span></td><td class="r">8.86</td><td class="r">9.10</td><td class="r"><b style="font-size:15px">8.89</b></td><td class="r">50,400㎡</td><td class="r">1.80</td><td class="r">37.3%</td><td class="r">37.9%</td><td class="r">26.4m / 6F</td><td class="r">405</td></tr><tr><td><b>B 双翼叠台</b></td><td class="r">8.78</td><td class="r">9.46</td><td class="r"><b style="font-size:15px">8.88</b></td><td class="r">50,400㎡</td><td class="r">1.80</td><td class="r">29.1%</td><td class="r">50.2%</td><td class="r">34.8m / 8F</td><td class="r">405</td></tr><tr><td><b>C 创意聚落</b></td><td class="r">8.71</td><td class="r">9.46</td><td class="r"><b style="font-size:15px">8.83</b></td><td class="r">50,400㎡</td><td class="r">1.80</td><td class="r">32.0%</td><td class="r">45.9%</td><td class="r">30.6m / 7F</td><td class="r">405</td></tr></tbody></table>
+    </div>
+    <div class="reco reveal" style="margin-top:26px">
+      <div><div class="k">推荐方案 · RECOMMENDED</div><div class="big">A · 曲水云院</div>
+        <p style="margin:0 0 6px">围合院落式 · 江南记忆的当代转译</p><p style="margin:0">A 曲水云院在文化表达、空间体验与指标可行性之间最为均衡：讨论阶段加权分 8.86，合规校核 9.10/10，综合得分 8.89 位列第一。其计容 50,400㎡、容积率 1.80、密度 37.3%，绿地率估算 37.9%，机动车位 405 辆，均满足任务书要求。 B 双翼叠台综合得分 8.88，在空间效率与指标余量方面更具优势，可作为备选或组合策略参考。</p></div>
+      <div><div class="k" style="margin-bottom:8px">下一步深化路线</div><ul class="list dark"><li>对推荐方案开展交通组织、消防车道与登高场地专项复核，锁定 4m 净宽消防通道与回车条件。</li><li>结合地方报建规则复核计容面积口径、建筑密度与绿地率折算，确认屋顶绿化、架空层与雨棚的计容方式。</li><li>深化地下车库排布、充电车位与无障碍车位，复核人防与设备用房面积。</li><li>开展结构选型与成本估算，验证木格栅、铝板、红砖等材料的造价与维护可控性。</li><li>针对备选方案明确可借鉴的空间手法，在推荐方案深化中吸收（如退台露台、街巷市集运营）。</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec dark" id="deliver">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="kicker" style="color:#E7C7AC">DELIVERABLES · 最终交付</div><h2>可直接用于项目汇报的成果包</h2>
+      <p>所有成果均由同一套数据与色板驱动：图纸、效果图、演示视频、PPTX、HTML 成果页与无限画布保持口径一致、风格统一。</p></div>
+    <div class="deliver reveal">
+      <a href="design_report.pptx" download><b>标准化汇报 PPTX</b><small>41 页 · 16:9 · 封面、目录、解读、策略、讨论、三案逐案阐述、比选与深化路线</small><em>下载设计汇报文件 ↓</em></a>
+      <a href="report.html"><b>HTML 成果展示页</b><small>离线单页 · 图片灯箱 · 内嵌视频 · 支持打印为 PDF</small><em>当前页面</em></a>
+      <a href="../canvas/index.html" target="_blank"><b>无限画布工作台</b><small>阶段泳道 · 卡片拖拽 · 便签 / 画笔 / 连线批注 · 多内容并行展示</small><em>打开无限画布 ↗</em></a>
+      <a href="assets/A_film.mp4" target="_blank"><b>方案 A 演示视频</b><small>曲水云院 · 45 秒</small><em>打开 MP4 ↗</em></a><a href="assets/B_film.mp4" target="_blank"><b>方案 B 演示视频</b><small>双翼叠台 · 45 秒</small><em>打开 MP4 ↗</em></a><a href="assets/C_film.mp4" target="_blank"><b>方案 C 演示视频</b><small>创意聚落 · 45 秒</small><em>打开 MP4 ↗</em></a>
+      <a href="../comparison/comparison.md" target="_blank"><b>比选报告</b><small>综合得分、分维度评分与合规校核明细</small><em>查看 Markdown ↗</em></a>
+      <a href="../workshop/discussion.md" target="_blank"><b>主创讨论纪要</b><small>三轮模拟讨论全过程与主创拍板记录</small><em>查看 Markdown ↗</em></a>
+      <a href="../strategy/strategy.md" target="_blank"><b>设计策略与知识引用</b><small>愿景、核心矛盾、六大策略与知识库引用清单</small><em>查看 Markdown ↗</em></a>
+    </div>
+    <p class="note" style="margin-top:24px">交付结构：<code>presentation/</code>（PPTX、HTML 与 assets）· <code>canvas/</code>（无限画布）· <code>directions/A|B|C/</code>（direction.json、图纸 SVG/PNG、效果图、视频、合规报告）· <code>analysis/</code> · <code>strategy/</code> · <code>workshop/</code> · <code>comparison/</code>。推荐方案：A 曲水云院（综合得分 8.89）。</p>
+  </div>
+</section>
+<footer class="footer"><div class="wrap"><div><b>滨江创意文化中心</b> ｜ 建筑概念方案设计成果页 · 2026-12-20</div><div>推荐方案：A 曲水云院 · 综合得分 8.89 ｜ 概念方案阶段成果，不替代报规、消防审查与施工图设计</div></div></footer>
+<div class="lightbox" id="lightbox">
+  <button class="lb-close" onclick="closeLB()">✕</button>
+  <button class="lb-btn lb-prev" onclick="stepLB(-1)">‹</button>
+  <img id="lb-img" src="" alt="">
+  <button class="lb-btn lb-next" onclick="stepLB(1)">›</button>
+  <div class="lb-cap" id="lb-cap"></div>
+</div>
+<script>
+const progress=document.getElementById('progress');
+const links=[...document.querySelectorAll('#navlinks a')];
+const sections=[...document.querySelectorAll('section[id]')];
+function onScroll(){
+  const h=document.documentElement;
+  const p=h.scrollTop/(h.scrollHeight-h.clientHeight||1);
+  progress.style.width=(p*100)+'%';
+  let cur='';
+  for(const s of sections){ if(s.getBoundingClientRect().top<160) cur=s.id; }
+  links.forEach(a=>a.classList.toggle('active', a.getAttribute('href')==='#'+cur));
+}
+window.addEventListener('scroll',onScroll,{passive:true}); onScroll();
+const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}})},{threshold:.08});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+let lbItems=[],lbIdx=0;
+function collectLB(){ lbItems=[...document.querySelectorAll('[data-lightbox]')].map(el=>({src:el.getAttribute('data-lightbox')||el.src, cap:el.getAttribute('data-cap')||el.alt||''})); }
+function openLB(el){
+  collectLB();
+  const src=el.getAttribute('data-lightbox')||el.getAttribute('src');
+  lbIdx=Math.max(0,lbItems.findIndex(i=>i.src===src));
+  showLB();
+  document.getElementById('lightbox').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function showLB(){
+  const it=lbItems[lbIdx]||{src:'',cap:''};
+  document.getElementById('lb-img').src=it.src;
+  document.getElementById('lb-cap').textContent=it.cap+(lbItems.length>1?`  ·  ${lbIdx+1} / ${lbItems.length}`:'');
+}
+function stepLB(d){ if(!lbItems.length)return; lbIdx=(lbIdx+d+lbItems.length)%lbItems.length; showLB(); }
+function closeLB(){ document.getElementById('lightbox').classList.remove('open'); document.body.style.overflow=''; }
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-lightbox]');
+  if(el && el.tagName==='IMG'){ e.preventDefault(); openLB(el); }
+});
+document.getElementById('lightbox').addEventListener('click',e=>{ if(e.target.id==='lightbox') closeLB(); });
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('lightbox').classList.contains('open'))return;
+  if(e.key==='Escape')closeLB(); if(e.key==='ArrowLeft')stepLB(-1); if(e.key==='ArrowRight')stepLB(1);
+});
+</script>
+</body>
+</html>

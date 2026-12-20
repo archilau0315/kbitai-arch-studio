@@ -1,0 +1,11 @@
+{
+  "generated_at": "2026-12-20 15:35:56",
+  "file": "canvas/index.html",
+  "data": "canvas/data.js",
+  "lanes": 7,
+  "cards": 56,
+  "selftest": {
+    "ok": true,
+    "detail": "SELFTEST OK"
+  }
+}

@@ -1,0 +1,506 @@
+{
+  "project_name": "滨江创意文化中心",
+  "generated_at": "2026-12-20 15:24:25",
+  "formula": "综合得分 = 讨论加权分 × 0.85 + 合规校核分 × 0.15",
+  "scoring_dimensions": [
+    {
+      "key": "culture",
+      "label": "场所识别与气质",
+      "weight": 0.2
+    },
+    {
+      "key": "space",
+      "label": "空间体验与品质",
+      "weight": 0.2
+    },
+    {
+      "key": "compliance",
+      "label": "指标与可实施",
+      "weight": 0.15
+    },
+    {
+      "key": "operation",
+      "label": "运营与弹性",
+      "weight": 0.15
+    },
+    {
+      "key": "ecology",
+      "label": "生态与微气候",
+      "weight": 0.15
+    },
+    {
+      "key": "cost",
+      "label": "造价与维护",
+      "weight": 0.15
+    }
+  ],
+  "directions": [
+    {
+      "id": "A",
+      "name": "曲水云院",
+      "subtitle": "围合院落式 · 江南记忆的当代转译",
+      "archetype": "courtyard",
+      "rank": 1,
+      "recommended": true,
+      "base_score": 8.855,
+      "compliance_score": 9.1,
+      "final_score": 8.892,
+      "scores": {
+        "culture": 9.5,
+        "space": 9.2,
+        "compliance": 8.6,
+        "operation": 8.8,
+        "ecology": 8.8,
+        "cost": 7.9
+      },
+      "stats": {
+        "gfa_above_sqm": 50400.3,
+        "far_actual": 1.8,
+        "coverage_ratio": 0.3726,
+        "green_ratio_est": 0.3787,
+        "height_m": 26.4,
+        "floors": 6,
+        "parking_provided": 405,
+        "parking_demand": 404
+      },
+      "compliance": {
+        "overall": "pass",
+        "overall_label": "通过（含提示项）",
+        "counts": {
+          "pass": 7,
+          "warn": 5,
+          "fail": 0
+        },
+        "score_10": 9.1,
+        "checks": [
+          {
+            "key": "far",
+            "label": "计容面积与容积率",
+            "status": "pass",
+            "value": "50,400㎡ / FAR 1.80",
+            "target": "≤ 50,400㎡ / FAR 1.80",
+            "note": "计容指标用足 100.0%，未超上限，留有余量。"
+          },
+          {
+            "key": "coverage",
+            "label": "建筑密度",
+            "status": "warn",
+            "value": "37.3%",
+            "target": "≤ 38.0%",
+            "note": "密度接近上限，后续增加连廊/雨棚/配套时需防止超限（是否计入按地方规则）。"
+          },
+          {
+            "key": "green",
+            "label": "绿地率（地面估算）",
+            "status": "pass",
+            "value": "37.9%",
+            "target": "≥ 32.0%",
+            "note": "按地面绿化估算达标，不含屋顶绿化；最终以景观专项与地方折算规则为准。"
+          },
+          {
+            "key": "height",
+            "label": "建筑限高",
+            "status": "pass",
+            "value": "26.4m",
+            "target": "≤ 36m",
+            "note": "按首层 4.5m + 标准层 4.2m + 女儿墙 0.9m 计算，满足限高。"
+          },
+          {
+            "key": "floors",
+            "label": "地上层数",
+            "status": "pass",
+            "value": "6 层",
+            "target": "≤ 8 层",
+            "note": "限高对应最多约 8 层，方案层数合规。"
+          },
+          {
+            "key": "setbacks",
+            "label": "建筑退线",
+            "status": "pass",
+            "value": "北 22.5 / 南 12.1 / 东 8.2 / 西 10.1 m",
+            "target": "北 10 / 南 12 / 东 8 / 西 10 m",
+            "note": "所有建筑体量均落在退线包络内。"
+          },
+          {
+            "key": "parking",
+            "label": "机动车停车位",
+            "status": "pass",
+            "value": "405 辆",
+            "target": "≥ 404 辆",
+            "note": "地下 1 层、约 14,400㎡，按每车位 34㎡ 估算；含充电/无障碍车位预留，需专项排布。"
+          },
+          {
+            "key": "fire_access",
+            "label": "消防车道与登高场地（概念）",
+            "status": "warn",
+            "value": "已预留环通/可通行铺装与北侧/沿街登高面",
+            "target": "净宽净高 ≥ 4m、环通或回车、沿长边登高",
+            "note": "概念阶段无法替代消防专项；总图与景观深化须锁定 4m 净宽消防车道与登高操作场地，不得被树木、景墙、水景占用。"
+          },
+          {
+            "key": "fire_egress",
+            "label": "防火分区与安全出口（概念）",
+            "status": "warn",
+            "value": "最大单体基底约 4,374㎡，每栋设 ≥2 部疏散楼梯",
+            "target": "防火分区面积与安全出口数量满足 GB 50016",
+            "note": "平面概念已按核心筒居中、上下贯通考虑；中庭、大空间展厅、下沉广场需专项防排烟与防火分隔复核，最终以消防审查为准。"
+          },
+          {
+            "key": "daylight",
+            "label": "采光与自然通风（概念）",
+            "status": "warn",
+            "value": "存在较大进深体量：W（进深约 33m）、E（进深约 46m）、N（进深约 31m）",
+            "target": "主要使用空间获得直接采光/穿堂风",
+            "note": "大进深体量需通过内院、天井或高侧窗补光，标准层深化时需做日照/采光与通风模拟。"
+          },
+          {
+            "key": "accessibility",
+            "label": "无障碍与全龄友好（概念）",
+            "status": "warn",
+            "value": "主入口设缓坡/电梯，核心筒含无障碍电梯",
+            "target": "连续无障碍路径与无障碍设施",
+            "note": "首层与场地高差处须设缓坡或电梯，公共卫生间设无障碍厕位；具体尺寸按 GB 55019-2021 复核。"
+          },
+          {
+            "key": "program_sum",
+            "label": "功能面积闭合",
+            "status": "pass",
+            "value": "50,400㎡",
+            "target": "= 计容 50,400㎡",
+            "note": "各功能面积按任务书配比折算，合计与计容面积一致（尾差 < 0.2%）。"
+          }
+        ]
+      },
+      "pros": [
+        "文化识别度最高，院落空间有记忆点",
+        "南侧公共客厅与城市关系友好",
+        "滨水侧体量跌落，视线通廊顺畅",
+        "首层公共性与庭院日常结合紧密"
+      ],
+      "cons": [
+        "北翼 6 层对庭院部分房间采光有遮挡",
+        "内院消防车道与登高场地需精细协调",
+        "白墙与木格栅的防污、维护成本较高",
+        "水院防渗与运营维护要求高"
+      ],
+      "tagline": "四水归堂，院院相生"
+    },
+    {
+      "id": "B",
+      "name": "双翼叠台",
+      "subtitle": "板式退台式 · 云白金属与空中花园",
+      "archetype": "staggered",
+      "rank": 2,
+      "recommended": false,
+      "base_score": 8.78,
+      "compliance_score": 9.46,
+      "final_score": 8.882,
+      "scores": {
+        "culture": 8.5,
+        "space": 8.4,
+        "compliance": 9.6,
+        "operation": 8.6,
+        "ecology": 9.4,
+        "cost": 8.4
+      },
+      "stats": {
+        "gfa_above_sqm": 50399.6,
+        "far_actual": 1.8,
+        "coverage_ratio": 0.2913,
+        "green_ratio_est": 0.5022,
+        "height_m": 34.8,
+        "floors": 8,
+        "parking_provided": 405,
+        "parking_demand": 404
+      },
+      "compliance": {
+        "overall": "pass",
+        "overall_label": "通过（含提示项）",
+        "counts": {
+          "pass": 9,
+          "warn": 3,
+          "fail": 0
+        },
+        "score_10": 9.46,
+        "checks": [
+          {
+            "key": "far",
+            "label": "计容面积与容积率",
+            "status": "pass",
+            "value": "50,400㎡ / FAR 1.80",
+            "target": "≤ 50,400㎡ / FAR 1.80",
+            "note": "计容指标用足 100.0%，未超上限，留有余量。"
+          },
+          {
+            "key": "coverage",
+            "label": "建筑密度",
+            "status": "pass",
+            "value": "29.1%",
+            "target": "≤ 38.0%",
+            "note": "密度满足要求，剩余可渗透地表约 70.9%。"
+          },
+          {
+            "key": "green",
+            "label": "绿地率（地面估算）",
+            "status": "pass",
+            "value": "50.2%",
+            "target": "≥ 32.0%",
+            "note": "按地面绿化估算达标，不含屋顶绿化；最终以景观专项与地方折算规则为准。"
+          },
+          {
+            "key": "height",
+            "label": "建筑限高",
+            "status": "pass",
+            "value": "34.8m",
+            "target": "≤ 36m",
+            "note": "按首层 4.5m + 标准层 4.2m + 女儿墙 0.9m 计算，满足限高。"
+          },
+          {
+            "key": "floors",
+            "label": "地上层数",
+            "status": "pass",
+            "value": "8 层",
+            "target": "≤ 8 层",
+            "note": "限高对应最多约 8 层，方案层数合规。"
+          },
+          {
+            "key": "setbacks",
+            "label": "建筑退线",
+            "status": "pass",
+            "value": "北 35.9 / 南 12.0 / 东 18.7 / 西 17.1 m",
+            "target": "北 10 / 南 12 / 东 8 / 西 10 m",
+            "note": "所有建筑体量均落在退线包络内。"
+          },
+          {
+            "key": "parking",
+            "label": "机动车停车位",
+            "status": "pass",
+            "value": "405 辆",
+            "target": "≥ 404 辆",
+            "note": "地下 1 层、约 14,400㎡，按每车位 34㎡ 估算；含充电/无障碍车位预留，需专项排布。"
+          },
+          {
+            "key": "fire_access",
+            "label": "消防车道与登高场地（概念）",
+            "status": "warn",
+            "value": "已预留环通/可通行铺装与北侧/沿街登高面",
+            "target": "净宽净高 ≥ 4m、环通或回车、沿长边登高",
+            "note": "概念阶段无法替代消防专项；总图与景观深化须锁定 4m 净宽消防车道与登高操作场地，不得被树木、景墙、水景占用。"
+          },
+          {
+            "key": "fire_egress",
+            "label": "防火分区与安全出口（概念）",
+            "status": "warn",
+            "value": "最大单体基底约 2,158㎡，每栋设 ≥2 部疏散楼梯",
+            "target": "防火分区面积与安全出口数量满足 GB 50016",
+            "note": "平面概念已按核心筒居中、上下贯通考虑；中庭、大空间展厅、下沉广场需专项防排烟与防火分隔复核，最终以消防审查为准。"
+          },
+          {
+            "key": "daylight",
+            "label": "采光与自然通风（概念）",
+            "status": "pass",
+            "value": "标准体量进深约 17~25m",
+            "target": "主要使用空间获得直接采光/穿堂风",
+            "note": "体量厚度适中，结合庭院与退台可形成良好采光通风；正式报批前仍需专项模拟。"
+          },
+          {
+            "key": "accessibility",
+            "label": "无障碍与全龄友好（概念）",
+            "status": "warn",
+            "value": "主入口设缓坡/电梯，核心筒含无障碍电梯",
+            "target": "连续无障碍路径与无障碍设施",
+            "note": "首层与场地高差处须设缓坡或电梯，公共卫生间设无障碍厕位；具体尺寸按 GB 55019-2021 复核。"
+          },
+          {
+            "key": "program_sum",
+            "label": "功能面积闭合",
+            "status": "pass",
+            "value": "50,400㎡",
+            "target": "= 计容 50,400㎡",
+            "note": "各功能面积按任务书配比折算，合计与计容面积一致（尾差 < 0.2%）。"
+          }
+        ]
+      },
+      "pros": [
+        "采光通风最佳，南北翼均获良好南向面",
+        "标准层效率高，指标余量较充足",
+        "退台与屋顶露台面积大，空间层次现代",
+        "视野与滨水界面最大化，易于分期招商"
+      ],
+      "cons": [
+        "文化识别弱于 A，需要靠细部与景观品质支撑",
+        "屋面与露台防水节点多，维护要求高",
+        "北翼临北侧支路，需做噪声与视线防护",
+        "双翼之间风大，冬季庭院舒适度需优化"
+      ],
+      "tagline": "双翼张开，层层叠台"
+    },
+    {
+      "id": "C",
+      "name": "创意聚落",
+      "subtitle": "街巷聚落式 · 红砖与耐候钢的工业记忆",
+      "archetype": "cluster",
+      "rank": 3,
+      "recommended": false,
+      "base_score": 8.715,
+      "compliance_score": 9.46,
+      "final_score": 8.827,
+      "scores": {
+        "culture": 8.8,
+        "space": 8.3,
+        "compliance": 9.4,
+        "operation": 9.2,
+        "ecology": 7.9,
+        "cost": 8.8
+      },
+      "stats": {
+        "gfa_above_sqm": 50400.3,
+        "far_actual": 1.8,
+        "coverage_ratio": 0.3197,
+        "green_ratio_est": 0.4591,
+        "height_m": 30.6,
+        "floors": 7,
+        "parking_provided": 405,
+        "parking_demand": 404
+      },
+      "compliance": {
+        "overall": "pass",
+        "overall_label": "通过（含提示项）",
+        "counts": {
+          "pass": 9,
+          "warn": 3,
+          "fail": 0
+        },
+        "score_10": 9.46,
+        "checks": [
+          {
+            "key": "far",
+            "label": "计容面积与容积率",
+            "status": "pass",
+            "value": "50,400㎡ / FAR 1.80",
+            "target": "≤ 50,400㎡ / FAR 1.80",
+            "note": "计容指标用足 100.0%，未超上限，留有余量。"
+          },
+          {
+            "key": "coverage",
+            "label": "建筑密度",
+            "status": "pass",
+            "value": "32.0%",
+            "target": "≤ 38.0%",
+            "note": "密度满足要求，剩余可渗透地表约 68.0%。"
+          },
+          {
+            "key": "green",
+            "label": "绿地率（地面估算）",
+            "status": "pass",
+            "value": "45.9%",
+            "target": "≥ 32.0%",
+            "note": "按地面绿化估算达标，不含屋顶绿化；最终以景观专项与地方折算规则为准。"
+          },
+          {
+            "key": "height",
+            "label": "建筑限高",
+            "status": "pass",
+            "value": "30.6m",
+            "target": "≤ 36m",
+            "note": "按首层 4.5m + 标准层 4.2m + 女儿墙 0.9m 计算，满足限高。"
+          },
+          {
+            "key": "floors",
+            "label": "地上层数",
+            "status": "pass",
+            "value": "7 层",
+            "target": "≤ 8 层",
+            "note": "限高对应最多约 8 层，方案层数合规。"
+          },
+          {
+            "key": "setbacks",
+            "label": "建筑退线",
+            "status": "pass",
+            "value": "北 32.9 / 南 15.9 / 东 11.4 / 西 13.4 m",
+            "target": "北 10 / 南 12 / 东 8 / 西 10 m",
+            "note": "所有建筑体量均落在退线包络内。"
+          },
+          {
+            "key": "parking",
+            "label": "机动车停车位",
+            "status": "pass",
+            "value": "405 辆",
+            "target": "≥ 404 辆",
+            "note": "地下 1 层、约 14,400㎡，按每车位 34㎡ 估算；含充电/无障碍车位预留，需专项排布。"
+          },
+          {
+            "key": "fire_access",
+            "label": "消防车道与登高场地（概念）",
+            "status": "warn",
+            "value": "已预留环通/可通行铺装与北侧/沿街登高面",
+            "target": "净宽净高 ≥ 4m、环通或回车、沿长边登高",
+            "note": "概念阶段无法替代消防专项；总图与景观深化须锁定 4m 净宽消防车道与登高操作场地，不得被树木、景墙、水景占用。"
+          },
+          {
+            "key": "fire_egress",
+            "label": "防火分区与安全出口（概念）",
+            "status": "warn",
+            "value": "最大单体基底约 1,232㎡，每栋设 ≥2 部疏散楼梯",
+            "target": "防火分区面积与安全出口数量满足 GB 50016",
+            "note": "平面概念已按核心筒居中、上下贯通考虑；中庭、大空间展厅、下沉广场需专项防排烟与防火分隔复核，最终以消防审查为准。"
+          },
+          {
+            "key": "daylight",
+            "label": "采光与自然通风（概念）",
+            "status": "pass",
+            "value": "标准体量进深约 18~27m",
+            "target": "主要使用空间获得直接采光/穿堂风",
+            "note": "体量厚度适中，结合庭院与退台可形成良好采光通风；正式报批前仍需专项模拟。"
+          },
+          {
+            "key": "accessibility",
+            "label": "无障碍与全龄友好（概念）",
+            "status": "warn",
+            "value": "主入口设缓坡/电梯，核心筒含无障碍电梯",
+            "target": "连续无障碍路径与无障碍设施",
+            "note": "首层与场地高差处须设缓坡或电梯，公共卫生间设无障碍厕位；具体尺寸按 GB 55019-2021 复核。"
+          },
+          {
+            "key": "program_sum",
+            "label": "功能面积闭合",
+            "status": "pass",
+            "value": "50,400㎡",
+            "target": "= 计容 50,400㎡",
+            "note": "各功能面积按任务书配比折算，合计与计容面积一致（尾差 < 0.2%）。"
+          }
+        ]
+      },
+      "pros": [
+        "尺度最亲切，街巷体验与烟火气最强",
+        "可分栋运营、分期建设，运营弹性最高",
+        "工业记忆立面有辨识度，适合文创招商",
+        "地库与首层可分期实施，资金压力较小"
+      ],
+      "cons": [
+        "体量碎、外墙面积大，结构与消防成本较高",
+        "单栋面积小，大型展览/总部需求需多栋组合",
+        "街巷管理、安保与雨天舒适度需专项设计",
+        "绿地较分散，生态指标余量小于 B"
+      ],
+      "tagline": "街巷成院，聚落生长"
+    }
+  ],
+  "recommended": {
+    "id": "A",
+    "name": "曲水云院",
+    "subtitle": "围合院落式 · 江南记忆的当代转译",
+    "final_score": 8.892,
+    "base_score": 8.855,
+    "compliance_score": 9.1,
+    "reason": "推荐作为深化首选：气质最鲜明、公共性最好，适合以文化品牌与城市形象为首要目标的项目。"
+  },
+  "recommendation_reason": "A 曲水云院在文化表达、空间体验与指标可行性之间最为均衡：讨论阶段加权分 8.86，合规校核 9.10/10，综合得分 8.89 位列第一。其计容 50,400㎡、容积率 1.80、密度 37.3%，绿地率估算 37.9%，机动车位 405 辆，均满足任务书要求。 B 双翼叠台综合得分 8.88，在空间效率与指标余量方面更具优势，可作为备选或组合策略参考。",
+  "next_steps": [
+    "对推荐方案开展交通组织、消防车道与登高场地专项复核，锁定 4m 净宽消防通道与回车条件。",
+    "结合地方报建规则复核计容面积口径、建筑密度与绿地率折算，确认屋顶绿化、架空层与雨棚的计容方式。",
+    "深化地下车库排布、充电车位与无障碍车位，复核人防与设备用房面积。",
+    "开展结构选型与成本估算，验证木格栅、铝板、红砖等材料的造价与维护可控性。",
+    "针对备选方案明确可借鉴的空间手法，在推荐方案深化中吸收（如退台露台、街巷市集运营）。"
+  ]
+}

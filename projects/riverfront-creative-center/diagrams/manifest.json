@@ -1,0 +1,48 @@
+{
+  "generated_at": "2026-12-20 15:35:47",
+  "items": [
+    {
+      "key": "site_analysis",
+      "title": "场地条件分析",
+      "file_svg": "analysis/diagrams/site_analysis.svg",
+      "file_png": "analysis/diagrams/site_analysis.png",
+      "rendered": true
+    },
+    {
+      "key": "strategy_framework",
+      "title": "设计策略框架",
+      "file_svg": "strategy/diagrams/strategy_framework.svg",
+      "file_png": "strategy/diagrams/strategy_framework.png",
+      "rendered": true
+    },
+    {
+      "key": "concept_A",
+      "title": "方案 A 设计生成",
+      "file_svg": "directions/A/diagrams/concept_generation.svg",
+      "file_png": "directions/A/diagrams/concept_generation.png",
+      "rendered": true
+    },
+    {
+      "key": "concept_B",
+      "title": "方案 B 设计生成",
+      "file_svg": "directions/B/diagrams/concept_generation.svg",
+      "file_png": "directions/B/diagrams/concept_generation.png",
+      "rendered": true
+    },
+    {
+      "key": "concept_C",
+      "title": "方案 C 设计生成",
+      "file_svg": "directions/C/diagrams/concept_generation.svg",
+      "file_png": "directions/C/diagrams/concept_generation.png",
+      "rendered": true
+    },
+    {
+      "key": "comparison_chart",
+      "title": "方案比选图表",
+      "file_svg": "comparison/comparison_chart.svg",
+      "file_png": "comparison/comparison_chart.png",
+      "rendered": true
+    }
+  ],
+  "errors": []
+}

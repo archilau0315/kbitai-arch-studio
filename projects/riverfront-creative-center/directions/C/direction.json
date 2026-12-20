@@ -1,0 +1,544 @@
+{
+  "id": "C",
+  "name": "创意聚落",
+  "subtitle": "街巷聚落式 · 红砖与耐候钢的工业记忆",
+  "archetype": "cluster",
+  "recipe": "cluster",
+  "tagline": "街巷成院，聚落生长",
+  "concept": "把大体量拆成 10 个 3~7 层的小体量，沿三排错落排布，围合出两条东西向、两条南北向的步行街巷。红砖、耐候钢、深色钢框与大面积工业玻璃转译仓库与厂房的空间记忆；每个体量拥有独立核心筒与结构单元，可分栋运营、分期建设，南侧商业街、中央创意广场与北侧工坊形成全天候的活力街区。",
+  "positioning": "可漫步的创意街区 · 可生长的聚落社区",
+  "target_users": "独立设计师、手作工坊、小型文创公司、年轻消费者与游客",
+  "story": [
+    "十个小房子像村落一样散落，街巷宽 9~14m，走在里面像逛一座有屋顶的创意市集。",
+    "红砖墙、耐候钢雨棚和黑色钢窗保留工业记忆，底层工坊与咖啡把制作过程直接展示给街道。",
+    "每个小房子都能独立运营、分期建设，南侧商业街先开门，中央广场与北侧工坊逐步生长。"
+  ],
+  "spatial_moves": [
+    {
+      "title": "十院成聚",
+      "desc": "10 个 3~7 层独立体量沿三排错落排布，形成亲切的小尺度聚落。"
+    },
+    {
+      "title": "街巷骨架",
+      "desc": "主街串联南入口、中央广场与北侧工坊，支巷连接口袋庭院与后勤。"
+    },
+    {
+      "title": "工业记忆",
+      "desc": "红砖墙面、耐候钢雨棚、深色钢框与外露管廊，转译仓库/厂房的空间记忆。"
+    },
+    {
+      "title": "可逆生长",
+      "desc": "每个体量独立核心筒与结构单元，可分栋运营、分期建设。"
+    }
+  ],
+  "facade": {
+    "style": "工业记忆 · 红砖耐候钢",
+    "materials": [
+      "清水红砖",
+      "耐候钢",
+      "深灰钢框",
+      "超白玻璃",
+      "局部木色格栅"
+    ],
+    "keywords": [
+      "红砖",
+      "耐候钢",
+      "钢框大玻璃",
+      "工业记忆",
+      "街巷烟火"
+    ],
+    "proportion": "红砖实墙约 55% + 钢框大玻璃约 35% + 耐候钢/木色点缀 10%"
+  },
+  "landscape": {
+    "concept": "街巷即展厅 · 口袋庭院",
+    "moves": [
+      "南入口广场：创意市集 + 标识塔",
+      "创意主街：外摆 + 串灯 + 街头展亭",
+      "口袋庭院：工坊前场 + 材料展示",
+      "屋顶工坊露台：活动 + 晾晒 + 观景"
+    ],
+    "key_spaces": [
+      "南入口创意广场",
+      "创意主街",
+      "口袋庭院",
+      "屋顶工坊露台"
+    ]
+  },
+  "pros": [
+    "尺度最亲切，街巷体验与烟火气最强",
+    "可分栋运营、分期建设，运营弹性最高",
+    "工业记忆立面有辨识度，适合文创招商",
+    "地库与首层可分期实施，资金压力较小"
+  ],
+  "cons": [
+    "体量碎、外墙面积大，结构与消防成本较高",
+    "单栋面积小，大型展览/总部需求需多栋组合",
+    "街巷管理、安保与雨天舒适度需专项设计",
+    "绿地较分散，生态指标余量小于 B"
+  ],
+  "risks": [
+    "成本风险：10 栋独立结构与外墙；对策：采用统一柱网与预制外墙单元，减少异形。",
+    "消防风险：街巷宽度与尽端疏散；对策：主街净宽 ≥ 9m，兼作消防车道，设置 2 处回车/连接口。",
+    "运营风险：多业主管理复杂；对策：成立统一运营平台，公共空间与首层商业统一管理、分时开放。"
+  ],
+  "scores": {
+    "culture": 8.8,
+    "space": 8.3,
+    "compliance": 9.4,
+    "operation": 9.2,
+    "ecology": 7.9,
+    "cost": 8.8
+  },
+  "score_notes": {
+    "culture": "工业记忆鲜明，与创意客群高度契合。",
+    "space": "街巷亲切但空间层次不如院落与叠台。",
+    "compliance": "绿化达标但屋顶绿化面积相对少。",
+    "operation": "可分栋运营、分期建设，弹性最佳。",
+    "ecology": "绿地分散，生态性能中等。",
+    "cost": "材料常规、可分期投入，初投资压力可控。"
+  },
+  "recommendation": "运营与分期导向的备选：适合希望先做热南侧商业街、逐步培育内容的开发模式。",
+  "palette_key": "cluster",
+  "status": "retained",
+  "recommended_rank": 3,
+  "blocks": [
+    {
+      "id": "1",
+      "role": "commercial",
+      "name": "文创商业",
+      "x": 23.674,
+      "y": 15.927,
+      "w": 43.632,
+      "d": 18.105,
+      "floors": 3,
+      "pref_floors": 3,
+      "roof": "terrace",
+      "bias": 0.5,
+      "prefix": "C",
+      "height_m": 13.8,
+      "footprint_sqm": 790.0,
+      "gfa_sqm": 2369.9
+    },
+    {
+      "id": "2",
+      "role": "shared",
+      "name": "共享服务",
+      "x": 78.311,
+      "y": 15.927,
+      "w": 45.378,
+      "d": 18.105,
+      "floors": 4,
+      "pref_floors": 4,
+      "roof": "green",
+      "bias": 0.7,
+      "prefix": "C",
+      "height_m": 18.0,
+      "footprint_sqm": 821.6,
+      "gfa_sqm": 3286.3
+    },
+    {
+      "id": "3",
+      "role": "commercial",
+      "name": "文创商业",
+      "x": 134.432,
+      "y": 15.927,
+      "w": 31.415,
+      "d": 18.105,
+      "floors": 3,
+      "pref_floors": 3,
+      "roof": "terrace",
+      "bias": 0.5,
+      "prefix": "C",
+      "height_m": 13.8,
+      "footprint_sqm": 568.8,
+      "gfa_sqm": 1706.3
+    },
+    {
+      "id": "4",
+      "role": "workshop",
+      "name": "创意工坊",
+      "x": 13.421,
+      "y": 45.621,
+      "w": 32.288,
+      "d": 27.158,
+      "floors": 6,
+      "pref_floors": 6,
+      "roof": "solar",
+      "bias": 0.88,
+      "prefix": "C",
+      "height_m": 26.4,
+      "footprint_sqm": 876.9,
+      "gfa_sqm": 5261.3
+    },
+    {
+      "id": "5",
+      "role": "main",
+      "name": "创意办公",
+      "x": 56.471,
+      "y": 45.621,
+      "w": 45.378,
+      "d": 27.158,
+      "floors": 7,
+      "pref_floors": 7,
+      "roof": "green",
+      "bias": 1.1,
+      "prefix": "C",
+      "height_m": 30.6,
+      "footprint_sqm": 1232.4,
+      "gfa_sqm": 8626.6
+    },
+    {
+      "id": "6",
+      "role": "culture",
+      "name": "展览空间",
+      "x": 112.667,
+      "y": 45.621,
+      "w": 34.906,
+      "d": 27.158,
+      "floors": 6,
+      "pref_floors": 6,
+      "roof": "green",
+      "bias": 0.85,
+      "prefix": "C",
+      "height_m": 26.4,
+      "footprint_sqm": 948.0,
+      "gfa_sqm": 5687.9
+    },
+    {
+      "id": "7",
+      "role": "workshop",
+      "name": "创意工坊",
+      "x": 158.074,
+      "y": 45.621,
+      "w": 30.543,
+      "d": 27.158,
+      "floors": 5,
+      "pref_floors": 5,
+      "roof": "solar",
+      "bias": 0.75,
+      "prefix": "C",
+      "height_m": 22.2,
+      "footprint_sqm": 829.5,
+      "gfa_sqm": 4147.4
+    },
+    {
+      "id": "8",
+      "role": "main",
+      "name": "创意办公",
+      "x": 20.071,
+      "y": 84.464,
+      "w": 45.378,
+      "d": 22.631,
+      "floors": 7,
+      "pref_floors": 7,
+      "roof": "green",
+      "bias": 1.05,
+      "prefix": "C",
+      "height_m": 30.6,
+      "footprint_sqm": 1026.9,
+      "gfa_sqm": 7188.6
+    },
+    {
+      "id": "9",
+      "role": "main",
+      "name": "创意办公",
+      "x": 76.454,
+      "y": 84.464,
+      "w": 43.632,
+      "d": 22.631,
+      "floors": 7,
+      "pref_floors": 7,
+      "roof": "solar",
+      "bias": 1.0,
+      "prefix": "C",
+      "height_m": 30.6,
+      "footprint_sqm": 987.4,
+      "gfa_sqm": 6912.1
+    },
+    {
+      "id": "10",
+      "role": "culture",
+      "name": "展览空间",
+      "x": 130.942,
+      "y": 84.464,
+      "w": 38.397,
+      "d": 22.631,
+      "floors": 6,
+      "pref_floors": 6,
+      "roof": "terrace",
+      "bias": 0.85,
+      "prefix": "C",
+      "height_m": 26.4,
+      "footprint_sqm": 869.0,
+      "gfa_sqm": 5213.8
+    }
+  ],
+  "massing": {
+    "recipe": "cluster",
+    "envelope": {
+      "x0": 10.0,
+      "x1": 192.0,
+      "y0": 12.0,
+      "y1": 130.0
+    },
+    "fit_scale": 0.959,
+    "floor_height": {
+      "ground": 4.5,
+      "upper": 4.2,
+      "parapet": 0.9
+    },
+    "max_floors_allowed": 8,
+    "notes": []
+  },
+  "stats": {
+    "site_area_sqm": 28000.0,
+    "footprint_area_sqm": 8950.4,
+    "coverage_ratio": 0.3197,
+    "gfa_above_sqm": 50400.3,
+    "far_actual": 1.8,
+    "floor_areas_by_level": {
+      "1": 8950.4,
+      "2": 8950.4,
+      "3": 8950.4,
+      "4": 7591.6,
+      "5": 6770.1,
+      "6": 5940.6,
+      "7": 3246.8
+    },
+    "max_floors": 7,
+    "max_height_m": 30.6,
+    "green_ratio_est": 0.4591,
+    "hardscape_ratio_est": 0.2212,
+    "parking_demand": 404,
+    "parking_provided": 405,
+    "basement": {
+      "levels": 1,
+      "total_area_sqm": 14400.0,
+      "per_level_area_sqm": 14400.0,
+      "rect": {
+        "x": 20.63,
+        "y": 31.64,
+        "w": 158.75,
+        "d": 90.71
+      },
+      "parking_provided": 405,
+      "ramp_side": "east",
+      "notes": "按每车位约 34㎡（含通道、设备分摊）估算；人防与设备用房需按地方要求复核。"
+    },
+    "roof_green_area_sqm": 6256.7,
+    "open_space_ratio": 0.6803,
+    "fit_scale": 0.959
+  },
+  "program_allocation": [
+    {
+      "name": "创意办公",
+      "role": "office",
+      "role_label": "office",
+      "ratio": 0.4206,
+      "area_sqm": 21200
+    },
+    {
+      "name": "文化展览",
+      "role": "culture",
+      "role_label": "展览空间",
+      "ratio": 0.1984,
+      "area_sqm": 10000
+    },
+    {
+      "name": "文创商业",
+      "role": "commercial",
+      "role_label": "文创商业",
+      "ratio": 0.1607,
+      "area_sqm": 8100
+    },
+    {
+      "name": "共享服务",
+      "role": "shared",
+      "role_label": "共享服务",
+      "ratio": 0.1409,
+      "area_sqm": 7100
+    },
+    {
+      "name": "创意工坊",
+      "role": "workshop",
+      "role_label": "创意工坊",
+      "ratio": 0.0794,
+      "area_sqm": 4000.3
+    }
+  ],
+  "kpis": {
+    "gfa_above_sqm": 50400.3,
+    "far": 1.8,
+    "coverage": 0.3197,
+    "green": 0.4591,
+    "height_m": 30.6,
+    "parking": 405,
+    "floors": 7
+  },
+  "compliance": {
+    "direction_id": "C",
+    "direction_name": "创意聚落",
+    "evaluated_at": "2026-12-20 15:24:25",
+    "overall": "pass",
+    "overall_label": "通过（含提示项）",
+    "counts": {
+      "pass": 9,
+      "warn": 3,
+      "fail": 0
+    },
+    "score_10": 9.46,
+    "checks": [
+      {
+        "key": "far",
+        "label": "计容面积与容积率",
+        "status": "pass",
+        "value": "50,400㎡ / FAR 1.80",
+        "target": "≤ 50,400㎡ / FAR 1.80",
+        "note": "计容指标用足 100.0%，未超上限，留有余量。",
+        "kb_refs": [
+          "REG-001"
+        ]
+      },
+      {
+        "key": "coverage",
+        "label": "建筑密度",
+        "status": "pass",
+        "value": "32.0%",
+        "target": "≤ 38.0%",
+        "note": "密度满足要求，剩余可渗透地表约 68.0%。",
+        "kb_refs": [
+          "REG-001"
+        ]
+      },
+      {
+        "key": "green",
+        "label": "绿地率（地面估算）",
+        "status": "pass",
+        "value": "45.9%",
+        "target": "≥ 32.0%",
+        "note": "按地面绿化估算达标，不含屋顶绿化；最终以景观专项与地方折算规则为准。",
+        "kb_refs": [
+          "REG-001",
+          "MAT-006"
+        ]
+      },
+      {
+        "key": "height",
+        "label": "建筑限高",
+        "status": "pass",
+        "value": "30.6m",
+        "target": "≤ 36m",
+        "note": "按首层 4.5m + 标准层 4.2m + 女儿墙 0.9m 计算，满足限高。",
+        "kb_refs": [
+          "REG-002"
+        ]
+      },
+      {
+        "key": "floors",
+        "label": "地上层数",
+        "status": "pass",
+        "value": "7 层",
+        "target": "≤ 8 层",
+        "note": "限高对应最多约 8 层，方案层数合规。",
+        "kb_refs": [
+          "REG-002"
+        ]
+      },
+      {
+        "key": "setbacks",
+        "label": "建筑退线",
+        "status": "pass",
+        "value": "北 32.9 / 南 15.9 / 东 11.4 / 西 13.4 m",
+        "target": "北 10 / 南 12 / 东 8 / 西 10 m",
+        "note": "所有建筑体量均落在退线包络内。",
+        "kb_refs": [
+          "REG-003"
+        ]
+      },
+      {
+        "key": "parking",
+        "label": "机动车停车位",
+        "status": "pass",
+        "value": "405 辆",
+        "target": "≥ 404 辆",
+        "note": "地下 1 层、约 14,400㎡，按每车位 34㎡ 估算；含充电/无障碍车位预留，需专项排布。",
+        "kb_refs": [
+          "REG-008"
+        ]
+      },
+      {
+        "key": "fire_access",
+        "label": "消防车道与登高场地（概念）",
+        "status": "warn",
+        "value": "已预留环通/可通行铺装与北侧/沿街登高面",
+        "target": "净宽净高 ≥ 4m、环通或回车、沿长边登高",
+        "note": "概念阶段无法替代消防专项；总图与景观深化须锁定 4m 净宽消防车道与登高操作场地，不得被树木、景墙、水景占用。",
+        "kb_refs": [
+          "REG-004",
+          "REG-005",
+          "LES-003"
+        ]
+      },
+      {
+        "key": "fire_egress",
+        "label": "防火分区与安全出口（概念）",
+        "status": "warn",
+        "value": "最大单体基底约 1,232㎡，每栋设 ≥2 部疏散楼梯",
+        "target": "防火分区面积与安全出口数量满足 GB 50016",
+        "note": "平面概念已按核心筒居中、上下贯通考虑；中庭、大空间展厅、下沉广场需专项防排烟与防火分隔复核，最终以消防审查为准。",
+        "kb_refs": [
+          "REG-004"
+        ]
+      },
+      {
+        "key": "daylight",
+        "label": "采光与自然通风（概念）",
+        "status": "pass",
+        "value": "标准体量进深约 18~27m",
+        "target": "主要使用空间获得直接采光/穿堂风",
+        "note": "体量厚度适中，结合庭院与退台可形成良好采光通风；正式报批前仍需专项模拟。",
+        "kb_refs": [
+          "REG-007",
+          "PRI-005"
+        ]
+      },
+      {
+        "key": "accessibility",
+        "label": "无障碍与全龄友好（概念）",
+        "status": "warn",
+        "value": "主入口设缓坡/电梯，核心筒含无障碍电梯",
+        "target": "连续无障碍路径与无障碍设施",
+        "note": "首层与场地高差处须设缓坡或电梯，公共卫生间设无障碍厕位；具体尺寸按 GB 55019-2021 复核。",
+        "kb_refs": [
+          "REG-006"
+        ]
+      },
+      {
+        "key": "program_sum",
+        "label": "功能面积闭合",
+        "status": "pass",
+        "value": "50,400㎡",
+        "target": "= 计容 50,400㎡",
+        "note": "各功能面积按任务书配比折算，合计与计容面积一致（尾差 < 0.2%）。",
+        "kb_refs": []
+      }
+    ],
+    "suggestions": [
+      "消防车道与登高场地（概念）：概念阶段无法替代消防专项；总图与景观深化须锁定 4m 净宽消防车道与登高操作场地，不得被树木、景墙、水景占用。",
+      "防火分区与安全出口（概念）：平面概念已按核心筒居中、上下贯通考虑；中庭、大空间展厅、下沉广场需专项防排烟与防火分隔复核，最终以消防审查为准。",
+      "无障碍与全龄友好（概念）：首层与场地高差处须设缓坡或电梯，公共卫生间设无障碍厕位；具体尺寸按 GB 55019-2021 复核。"
+    ],
+    "disclaimer": "以上为概念方案阶段估算与要点校核，不替代正式报规、消防审查、日照分析、交通评估与施工图审查；规范数值以现行版本及项目所在地规定为准。"
+  },
+  "score_summary": {
+    "base_score": 8.715,
+    "compliance_score": 9.46,
+    "final_score": 8.827,
+    "weights": {
+      "base": 0.85,
+      "compliance": 0.15
+    },
+    "rank": 3
+  },
+  "recommended": false
+}

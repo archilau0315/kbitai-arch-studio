@@ -1,0 +1,64 @@
+{
+  "direction_id": "B",
+  "name": "双翼叠台",
+  "generated_at": "2026-12-20 15:35:31",
+  "duration": 45.21,
+  "fps": 24,
+  "codec": "libopenh264",
+  "format": "mp4",
+  "file": "film/design_film.mp4",
+  "file_mp4": "film/design_film.mp4",
+  "poster": "film/poster.jpg",
+  "slides": [
+    {
+      "label": "片头",
+      "duration": 3.2
+    },
+    {
+      "label": "B 双翼叠台：从条件到空间",
+      "duration": 4.4
+    },
+    {
+      "label": "场地鸟瞰 · 东南视角",
+      "duration": 4.2
+    },
+    {
+      "label": "总平面图",
+      "duration": 4.0
+    },
+    {
+      "label": "首层平面图",
+      "duration": 3.8
+    },
+    {
+      "label": "南立面图",
+      "duration": 3.6
+    },
+    {
+      "label": "1-1 剖面图",
+      "duration": 3.6
+    },
+    {
+      "label": "主入口广场 · 人视",
+      "duration": 3.8
+    },
+    {
+      "label": "中央庭院 · 人视",
+      "duration": 3.8
+    },
+    {
+      "label": "标志场景 · 人视",
+      "duration": 4.0
+    },
+    {
+      "label": "指标与合规",
+      "duration": 4.0
+    },
+    {
+      "label": "片尾",
+      "duration": 2.8
+    }
+  ],
+  "fallback_html": "film/film.html",
+  "note": "无音轨；程序化概念示意动画，正式汇报可替换配音/配乐。"
+}

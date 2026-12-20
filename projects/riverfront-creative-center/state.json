@@ -1,0 +1,90 @@
+{
+  "project_dir": "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center",
+  "created_at": "2026-12-20 15:18:45",
+  "updated_at": "2026-12-20 15:38:56",
+  "phases": {
+    "parse": {
+      "status": "done",
+      "at": "2026-12-20 15:24:25",
+      "outputs": [
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\analysis\\brief_analysis.json",
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\analysis\\brief_analysis.md",
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\analysis\\open_questions.md"
+      ],
+      "note": "任务书解析完成"
+    },
+    "strategy": {
+      "status": "done",
+      "at": "2026-12-20 15:24:25",
+      "outputs": [
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\strategy\\strategy.json",
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\strategy\\strategy.md",
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\strategy\\selected_knowledge.json"
+      ],
+      "note": "策略框架完成"
+    },
+    "workshop": {
+      "status": "done",
+      "at": "2026-12-20 15:24:25",
+      "outputs": [
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\workshop\\workshop.json",
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\workshop\\discussion.md"
+      ],
+      "note": "3 轮讨论，产出 3 个方向"
+    },
+    "design": {
+      "status": "done",
+      "at": "2026-12-20 15:24:25",
+      "outputs": [
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\directions\\A\\direction.json",
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\directions\\A\\summary.md",
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\directions\\B\\direction.json",
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\directions\\B\\summary.md",
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\directions\\C\\direction.json",
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\directions\\C\\summary.md",
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\comparison\\comparison.json",
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\comparison\\comparison.md"
+      ],
+      "note": "生成 3 个方案，推荐 A 曲水云院"
+    },
+    "drawings": {
+      "status": "done",
+      "at": "2026-12-20 15:38:53",
+      "outputs": [
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\directions\\A\\manifest.json"
+      ],
+      "note": "生成 1 个方案的图纸与效果图"
+    },
+    "film": {
+      "status": "done",
+      "at": "2026-12-20 15:35:31",
+      "outputs": [
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\directions\\B\\film\\film.json"
+      ],
+      "note": "生成 1 个方案演示视频"
+    },
+    "presentation": {
+      "status": "done",
+      "at": "2026-12-20 15:35:51",
+      "outputs": [
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\presentation\\design_report.pptx",
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\presentation\\report.html"
+      ],
+      "note": "PPT 41 页（校验通过）+ HTML 成果页"
+    },
+    "canvas": {
+      "status": "done",
+      "at": "2026-12-20 15:36:02",
+      "outputs": [
+        "G:\\Archilau\\Aidev\\kbitai\\projects\\riverfront-creative-center\\canvas\\index.html"
+      ],
+      "note": "无限画布：7 条泳道，56 张卡片"
+    },
+    "check": {
+      "status": "done",
+      "at": "2026-12-20 15:38:56",
+      "outputs": [],
+      "note": "19/19 项通过"
+    }
+  }
+}

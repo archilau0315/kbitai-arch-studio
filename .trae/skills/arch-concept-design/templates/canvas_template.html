@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{PROJECT}} · 无限画布</title>
+<style>
+:root{--bg:#111817;--bg2:#17211F;--panel:#1C2826;--line:rgba(255,255,255,.1);--paper:#FBF8F0;--ink:#1E2B29;--muted:#6D7974;--accent:#E7A26B;--gold:#E7C7AC;--text:#EDF2EC}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif}
+button{font-family:inherit;cursor:pointer}
+.topbar{position:fixed;top:0;left:0;right:0;height:64px;background:rgba(17,24,23,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);z-index:300;display:flex;align-items:center;gap:14px;padding:0 16px}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap;font-weight:700;letter-spacing:.5px}
+.brand i{width:24px;height:24px;background:var(--accent);border-radius:4px;display:inline-block;position:relative}
+.brand i::after{content:"";position:absolute;inset:6px;border:1.5px solid var(--bg)}
+.brand small{display:block;font-size:10px;color:#8FA39A;letter-spacing:1.2px;font-weight:400}
+.filters{display:flex;gap:4px;overflow:auto;scrollbar-width:none;margin-left:6px;padding:4px;background:rgba(255,255,255,.04);border-radius:999px;max-width:52vw}
+.filters button{border:0;background:transparent;color:#B9C7BE;padding:7px 13px;border-radius:999px;font-size:12.5px;white-space:nowrap;transition:.18s}
+.filters button:hover{background:rgba(255,255,255,.08);color:#fff}
+.filters button.active{background:var(--paper);color:var(--ink);font-weight:700}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tbtn{border:1px solid var(--line);background:rgba(255,255,255,.05);color:#DCE5DF;border-radius:8px;height:34px;padding:0 11px;font-size:12.5px;transition:.18s}
+.tbtn:hover{background:rgba(255,255,255,.13)}
+.tbtn.primary{background:var(--accent);border-color:var(--accent);color:#22150C;font-weight:700}
+.tbtn.primary:hover{background:#F0B584}
+.zoom{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:8px;height:34px;padding:0 3px;background:rgba(255,255,255,.04)}
+.zoom button{border:0;background:transparent;color:#DCE5DF;width:28px;height:28px;border-radius:6px;font-size:15px}
+.zoom button:hover{background:rgba(255,255,255,.12)}
+.zoom span{min-width:48px;text-align:center;font-size:12px;color:#B9C7BE;font-variant-numeric:tabular-nums}
+.stage{position:fixed;inset:64px 0 0 0;overflow:hidden;background:radial-gradient(circle at 30% 10%,#1D2A27 0,#111817 62%);cursor:grab;user-select:none;touch-action:none}
+.stage.panning{cursor:grabbing}
+.stage.mode-pen{cursor:crosshair}
+.stage.mode-link{cursor:cell}
+.world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.lane{position:absolute;top:0;border-radius:18px;background:rgba(255,255,255,.026);border:1px solid rgba(255,255,255,.075);overflow:hidden}
+.lane::before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:var(--c)}
+.lane-head{position:absolute;left:24px;top:22px;right:20px}
+.lane-no{font-size:12px;letter-spacing:2px;font-weight:800;color:var(--c)}
+.lane-title{font-size:25px;font-weight:800;letter-spacing:1.5px;color:#F3F0E8;margin-top:3px}
+.lane-en{font-size:10.5px;letter-spacing:2px;color:#7F938A;font-weight:700;margin-top:2px}
+.lane-sub{font-size:12.5px;color:#9FB1A8;margin-top:6px}
+.lane-count{position:absolute;right:22px;top:24px;font-size:11.5px;color:#7F938A;background:rgba(255,255,255,.06);padding:4px 10px;border-radius:999px}
+#links{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:5}
+#links path{pointer-events:stroke;cursor:pointer}
+#cardsLayer{position:absolute;left:0;top:0;z-index:10}
+.card{position:absolute;width:520px;background:var(--paper);color:var(--ink);border-radius:14px;box-shadow:0 16px 44px rgba(0,0,0,.36);overflow:hidden;border:1px solid rgba(255,255,255,.16);transition:box-shadow .2s}
+.card.dragging{box-shadow:0 26px 70px rgba(0,0,0,.55);z-index:999;cursor:grabbing}
+.card.recommended{box-shadow:0 0 0 2px var(--c),0 18px 50px rgba(0,0,0,.42)}
+.card-bar{height:5px;background:var(--c)}
+.card-head{display:flex;justify-content:space-between;align-items:center;padding:11px 14px 0;cursor:grab;touch-action:none}
+.card-badge{font-size:10.5px;font-weight:800;letter-spacing:1.2px;color:#fff;background:var(--c);padding:4px 10px;border-radius:999px}
+.grip{color:#B7B1A3;font-size:14px;letter-spacing:-2px;padding-right:2px}
+.card-title{font-size:17.5px;line-height:1.35;margin:10px 16px 2px;letter-spacing:.4px;font-weight:800}
+.card-sub{font-size:11.8px;color:var(--muted);margin:0 16px 10px;line-height:1.55}
+.card-media{position:relative;margin:2px 12px 10px;border-radius:9px;overflow:hidden;background:#EEE8DB;height:282px;border:1px solid rgba(30,43,41,.12)}
+.card.fit-sheet .card-media{height:356px;background:#F5F0E6}
+.card-media img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.card.fit-sheet .card-media img{object-fit:contain}
+.zoom-tag{position:absolute;right:8px;bottom:8px;background:rgba(18,26,24,.78);color:#F4F0E8;font-size:10px;padding:3px 8px;border-radius:999px;opacity:0;transition:.2s;pointer-events:none}
+.card-media:hover .zoom-tag{opacity:1}
+.play-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid rgba(255,255,255,.45);background:rgba(17,24,23,.78);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:700;backdrop-filter:blur(6px)}
+.play-btn:hover{background:var(--accent);border-color:var(--accent);color:#23160D}
+.card-body{font-size:12.6px;line-height:1.78;color:#36443F;margin:0 16px 12px;word-break:break-word}
+.card.hero .card-body{font-size:13px}
+.card-meta{display:flex;flex-wrap:wrap;gap:6px;margin:0 16px 13px}
+.card-meta span{font-size:10.6px;background:#EFE8DA;color:#394640;padding:3px 8px;border-radius:999px;font-weight:600}
+.card-links{display:flex;flex-wrap:wrap;gap:6px;margin:0 16px 14px}
+.card-links a{font-size:11.5px;font-weight:700;color:#9E4C2C;background:#F3E3D7;padding:5px 10px;border-radius:7px;text-decoration:none}
+.card-links a:hover{background:#EAD4C4}
+.card.kind-hero{background:linear-gradient(165deg,#FDFBF4,#F3ECDD)}
+.card.kind-hero .card-title{font-size:21px}
+#ink{position:absolute;left:0;top:0;pointer-events:none;z-index:20;overflow:visible}
+.stage.mode-pen #ink{pointer-events:auto}
+#notesLayer{position:absolute;left:0;top:0;z-index:30}
+.note{position:absolute;width:236px;background:#F4DE9B;color:#2A2A22;border-radius:5px;box-shadow:0 10px 26px rgba(0,0,0,.36);padding:0 0 8px;transform:rotate(-.6deg)}
+.note.c1{background:#BFD8E8}.note.c2{background:#F0C5B3}
+.note-head{display:flex;justify-content:space-between;align-items:center;padding:5px 7px 4px 10px;cursor:grab;font-size:10px;font-weight:800;letter-spacing:1px;color:rgba(30,35,30,.58)}
+.note-del{border:0;background:transparent;font-size:12px;color:rgba(30,35,30,.55);padding:1px 5px;border-radius:4px}
+.note-del:hover{background:rgba(0,0,0,.12)}
+.note-body{padding:2px 12px 4px;font-size:13px;line-height:1.65;outline:none;min-height:26px;user-select:text;cursor:text}
+.label{position:absolute;background:rgba(17,24,23,.85);border:1px solid rgba(255,255,255,.28);color:#F5F0E6;font-size:14px;font-weight:700;padding:7px 12px;border-radius:8px;outline:none;min-width:80px;cursor:text;user-select:text;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.label:hover{border-color:var(--accent)}
+.label-del{position:absolute;top:-9px;right:-9px;width:18px;height:18px;border-radius:50%;border:0;background:#B65C38;color:#fff;font-size:10px;line-height:18px;padding:0;display:none}
+.label:hover .label-del{display:block}
+.toolbar{position:fixed;left:14px;top:50%;transform:translateY(-50%);z-index:260;display:flex;flex-direction:column;gap:6px;background:rgba(24,34,32,.92);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+.tool{width:54px;height:50px;border-radius:10px;border:1px solid transparent;background:transparent;color:#C9D5CE;font-size:10.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:.16s}
+.tool b{font-size:16px;font-weight:500;line-height:1}
+.tool:hover{background:rgba(255,255,255,.09);color:#fff}
+.tool.active{background:var(--paper);color:var(--ink);font-weight:700}
+.tool.danger:hover{background:rgba(182,92,56,.35)}
+.hint{position:fixed;left:82px;bottom:18px;z-index:250;background:rgba(22,32,30,.9);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-size:11.5px;color:#AFC0B7;max-width:520px;line-height:1.65;backdrop-filter:blur(8px)}
+.hint b{color:#E7C7AC}
+.hint button{border:0;background:transparent;color:#E7C7AC;font-size:11px;margin-left:8px;text-decoration:underline}
+.minimap{position:fixed;right:16px;bottom:16px;z-index:260;background:rgba(21,30,28,.94);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 14px 40px rgba(0,0,0,.38)}
+.minimap canvas{display:block;border-radius:6px;background:#0E1514;cursor:pointer}
+.minimap .mm-title{font-size:10px;color:#8FA39A;letter-spacing:1.4px;padding:0 2px 6px;display:flex;justify-content:space-between}
+.saved{position:fixed;right:18px;top:76px;z-index:250;font-size:11px;color:#8FA39A;background:rgba(21,30,28,.82);padding:4px 10px;border-radius:999px;border:1px solid var(--line);transition:opacity .3s}
+.saved.flash{color:#F3E3D7;border-color:var(--accent)}
+.mode-banner{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:270;background:var(--accent);color:#23160D;font-size:12.5px;font-weight:800;padding:7px 16px;border-radius:999px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.mode-banner.on{display:block}
+.lightbox{position:fixed;inset:0;z-index:900;background:rgba(8,12,11,.94);display:none;align-items:center;justify-content:center;padding:34px}
+.lightbox.open{display:flex}
+.lightbox img,.lightbox video{max-width:94vw;max-height:84vh;border-radius:10px;box-shadow:0 30px 90px rgba(0,0,0,.6);background:#0b0f0e}
+.lightbox video{outline:1px solid rgba(255,255,255,.18)}
+.lb-cap{position:absolute;left:24px;right:24px;bottom:14px;text-align:center;color:#DCE5DF;font-size:13px}
+.lb-close{position:absolute;top:16px;right:20px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font-size:18px}
+.lb-close:hover{background:rgba(255,255,255,.2)}
+.selftest{position:fixed;left:12px;top:78px;z-index:9999;background:#0c1312;color:#9FE3B0;border:1px solid #2E6B45;padding:8px 12px;border-radius:8px;font-size:12px;display:none;max-width:70vw;word-break:break-all}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><i></i><div>{{PROJECT}}<small>ARCH CONCEPT · INFINITE CANVAS</small></div></div>
+  <div class="filters" id="filters"></div>
+  <div class="top-actions">
+    <div class="zoom"><button id="zout" title="缩小">−</button><span id="zlabel">100%</span><button id="zin" title="放大">＋</button></div>
+    <button class="tbtn" id="btnFit" title="显示全部">全览</button>
+    <button class="tbtn" id="btnExport">导出布局</button>
+    <button class="tbtn" id="btnReset">重置</button>
+    <a class="tbtn primary" href="../presentation/report.html" target="_blank" style="display:inline-flex;align-items:center;text-decoration:none">HTML 汇报 ↗</a>
+  </div>
+</header>
+<div class="stage" id="stage">
+  <div class="world" id="world">
+    <div id="lanesLayer"></div>
+    <svg id="links" xmlns="http://www.w3.org/2000/svg"><defs><marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E7A26B"/></marker></defs></svg>
+    <div id="cardsLayer"></div>
+    <svg id="ink" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="notesLayer"></div>
+  </div>
+  <div class="toolbar" id="toolbar">
+    <button class="tool active" data-mode="select" title="选择 / 平移 / 拖拽"><b>↖</b>选择</button>
+    <button class="tool" data-mode="note" title="在视口中央添加便签"><b>▤</b>便签</button>
+    <button class="tool" data-mode="text" title="在视口中央添加文字标签"><b>T</b>文字</button>
+    <button class="tool" data-mode="pen" title="自由绘制批注"><b>✎</b>画笔</button>
+    <button class="tool" data-mode="link" title="依次点击两张卡片建立连线"><b>⇢</b>连线</button>
+    <button class="tool danger" id="btnUndoPen" title="撤销上一笔"><b>↶</b>撤销笔</button>
+    <button class="tool danger" id="btnClear" title="清除全部批注"><b>⌫</b>清空</button>
+  </div>
+  <div class="mode-banner" id="modeBanner"></div>
+  <div class="saved" id="saved">已自动保存</div>
+  <div class="hint" id="hint"><b>提示：</b>拖动卡片标题栏移动 · 空白处拖动平移 · 滚轮缩放 · 点击图片放大 · 左侧工具可加便签 / 文字 / 画笔 / 连线<button onclick="document.getElementById('hint').style.display='none'">收起</button></div>
+  <div class="minimap">
+    <div class="mm-title"><span>全图导航</span><span id="mmCount"></span></div>
+    <canvas id="mm" width="224" height="150"></canvas>
+  </div>
+  <div class="selftest" id="selftest-result"></div>
+</div>
+<div class="lightbox" id="lb">
+  <button class="lb-close" onclick="closeLightbox()">✕</button>
+  <div id="lbContent"></div>
+  <div class="lb-cap" id="lbCap"></div>
+</div>
+<script src="data.js"></script>
+<script>
+"use strict";
+const DATA = window.ARCH_CANVAS_DATA || {project:"画布",lanes:[],cards:[]};
+const STAGE = document.getElementById('stage');
+const WORLD_EL = document.getElementById('world');
+const LANES_LAYER = document.getElementById('lanesLayer');
+const CARDS_LAYER = document.getElementById('cardsLayer');
+const NOTES_LAYER = document.getElementById('notesLayer');
+const LINKS_SVG = document.getElementById('links');
+const INK_SVG = document.getElementById('ink');
+const STORAGE_KEY = 'arch_canvas_v2::' + DATA.project;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+let state = loadState();
+let view = state.view || {x: 34, y: 22, k: 0.6};
+let mode = 'select';
+let filter = 'all';
+let linkFrom = null;
+let worldSize = {w: 6400, h: 3600};
+const laneMap = {};
+const cardEls = {};
+const cardPos = {};
+let laneGeom = [];
+let drag = null, pan = null, pen = null, saveTimer = null;
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){ const s = JSON.parse(raw); return Object.assign({positions:{},notes:[],labels:[],strokes:[],links:[],view:null}, s); }
+  }catch(e){}
+  return {positions:{},notes:[],labels:[],strokes:[],links:[],view:null};
+}
+function saveState(flash=true){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+    const el = document.getElementById('saved');
+    const d = new Date(); const t = [d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
+    el.textContent = '已自动保存 ' + t; el.classList.toggle('flash', flash);
+    setTimeout(()=>el.classList.remove('flash'), 500);
+  }, 220);
+}
+
+/* ---------------- 泳道与默认布局 ---------------- */
+function computeLaneGeometry(){
+  let x = 40; laneGeom = [];
+  DATA.lanes.forEach((ln, i)=>{
+    laneMap[ln.key] = ln;
+    laneGeom.push({key: ln.key, x, w: ln.width, i, accent: ln.accent});
+    x += ln.width + 26;
+  });
+  worldSize.w = x + 40;
+}
+function renderLanes(){
+  LANES_LAYER.innerHTML = '';
+  laneGeom.forEach((lg, i)=>{
+    const ln = laneMap[lg.key];
+    const count = DATA.cards.filter(c=>c.lane===lg.key).length;
+    const el = document.createElement('div');
+    el.className = 'lane'; el.dataset.lane = lg.key;
+    el.style.cssText = `left:${lg.x}px;top:0;width:${lg.w}px;height:2400px;--c:${ln.accent}`;
+    el.innerHTML = `<div class="lane-head"><div class="lane-no">${String(i+1).padStart(2,'0')} / ${esc(ln.en)}</div><div class="lane-title">${esc(ln.title)}</div><div class="lane-sub">${esc(ln.sub||'')}</div></div><div class="lane-count">${count} 张卡片</div>`;
+    LANES_LAYER.appendChild(el);
+  });
+}
+
+/* ---------------- 卡片 ---------------- */
+function renderCards(){
+  CARDS_LAYER.innerHTML = '';
+  DATA.cards.forEach(c=>{
+    const el = document.createElement('article');
+    el.className = `card kind-${c.kind} fit-${c.fit||'wide'}` + (c.recommended ? ' recommended' : '');
+    el.dataset.id = c.id; el.style.setProperty('--c', c.accent || '#B65C38');
+    const media = (c.kind === 'image' || c.kind === 'video') ? `
+      <div class="card-media">
+        <img src="${esc(c.thumb)}" alt="${esc(c.title)}" draggable="false" loading="lazy">
+        ${c.kind === 'image' ? '<span class="zoom-tag">点击放大 ↗</span>' : ''}
+        ${c.kind === 'video' ? `<button class="play-btn" data-video="${esc(c.video)}" data-poster="${esc(c.thumb)}" data-title="${esc(c.title)}">▶ 播放视频</button>` : ''}
+      </div>` : '';
+    const body = c.body ? `<div class="card-body">${esc(c.body).replace(/\n/g,'<br>')}</div>` : '';
+    const meta = (c.meta && c.meta.length) ? `<div class="card-meta">${c.meta.map(m=>`<span>${esc(m)}</span>`).join('')}</div>` : '';
+    const links = (c.links && c.links.length) ? `<div class="card-links">${c.links.map(([l,href])=>`<a href="${esc(href)}" target="_blank">${esc(l)} ↗</a>`).join('')}</div>` : '';
+    el.innerHTML = `<div class="card-bar"></div>
+      <div class="card-head"><span class="card-badge">${esc(c.badge || c.lane)}</span><span class="grip">⋮⋮</span></div>
+      <h3 class="card-title">${esc(c.title)}</h3>
+      <div class="card-sub">${esc(c.subtitle || '')}</div>
+      ${media}${body}${meta}${links}`;
+    CARDS_LAYER.appendChild(el);
+    cardEls[c.id] = el;
+  });
+}
+function layoutCards(){
+  const laneCursor = {};
+  DATA.cards.forEach(c=>{
+    const lg = laneGeom.find(g=>g.key === c.lane) || laneGeom[0];
+    const ln = laneMap[lg.key];
+    const cols = lg.w > 900 ? 2 : 1;
+    const col = cols === 1 ? 0 : (c.col || 0);
+    const mediaCard = (c.kind === 'image' || c.kind === 'video');
+    const cardW = mediaCard ? 522 : (cols === 1 ? (lg.w - 56) : 520);
+    const pad = cols === 1 ? 28 : 28;
+    const gap = 26;
+    const el = cardEls[c.id];
+    el.style.width = cardW + 'px';
+    const h = el.offsetHeight || 260;
+    const curKey = lg.key + ':' + col;
+    if(laneCursor[curKey] === undefined) laneCursor[curKey] = 168;
+    let x = lg.x + pad + col * (cardW + 26);
+    let y = laneCursor[curKey];
+    const saved = state.positions[c.id];
+    if(saved){ x = saved.x; y = saved.y; }
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    cardPos[c.id] = {x, y, w: cardW, h, lane: lg.key};
+    laneCursor[curKey] = y + h + gap;
+  });
+  // 每个泳道高度
+  let maxH = 0;
+  laneGeom.forEach(lg=>{
+    let ymax = 800;
+    Object.values(cardPos).forEach(p=>{ if(p.lane === lg.key) ymax = Math.max(ymax, p.y + p.h + 46); });
+    lg.h = ymax;
+    maxH = Math.max(maxH, ymax);
+    const laneEl = LANES_LAYER.querySelector(`.lane[data-lane="${lg.key}"]`);
+    if(laneEl) laneEl.style.height = ymax + 'px';
+  });
+  worldSize.w = Math.max(worldSize.w, 2000); worldSize.h = maxH + 120;
+  WORLD_EL.style.width = worldSize.w + 'px'; WORLD_EL.style.height = worldSize.h + 'px';
+  [LINKS_SVG, INK_SVG].forEach(s=>{ s.setAttribute('width', worldSize.w); s.setAttribute('height', worldSize.h); s.setAttribute('viewBox', `0 0 ${worldSize.w} ${worldSize.h}`); });
+  requestAnimationFrame(()=>{ refreshLinks(); drawMinimap(); });
+}
+
+/* ---------------- 视图 ---------------- */
+function applyView(){
+  WORLD_EL.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`;
+  document.getElementById('zlabel').textContent = Math.round(view.k * 100) + '%';
+  state.view = {x: view.x, y: view.y, k: view.k};
+  saveState(false);
+  drawMinimap();
+}
+function zoomAt(cx, cy, factor){
+  const k2 = clamp(view.k * factor, 0.1, 2.4);
+  view.x = cx - (cx - view.x) * (k2 / view.k);
+  view.y = cy - (cy - view.y) * (k2 / view.k);
+  view.k = k2; applyView();
+}
+function zoomCenter(f){ const r = STAGE.getBoundingClientRect(); zoomAt(r.width/2, r.height/2, f); }
+function visibleCards(){
+  return Object.entries(cardEls).filter(([id,el])=> el.style.display !== 'none');
+}
+function zoomFit(){
+  const r = STAGE.getBoundingClientRect();
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  const lgs = laneGeom.filter(lg=> filter==='all' || lg.key===filter);
+  lgs.forEach(lg=>{ minX = Math.min(minX, lg.x); maxX = Math.max(maxX, lg.x + lg.w); maxY = Math.max(maxY, lg.h || 2400); });
+  minY = 0;
+  if(!isFinite(minX)){ minX = 0; maxX = worldSize.w; maxY = worldSize.h; }
+  const w = maxX - minX + 60, h = maxY + 70;
+  const k = clamp(Math.min(r.width / w, r.height / h) * 0.96, 0.1, 1.15);
+  view.k = k;
+  view.x = (r.width - (maxX + minX) * k) / 2;
+  view.y = (r.height - (maxY + minY) * k) / 2;
+  applyView();
+}
+
+/* ---------------- 拖拽卡片 ---------------- */
+CARDS_LAYER.addEventListener('pointerdown', e=>{
+  const card = e.target.closest('.card'); if(!card) return;
+  if(e.target.closest('a,button')) return;
+  if(mode === 'link'){ e.preventDefault(); handleLinkClick(card.dataset.id); return; }
+  const head = e.target.closest('.card-head');
+  if(!head) return;
+  e.preventDefault();
+  const id = card.dataset.id; const p = cardPos[id];
+  drag = {id, el: card, startX: e.clientX, startY: e.clientY, ox: p.x, oy: p.y, moved: false};
+  card.classList.add('dragging'); card.style.zIndex = 1000;
+  card.setPointerCapture && head.setPointerCapture(e.pointerId);
+});
+window.addEventListener('pointermove', e=>{
+  if(drag){
+    const dx = (e.clientX - drag.startX) / view.k, dy = (e.clientY - drag.startY) / view.k;
+    if(Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
+    const nx = drag.ox + dx, ny = drag.oy + dy;
+    drag.el.style.left = nx + 'px'; drag.el.style.top = ny + 'px';
+    cardPos[drag.id] = Object.assign(cardPos[drag.id], {x: nx, y: ny});
+    state.positions[drag.id] = {x: nx, y: ny};
+    refreshLinks(); drawMinimap();
+  } else if(pan){
+    view.x = pan.vx + (e.clientX - pan.sx); view.y = pan.vy + (e.clientY - pan.sy);
+    WORLD_EL.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`;
+    drawMinimap();
+  } else if(pen){
+    const w = toWorld(e.clientX, e.clientY);
+    pen.points.push([w.x, w.y]);
+    pen.el.setAttribute('points', pen.points.map(p=>p.join(',')).join(' '));
+  } else if(ndrag){
+    const dx = (e.clientX - ndrag.sx) / view.k, dy = (e.clientY - ndrag.sy) / view.k;
+    ndrag.el.style.left = (ndrag.ox + dx) + 'px'; ndrag.el.style.top = (ndrag.oy + dy) + 'px';
+    ndrag.x = ndrag.ox + dx; ndrag.y = ndrag.oy + dy;
+  }
+});
+window.addEventListener('pointerup', e=>{
+  if(drag){
+    drag.el.classList.remove('dragging'); drag.el.style.zIndex = '';
+    if(drag.moved){ saveState(true); refreshLinks(); drawMinimap(); }
+    drag = null;
+  }
+  if(pan){ STAGE.classList.remove('panning'); pan = null; saveState(false); }
+  if(pen){
+    if(pen.points.length > 1){ state.strokes.push({color: pen.color, width: pen.width, points: pen.points}); drawMinimap(); }
+    else { pen.el.remove(); }
+    saveState(true); pen = null;
+  }
+  if(ndrag){
+    saveState(true);
+    if(ndrag.kind === 'note' && ndrag.obj) Object.assign(ndrag.obj, {x: ndrag.x, y: ndrag.y});
+    if(ndrag.kind === 'label' && ndrag.obj) Object.assign(ndrag.obj, {x: ndrag.x, y: ndrag.y});
+    ndrag = null;
+  }
+});
+
+/* ---------------- 平移 / 缩放 ---------------- */
+STAGE.addEventListener('pointerdown', e=>{
+  if(e.button === 1 || (e.button === 0 && mode !== 'pen' && !e.target.closest('.card,.note,.label,.toolbar,.minimap,.topbar,.lightbox,.hint,.mode-banner'))){
+    if(e.button === 0 && mode === 'pen') return;
+    if(e.target.closest('.toolbar,.minimap,.lightbox,.topbar,.hint')) return;
+    pan = {sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y};
+    STAGE.classList.add('panning');
+  }
+});
+STAGE.addEventListener('wheel', e=>{
+  e.preventDefault();
+  const r = STAGE.getBoundingClientRect();
+  const f = Math.exp(-e.deltaY * 0.0014);
+  zoomAt(e.clientX - r.left, e.clientY - r.top, f);
+}, {passive:false});
+document.getElementById('zin').onclick = ()=>zoomCenter(1.18);
+document.getElementById('zout').onclick = ()=>zoomCenter(1/1.18);
+document.getElementById('btnFit').onclick = ()=>zoomFit();
+document.getElementById('btnExport').onclick = exportLayout;
+document.getElementById('btnReset').onclick = ()=>{ if(confirm('确定重置画布布局与全部批注吗？此操作不可恢复。')){ localStorage.removeItem(STORAGE_KEY); location.reload(); } };
+
+/* ---------------- 图片 / 视频 灯箱 ---------------- */
+CARDS_LAYER.addEventListener('click', e=>{
+  const card = e.target.closest('.card'); if(!card) return;
+  if(e.target.closest('a')) return;
+  if(mode === 'link') return;
+  const c = DATA.cards.find(x=>x.id === card.dataset.id);
+  const play = e.target.closest('.play-btn');
+  if(play){ openVideo(play.dataset.video, play.dataset.poster, play.dataset.title); return; }
+  if(e.target.closest('.card-media img') && c && c.full){ openImage(c.full, c.title + ' · ' + (c.subtitle || '')); }
+});
+function closeLightbox(){ const lb = document.getElementById('lb'); lb.classList.remove('open'); document.getElementById('lbContent').innerHTML = ''; }
+function openImage(src, title){
+  const lb = document.getElementById('lb');
+  document.getElementById('lbContent').innerHTML = `<img src="${esc(src)}" alt="${esc(title)}">`;
+  document.getElementById('lbCap').textContent = title || '';
+  lb.classList.add('open');
+}
+function openVideo(src, poster, title){
+  const lb = document.getElementById('lb');
+  document.getElementById('lbContent').innerHTML = `<video controls autoplay playsinline poster="${esc(poster||'')}"><source src="${esc(src)}" type="video/mp4">您的浏览器无法播放该视频。</video>`;
+  document.getElementById('lbCap').textContent = title || '';
+  lb.classList.add('open');
+}
+document.getElementById('lb').addEventListener('click', e=>{ if(e.target.id === 'lb' || e.target.classList.contains('lb-cap')) closeLightbox(); });
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape'){ closeLightbox(); setMode('select'); } });
+
+/* ---------------- 工具模式 ---------------- */
+function setMode(m){
+  mode = m; linkFrom = null;
+  document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('active', b.dataset.mode === m));
+  STAGE.classList.toggle('mode-pen', m === 'pen');
+  STAGE.classList.toggle('mode-link', m === 'link');
+  const banner = document.getElementById('modeBanner');
+  const tips = {select:'', note:'点击「便签」在视口中央添加；拖动便签顶部移动，直接点文字编辑', text:'文字标签：拖动移动，双击编辑，悬停右上角可删除', pen:'画笔模式：在画布上按住拖动自由绘制批注，Esc 退出', link:'连线模式：依次点击两张卡片建立关联，双击连线可删除'};
+  banner.textContent = tips[m] || ''; banner.classList.toggle('on', !!tips[m]);
+}
+document.querySelectorAll('.tool[data-mode]').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    const m = b.dataset.mode;
+    if(m === 'note'){ setMode('select'); addNote(); return; }
+    if(m === 'text'){ setMode('select'); addLabel(); return; }
+    setMode(m);
+  });
+});
+function viewportCenterWorld(){
+  const r = STAGE.getBoundingClientRect();
+  return {x: (r.width/2 - view.x) / view.k, y: (r.height/2 - view.y) / view.k};
+}
+
+/* ---------------- 便签 / 文字 ---------------- */
+let ndrag = null;
+function addNote(text){
+  const c = viewportCenterWorld();
+  const obj = {id: 'n_' + Date.now(), x: Math.round(c.x - 118), y: Math.round(c.y - 60), text: text || '在这里写下设计要点 / 待确认事项…', color: state.notes.length % 3};
+  state.notes.push(obj); saveState(true); renderNotes(); drawMinimap();
+  return obj;
+}
+function addLabel(text){
+  const c = viewportCenterWorld();
+  const obj = {id: 'l_' + Date.now(), x: Math.round(c.x - 60), y: Math.round(c.y - 18), text: text || '标注文字'};
+  state.labels.push(obj); saveState(true); renderNotes(); drawMinimap();
+  return obj;
+}
+function renderNotes(){
+  NOTES_LAYER.innerHTML = '';
+  state.notes.forEach(n=>{
+    const el = document.createElement('div');
+    el.className = 'note c' + (n.color || 0); el.style.left = n.x + 'px'; el.style.top = n.y + 'px';
+    el.innerHTML = `<div class="note-head"><span>NOTE</span><button class="note-del" title="删除便签">✕</button></div><div class="note-body" contenteditable="true" spellcheck="false">${esc(n.text)}</div>`;
+    NOTES_LAYER.appendChild(el);
+    const body = el.querySelector('.note-body');
+    body.addEventListener('input', ()=>{ n.text = body.innerText; saveState(true); });
+    el.querySelector('.note-del').onclick = ()=>{ state.notes = state.notes.filter(x=>x.id !== n.id); saveState(true); renderNotes(); drawMinimap(); };
+    el.querySelector('.note-head').addEventListener('pointerdown', e=>{
+      if(e.target.closest('.note-del')) return;
+      e.preventDefault(); e.stopPropagation();
+      ndrag = {el, kind:'note', obj:n, sx:e.clientX, sy:e.clientY, ox:n.x, oy:n.y, x:n.x, y:n.y};
+    });
+  });
+  state.labels.forEach(l=>{
+    const el = document.createElement('div');
+    el.className = 'label'; el.style.left = l.x + 'px'; el.style.top = l.y + 'px'; el.textContent = l.text;
+    el.setAttribute('contenteditable', 'true'); el.spellcheck = false;
+    const del = document.createElement('button'); del.className = 'label-del'; del.textContent = '✕';
+    del.onclick = ev=>{ ev.stopPropagation(); state.labels = state.labels.filter(x=>x.id !== l.id); saveState(true); renderNotes(); drawMinimap(); };
+    el.appendChild(del);
+    NOTES_LAYER.appendChild(el);
+    el.addEventListener('input', ()=>{ l.text = el.innerText; saveState(true); });
+    el.addEventListener('pointerdown', e=>{
+      if(e.target.closest('.label-del') || document.activeElement === el) return;
+      e.stopPropagation(); e.preventDefault();
+      ndrag = {el, kind:'label', obj:l, sx:e.clientX, sy:e.clientY, ox:l.x, oy:l.y, x:l.x, y:l.y};
+    });
+  });
+}
+
+/* ---------------- 画笔 ---------------- */
+function toWorld(clientX, clientY){
+  const r = STAGE.getBoundingClientRect();
+  return {x: (clientX - r.left - view.x) / view.k, y: (clientY - r.top - view.y) / view.k};
+}
+function renderInk(){
+  let html = '';
+  state.strokes.forEach(s=>{
+    const pts = s.points.map(p=>`${p[0]},${p[1]}`).join(' ');
+    html += `<polyline points="${pts}" fill="none" stroke="${esc(s.color)}" stroke-width="${s.width}" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>`;
+  });
+  INK_SVG.innerHTML = html;
+}
+STAGE.addEventListener('pointerdown', e=>{
+  if(mode !== 'pen') return;
+  if(e.target.closest('.toolbar,.minimap,.topbar,.lightbox,.hint,.mode-banner')) return;
+  e.preventDefault();
+  const w = toWorld(e.clientX, e.clientY);
+  const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+  poly.setAttribute('fill', 'none'); poly.setAttribute('stroke', '#F0A868'); poly.setAttribute('stroke-width', '3.2');
+  poly.setAttribute('stroke-linecap', 'round'); poly.setAttribute('stroke-linejoin', 'round'); poly.setAttribute('opacity', '.95');
+  INK_SVG.appendChild(poly);
+  pen = {el: poly, points: [[w.x, w.y]], color: '#F0A868', width: 3.2};
+});
+document.getElementById('btnUndoPen').onclick = ()=>{ state.strokes.pop(); renderInk(); saveState(true); drawMinimap(); };
+document.getElementById('btnClear').onclick = ()=>{
+  if(!confirm('确定清空全部便签、文字、手绘与连线吗？')) return;
+  state.notes = []; state.labels = []; state.strokes = []; state.links = []; saveState(true);
+  renderNotes(); renderInk(); refreshLinks(); drawMinimap();
+};
+
+/* ---------------- 连线 ---------------- */
+function edgePoint(a, b){
+  const dx = b.x - a.x, dy = b.y - a.y;
+  if(!dx && !dy) return {x: a.x, y: a.y};
+  const tx = dx ? (a.w/2 + 8) / Math.abs(dx) : Infinity;
+  const ty = dy ? (a.h/2 + 8) / Math.abs(dy) : Infinity;
+  const k = Math.min(tx, ty, 1);
+  return {x: a.x + dx*k, y: a.y + dy*k};
+}
+function refreshLinks(){
+  const keep = LINKS_SVG.querySelector('defs').outerHTML;
+  let html = keep;
+  state.links.forEach((lk, idx)=>{
+    const a = cardPos[lk.from], b = cardPos[lk.to]; if(!a || !b) return;
+    const ca = {x: a.x + a.w/2, y: a.y + a.h/2, w: a.w, h: a.h}, cb = {x: b.x + b.w/2, y: b.y + b.h/2, w: b.w, h: b.h};
+    const p1 = edgePoint(ca, cb), p2 = edgePoint(cb, ca);
+    const mx = (p1.x + p2.x)/2, my = (p1.y + p2.y)/2, off = 34;
+    const nx = -(p2.y - p1.y), ny = (p2.x - p1.x); const len = Math.hypot(nx, ny) || 1;
+    const qx = mx + nx/len*off, qy = my + ny/len*off;
+    html += `<path d="M ${p1.x} ${p1.y} Q ${qx} ${qy} ${p2.x} ${p2.y}" fill="none" stroke="#E7A26B" stroke-width="3" stroke-dasharray="7 6" marker-end="url(#arrow)" data-idx="${idx}" opacity=".9"><title>双击删除连线</title></path>`;
+  });
+  LINKS_SVG.innerHTML = html;
+  LINKS_SVG.querySelectorAll('path[data-idx]').forEach(p=>{
+    p.addEventListener('dblclick', ev=>{ ev.stopPropagation(); state.links.splice(Number(p.dataset.idx), 1); saveState(true); refreshLinks(); drawMinimap(); });
+  });
+}
+function handleLinkClick(id){
+  if(!linkFrom){ linkFrom = id; flashCard(id, true); banner(`已选起点：${titleOf(id)}，请点击目标卡片`); return; }
+  if(linkFrom === id){ flashCard(id, false); linkFrom = null; banner('连线模式：依次点击两张卡片建立关联'); return; }
+  if(!state.links.some(l=>(l.from===linkFrom && l.to===id) || (l.from===id && l.to===linkFrom))){
+    state.links.push({from: linkFrom, to: id}); saveState(true);
+  }
+  flashCard(linkFrom, false); linkFrom = null; refreshLinks(); drawMinimap();
+  banner('连线已建立；双击连线可删除，依次点击两张卡片可继续连线');
+}
+function titleOf(id){ const c = DATA.cards.find(x=>x.id === id); return c ? c.title : id; }
+function flashCard(id, on){ const el = cardEls[id]; if(el) el.style.outline = on ? '3px solid #E7A26B' : ''; }
+function banner(t){ const b = document.getElementById('modeBanner'); b.textContent = t; b.classList.toggle('on', !!t); }
+
+/* ---------------- 筛选 ---------------- */
+function renderFilters(){
+  const bar = document.getElementById('filters');
+  const items = [['all', '全部']].concat(DATA.lanes.map((l, i)=>[l.key, (l.key.length === 1 ? '方案 ' + l.key : l.title)]));
+  bar.innerHTML = items.map(([k, label])=>`<button data-filter="${k}" class="${k === filter ? 'active' : ''}">${esc(label)}</button>`).join('');
+  bar.querySelectorAll('button').forEach(b=>b.onclick = ()=>{ filter = b.dataset.filter; applyFilter(); zoomFit(); });
+}
+function applyFilter(){
+  renderFilters();
+  document.querySelectorAll('.lane').forEach(el=>{
+    const key = el.dataset.lane;
+    el.style.display = (filter === 'all' || filter === key) ? '' : 'none';
+  });
+  Object.entries(cardEls).forEach(([id, el])=>{
+    const c = DATA.cards.find(x=>x.id === id);
+    el.style.display = (filter === 'all' || c.lane === filter) ? '' : 'none';
+  });
+  refreshLinks(); drawMinimap();
+}
+renderFilters();
+
+/* ---------------- 小地图 ---------------- */
+let mmDragging = false;
+function drawMinimap(){
+  const cv = document.getElementById('mm'); const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height; ctx.clearRect(0,0,W,H);
+  const sc = Math.min(W / worldSize.w, H / worldSize.h);
+  const ox = (W - worldSize.w * sc) / 2, oy = (H - worldSize.h * sc) / 2;
+  laneGeom.forEach(lg=>{
+    if(filter !== 'all' && filter !== lg.key) return;
+    const ln = laneMap[lg.key];
+    ctx.fillStyle = 'rgba(255,255,255,.055)'; ctx.fillRect(ox + lg.x*sc, oy, lg.w*sc, (lg.h||2400)*sc);
+    ctx.fillStyle = ln.accent; ctx.fillRect(ox + lg.x*sc, oy, lg.w*sc, 3);
+  });
+  Object.entries(cardPos).forEach(([id, p])=>{
+    const c = DATA.cards.find(x=>x.id === id); if(filter !== 'all' && c.lane !== filter) return;
+    ctx.fillStyle = c.accent || '#B65C38'; ctx.globalAlpha = .85;
+    ctx.fillRect(ox + p.x*sc, oy + p.y*sc, Math.max(3, p.w*sc), Math.max(2, p.h*sc));
+  });
+  ctx.globalAlpha = 1;
+  const r = STAGE.getBoundingClientRect();
+  const vx = (-view.x / view.k) * sc + ox, vy = (-view.y / view.k) * sc + oy;
+  const vw = (r.width / view.k) * sc, vh = (r.height / view.k) * sc;
+  ctx.strokeStyle = '#E7A26B'; ctx.lineWidth = 1.6; ctx.strokeRect(vx, vy, vw, vh);
+  ctx.fillStyle = 'rgba(231,162,107,.12)'; ctx.fillRect(vx, vy, vw, vh);
+  document.getElementById('mmCount').textContent = DATA.cards.filter(c=>filter==='all'||c.lane===filter).length + ' 卡';
+  cv._mm = {sc, ox, oy};
+}
+function mmJump(e){
+  const cv = document.getElementById('mm'), r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) * (cv.width / r.width), y = (e.clientY - r.top) * (cv.height / r.height);
+  const m = cv._mm; if(!m) return;
+  const wx = (x - m.ox) / m.sc, wy = (y - m.oy) / m.sc;
+  const sr = STAGE.getBoundingClientRect();
+  view.x = sr.width/2 - wx * view.k; view.y = sr.height/2 - wy * view.k;
+  applyView();
+}
+document.getElementById('mm').addEventListener('pointerdown', e=>{ mmDragging = true; mmJump(e); });
+window.addEventListener('pointermove', e=>{ if(mmDragging) mmJump(e); });
+window.addEventListener('pointerup', ()=>{ mmDragging = false; });
+
+/* ---------------- 导出 ---------------- */
+function exportLayout(){
+  const payload = {project: DATA.project, exported_at: new Date().toISOString(), state: state};
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `canvas_layout_${DATA.project}.json`; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ---------------- 初始化 ---------------- */
+function init(){
+  computeLaneGeometry();
+  renderLanes();
+  renderCards();
+  layoutCards();
+  renderNotes();
+  renderInk();
+  refreshLinks();
+  applyView();
+  window.addEventListener('resize', ()=>{ drawMinimap(); });
+  document.getElementById('mmCount').textContent = DATA.cards.length + ' 卡';
+  window.__canvas = {state, DATA, zoomFit, addNote, addLabel, setMode, openImage, openVideo, exportLayout, refreshLinks, renderInk, cardPos};
+  const isSelfTest = new URLSearchParams(location.search).get('selftest') === '1';
+  if(isSelfTest) runSelfTest();
+}
+function runSelfTest(){
+  setTimeout(()=>{
+    const out = [];
+    try{
+      out.push(['cards', document.querySelectorAll('.card').length === DATA.cards.length && DATA.cards.length > 0]);
+      zoomFit(); out.push(['fit', Number.isFinite(view.k) && view.k > 0.05 && view.k <= 1.2]);
+      const r = STAGE.getBoundingClientRect();
+      zoomAt(r.width/2, r.height/2, 1.25); out.push(['zoom', view.k > 0.05]);
+      const noteCount = state.notes.length; addNote('自检便签'); out.push(['note', state.notes.length === noteCount + 1]);
+      state.notes.pop(); renderNotes();
+      const a = DATA.cards[0], b = DATA.cards[1];
+      state.links.push({from: a.id, to: b.id}); refreshLinks();
+      out.push(['link', LINKS_SVG.querySelectorAll('path[data-idx]').length >= 1]);
+      state.links.pop(); refreshLinks();
+      state.strokes.push({color:'#F0A868', width:3, points:[[10,10],[60,70],[120,40]]}); renderInk();
+      out.push(['pen', INK_SVG.querySelectorAll('polyline').length >= 1]);
+      state.strokes.pop(); renderInk();
+      out.push(['lanes', document.querySelectorAll('.lane').length === DATA.lanes.length]);
+      const ok = out.every(x=>x[1]);
+      const el = document.getElementById('selftest-result');
+      el.textContent = (ok ? 'SELFTEST OK ' : 'SELFTEST FAIL ') + out.map(x=>(x[0] + ':' + (x[1] ? 'ok' : 'FAIL'))).join(' ') + ' cards=' + DATA.cards.length;
+      el.style.display = 'block'; document.title = ok ? 'SELFTEST OK' : 'SELFTEST FAIL';
+    }catch(err){
+      const el = document.getElementById('selftest-result'); el.textContent = 'SELFTEST FAIL ' + err; el.style.display = 'block'; document.title = 'SELFTEST FAIL';
+    }
+  }, 260);
+}
+init();
+</script>
+</body>
+</html>

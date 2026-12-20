@@ -126,3 +126,17 @@
   2. 模型候选筛选会把图片/视频模型也当成文本模型：`models.secret_models_for_role` 与 `gateway.chat_with_fallback` 改为文本类型只取 text/vision。
   3. 服务端加载新代码：停止旧的工作室进程并在 8765 端口重启，自动在浏览器打开 AI 员工页面。
 - 验证：`python -m studio.selftest` 通过 32 项（新增 9 个岗位、边界声明、对话调用模拟模型、AI 建议标签、上下文带入、对话留痕 6 项）；Chrome 无头截图检查“AI 员工”页面布局正常；真实模型对话需用户在“模型设置”填入免费模型 Key 后再验证。
+
+### 21. 接入 OpenRouter 免费模型（真实联调）
+- 通过 OpenRouter 模型列表筛选出 0 元免费模型并逐个实测，最终配置 4 个来源：
+  - OpenRouter · GLM 5.3 免费（text，默认）`z-ai/glm-5.3:free`
+  - OpenRouter · Flint 1.1 备用（text）`recursive/flint-v1.1:free`
+  - OpenRouter · Free Router 备用（text）`openrouter/free`
+  - OpenRouter · Nemotron Super VL 看图（vision，也可作为文本备用）`nvidia/nemotron-3.5-super-vl:free`
+- 密钥仅通过 API 提交并由本机 DPAPI 加密保存到 `settings/models.json`（已在 .gitignore），界面只显示尾号 `••••8d68`，代码/日志/文档均未写入密钥。
+- 问题与修复：
+  1. 推理型免费模型在 `max_tokens=16` 时把额度耗在思考过程，正文为空但 HTTP 200，导致连接测试“通过但回复为空” → 网关测试改为 `max_tokens=256`，正文为空时明确判失败并提示“推理模型 token 预算不足或上游限流”；对话回复上限从 700 提高到 1024。
+  2. GLM 免费版偶发上游 429（shared pool 限流）→ 配置多个免费备用模型，网关按“默认优先”自动逐个重试切换。
+  3. 旧工作室进程未完全退出，导致请求命中旧代码（测试出现“通过但回复空”）→ 清理全部 `studio.py` 进程后在 8765 端口重启，四个模型复测均返回“连接正常”。
+  4. 聊天界面把模型返回的 Markdown 粗体 `**` 原样显示 → 前端增加安全格式化（先转义再处理加粗/行内代码）。
+- 真实对话联调：以“主创助理（总控）”角色对滨江项目提问，GLM 5.3 返回三段建议（能帮什么、必须由用户确认什么、需用户提供的资料），标签为“AI 建议（待确认）”，对话写入 `projects/riverfront-creative-center/studio/chat.json`；无头截图确认界面不再提示未配置模型。

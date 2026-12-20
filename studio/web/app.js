@@ -55,6 +55,13 @@
     }[c]));
   }
 
+  function formatChat(value) {
+    // 先转义再处理加粗与行内代码，避免任何 HTML 注入
+    return esc(value)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/`([^`]+)`/g, "<code>$1</code>");
+  }
+
   async function api(path, options) {
     const opt = Object.assign({ headers: {} }, options || {});
     if (opt.body && !(opt.body instanceof FormData)) {
@@ -681,7 +688,7 @@
           <span class="msg-label">${esc(m.label || "AI 建议（待确认）")}</span>
           <span>${esc(m.at || "")}</span>
         </div>
-        <div class="msg-bubble">${esc(m.content)}</div>
+        <div class="msg-bubble">${formatChat(m.content)}</div>
       </div>`;
     }).join("") : `<div class="chat-empty">这是您和「${esc(activeRole.name)}」的讨论区。<br/>AI 会自动读取项目任务书要点和当前确认状态作为背景，只提建议；<b>是否采纳、是否修改，都由您决定。</b><br/>试试问：“结合当前指标，你建议我优先确认哪一步？”</div>`;
     const projOptions = S.projects.map((p) => `<option value="${esc(p.id)}" ${p.id === project.id ? "selected" : ""}>${esc(p.name)}</option>`).join("");

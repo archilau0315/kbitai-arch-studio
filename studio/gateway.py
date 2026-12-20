@@ -106,10 +106,15 @@ def test_model(cfg: dict) -> dict:
             out = chat_completion(
                 cfg,
                 [{"role": "user", "content": "这是一次连接测试，请只回复：连接正常"}],
-                max_tokens=16,
+                max_tokens=256,
                 temperature=0,
                 timeout=float(cfg.get("timeout") or 30),
             )
+            if not out["content"]:
+                return {
+                    "ok": False, "latency_ms": out["latency_ms"], "reply": "",
+                    "error": "模型返回了空正文（可能是推理模型 token 预算不足或上游限流，请重试或换模型）",
+                }
             return {"ok": True, "latency_ms": out["latency_ms"], "reply": out["content"][:80], "error": ""}
         out = _list_models_ok(cfg)
         return {"ok": True, "latency_ms": out["latency_ms"], "reply": out["content"], "error": ""}

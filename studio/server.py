@@ -1,0 +1,238 @@
+"""本地工作室 HTTP 服务（仅监听本机 127.0.0.1，标准库实现）。"""
+from __future__ import annotations
+
+import json
+import mimetypes
+import re
+import sys
+import threading
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+from . import __version__, doctor, models, projects, skills, tasks
+from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
+
+
+class StudioHandler(BaseHTTPRequestHandler):
+    server_version = "KbitAIStudio/0.1"
+
+    def log_message(self, fmt, *args):  # 保持控制台清爽，只记录关键错误
+        return
+
+    # ---------- 基础输出 ----------
+    def _send(self, status: int, body: bytes, ctype: str, extra: dict | None = None):
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _json(self, obj, status: int = 200):
+        data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self._send(status, data, "application/json; charset=utf-8")
+
+    def _err(self, msg: str, status: int = 400):
+        self._json({"ok": False, "error": str(msg)}, status)
+
+    def _body(self) -> dict:
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            raw = self.rfile.read(n) if n else b""
+            data = json.loads(raw.decode("utf-8")) if raw else {}
+            return data if isinstance(data, dict) else {}
+        except Exception:
+            return {}
+
+    # ---------- 路由 ----------
+    def do_GET(self):
+        self._handle("GET")
+
+    def do_HEAD(self):
+        self._handle("GET")
+
+    def do_POST(self):
+        self._handle("POST")
+
+    def do_DELETE(self):
+        self._handle("DELETE")
+
+    def _handle(self, method: str):
+        parsed = urlparse(self.path)
+        path = parsed.path
+        parts = [unquote(p) for p in path.split("/") if p]
+        try:
+            if path in ("/", "/index.html"):
+                return self._serve_static("index.html")
+            if parts[:1] == ["static"] and len(parts) == 2:
+                return self._serve_static(parts[1])
+            if parts[:1] == ["files"] and len(parts) >= 3:
+                return self._serve_project_file(parts[1], parts[2:])
+            if parts[:1] == ["api"]:
+                return self._api(method, parts[1:])
+            return self._err("页面不存在", 404)
+        except ValueError as exc:
+            return self._err(str(exc), 400)
+        except FileNotFoundError:
+            return self._err("文件不存在", 404)
+        except Exception as exc:  # noqa: BLE001
+            return self._err(f"服务出错：{exc}", 500)
+
+    def _api(self, method: str, parts: list[str]):
+        if parts == ["health"] and method == "GET":
+            return self._json({"ok": True, "name": "KbitAI Studio", "version": __version__, "stage": "阶段1·底座与模型网关"})
+        if parts == ["doctor"] and method == "GET":
+            return self._json({"ok": True, **doctor.run_doctor()})
+        if parts == ["skills"] and method == "GET":
+            return self._json({"ok": True, "skills": skills.list_skills()})
+        if parts == ["sample-brief"] and method == "GET":
+            return self._json({"ok": True, "text": projects.sample_brief_text()})
+
+        if parts == ["projects"]:
+            if method == "GET":
+                return self._json({"ok": True, "projects": projects.list_projects()})
+            if method == "POST":
+                return self._json({"ok": True, "project": projects.create_project(self._body())})
+
+        if len(parts) == 2 and parts[0] == "projects" and method == "GET":
+            pid = parts[1]
+            detail = projects.get_project(pid)
+            detail["active_task"] = tasks.active_task_for_project(pid)
+            return self._json({"ok": True, "project": detail})
+        if len(parts) == 3 and parts[0] == "projects" and parts[2] == "confirm-final" and method == "POST":
+            pid = parts[1]
+            return self._json({"ok": True, "project": projects.confirm_final(pid)})
+        if len(parts) == 3 and parts[0] == "projects" and parts[2] == "start" and method == "POST":
+            pid = parts[1]
+            task = tasks.start_task(pid, self._body())
+            return self._json({"ok": True, "task": task})
+
+        if len(parts) == 2 and parts[0] == "tasks" and method == "GET":
+            task = tasks.get_task(parts[1])
+            if not task:
+                return self._err("任务不存在", 404)
+            return self._json({"ok": True, "task": task})
+        if len(parts) == 3 and parts[0] == "tasks" and method == "POST":
+            tid, action = parts[1], parts[2]
+            body = self._body()
+            if action == "confirm":
+                return self._json({"ok": True, "task": tasks.approve_task(tid, str(body.get("comment") or "").strip())})
+            if action == "reject":
+                return self._json({"ok": True, "task": tasks.reject_task(tid, str(body.get("comment") or "").strip())})
+            if action == "cancel":
+                return self._json({"ok": True, "task": tasks.cancel_task(tid)})
+
+        if parts == ["models"]:
+            if method == "GET":
+                return self._json({"ok": True, "models": models.list_models()})
+            if method == "POST":
+                return self._json({"ok": True, "model": models.add_model(self._body())})
+        if len(parts) == 2 and parts[0] == "models" and method == "DELETE":
+            ok = models.delete_model(parts[1])
+            return self._json({"ok": True, "deleted": ok})
+        if len(parts) == 3 and parts[0] == "models" and method == "POST":
+            mid, action = parts[1], parts[2]
+            if action == "test":
+                return self._json({"ok": True, "result": models.test_model_by_id(mid)})
+            if action == "default":
+                return self._json({"ok": True, "model": models.set_default_model(mid)})
+        return self._err("接口不存在", 404)
+
+    # ---------- 静态与项目文件 ----------
+    def _serve_static(self, name: str):
+        target = (WEB_DIR / name).resolve()
+        if target.parent != WEB_DIR.resolve() or not target.exists():
+            return self._err("页面文件不存在", 404)
+        ctype = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
+        if ctype.startswith("text/") or ctype in ("application/javascript", "application/json"):
+            ctype += "; charset=utf-8"
+        return self._send(200, target.read_bytes(), ctype)
+
+    def _serve_project_file(self, project_id: str, rel_parts: list[str]):
+        root = projects.project_root(project_id)
+        target = (root.joinpath(*rel_parts)).resolve()
+        try:
+            target.relative_to(root.resolve())
+        except ValueError:
+            return self._err("文件路径不合法", 403)
+        if not target.exists() or not target.is_file():
+            return self._err("文件不存在", 404)
+        ctype = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
+        if ctype.startswith("text/") or ctype in ("application/javascript", "application/json", "image/svg+xml"):
+            ctype += "; charset=utf-8"
+        size = target.stat().st_size
+        start, end = 0, size - 1
+        status = 200
+        rng = self.headers.get("Range")
+        extra = {"Accept-Ranges": "bytes"}
+        if rng:
+            m = re.match(r"bytes=(\d*)-(\d*)", rng.strip())
+            if m:
+                if m.group(1):
+                    start = int(m.group(1))
+                if m.group(2):
+                    end = min(int(m.group(2)), size - 1)
+                elif not m.group(1):
+                    start = 0
+                if start > end or start >= size:
+                    return self._send(416, b"", "text/plain", {"Content-Range": f"bytes */{size}"})
+                status = 206
+                extra["Content-Range"] = f"bytes {start}-{end}/{size}"
+        with target.open("rb") as f:
+            if status == 206:
+                f.seek(start)
+                data = f.read(end - start + 1)
+            else:
+                data = f.read()
+        return self._send(status, data, ctype, extra)
+
+
+def create_server(host: str = HOST, port: int = DEFAULT_PORT) -> ThreadingHTTPServer:
+    ThreadingHTTPServer.allow_reuse_address = True
+    server = ThreadingHTTPServer((host, port), StudioHandler)
+    if server.daemon_threads is None:
+        server.daemon_threads = True
+    return server
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    port = DEFAULT_PORT
+    open_browser = "--no-browser" not in args
+    for i, a in enumerate(args):
+        if a == "--port" and i + 1 < len(args):
+            try:
+                port = int(args[i + 1])
+            except ValueError:
+                pass
+    if not (WORKSPACE_ROOT / "projects").exists():
+        PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
+    server = None
+    for candidate in range(port, port + 20):
+        try:
+            server = create_server(HOST, candidate)
+            port = candidate
+            break
+        except OSError:
+            continue
+    if server is None:
+        print("端口被占用，启动失败。可用 --port 指定其他端口。")
+        return 1
+    url = f"http://{HOST}:{port}/"
+    print(f"KbitAI Studio 已启动：{url}")
+    print("说明：应用是 AI 辅助助手，所有关键结论均为“AI 建议”，需您确认后生效。")
+    print("按 Ctrl+C 停止服务。")
+    if open_browser:
+        threading.Thread(target=lambda: webbrowser.open(url), daemon=True).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\n已停止。")
+    finally:
+        server.server_close()
+    return 0

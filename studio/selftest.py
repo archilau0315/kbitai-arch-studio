@@ -1,0 +1,228 @@
+# -*- coding: utf-8 -*-
+"""阶段 1 自检：验证本地工作室接口、模型加密、分步确认闸门与“AI 建议”标识。
+
+运行：python -m studio.selftest
+"""
+from __future__ import annotations
+
+import json
+import shutil
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from .paths import MODELS_FILE, PROJECTS_DIR
+from .server import create_server
+
+TEST_PROJECT = "_selftest-studio"
+TEST_SECRET = "sk-selftest-secret-please-do-not-store"
+MOCK_MODEL = "__selftest_mock__"
+
+
+class _MockLLM(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        return
+
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        self.rfile.read(n)
+        if self.path.endswith("/chat/completions") and self.headers.get("Authorization") == f"Bearer {TEST_SECRET}":
+            body = {
+                "id": "mock-1",
+                "model": "mock-model",
+                "choices": [{"index": 0, "message": {"role": "assistant", "content": "连接正常"}}],
+                "usage": {"total_tokens": 8},
+            }
+            data = json.dumps(body).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        else:
+            data = b'{"error":{"message":"bad auth"}}'
+            self.send_response(401)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+    def do_GET(self):
+        data = b'{"data":[{"id":"mock-model"}]}'
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+def _req(base: str, method: str, path: str, body: dict | None = None):
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    req = urllib.request.Request(
+        base + path, data=data, method=method,
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+            try:
+                return resp.status, json.loads(raw)
+            except Exception:
+                return resp.status, {"_raw": raw}
+    except urllib.error.HTTPError as exc:
+        raw = exc.read().decode("utf-8", errors="replace")
+        try:
+            return exc.code, json.loads(raw)
+        except Exception:
+            return exc.code, {"_raw": raw}
+
+
+def _wait(base: str, task_id: str, statuses: tuple[str, ...], timeout: float = 90) -> dict:
+    end = time.time() + timeout
+    last = {}
+    while time.time() < end:
+        code, data = _req(base, "GET", f"/api/tasks/{task_id}")
+        if code != 200:
+            raise AssertionError(f"查询任务失败：{code} {data}")
+        last = data["task"]
+        if last.get("status") in statuses:
+            return last
+        time.sleep(0.4)
+    raise AssertionError(f"等待任务超时，最后状态：{last.get('status')}，日志：{last.get('events', [])[-5:]}")
+
+
+def run() -> int:
+    passed = []
+    failed = []
+
+    def check(name: str, cond: bool, detail: str = ""):
+        if cond:
+            passed.append(name)
+            print(f"  ✓ {name}")
+        else:
+            failed.append((name, detail))
+            print(f"  ✗ {name} {detail}")
+
+    mock = ThreadingHTTPServer(("127.0.0.1", 0), _MockLLM)
+    mock_port = mock.server_address[1]
+    threading.Thread(target=mock.serve_forever, daemon=True).start()
+    server = create_server("127.0.0.1", 0)
+    port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{port}"
+    project_dir = PROJECTS_DIR / TEST_PROJECT
+    added_model_id = ""
+
+    try:
+        print("1. 基础页面与技能清单")
+        code, health = _req(base, "GET", "/api/health")
+        check("健康检查", code == 200 and health.get("ok"), str(health))
+        code, skills = _req(base, "GET", "/api/skills")
+        check("技能清单为 9 个小步骤", code == 200 and len(skills.get("skills", [])) == 9, str(len(skills.get("skills", []))))
+        check("关键确认步骤已标记", sum(1 for s in skills.get("skills", []) if s.get("gate")) == 5)
+        code, brief = _req(base, "GET", "/api/sample-brief")
+        check("示例任务书可读取", code == 200 and "滨江" in brief.get("text", ""), str(brief)[:80])
+        code, html = _req(base, "GET", "/")
+        check("工作台页面可打开且带 AI 建议标识", code == 200 and "AI 建议（待确认）" in html.get("_raw", ""), "")
+        code, js = _req(base, "GET", "/static/app.js")
+        check("前端包含确认/否决交互", code == 200 and "确认并继续" in js.get("_raw", ""), "")
+
+        print("2. 模型设置：密钥只加密保存、测试连接")
+        if project_dir.exists():
+            shutil.rmtree(project_dir)
+        # 清理同名自检模型
+        code, old_models = _req(base, "GET", "/api/models")
+        for m in old_models.get("models", []):
+            if m.get("name") == MOCK_MODEL:
+                _req(base, "DELETE", f"/api/models/{m['id']}")
+        code, created = _req(base, "POST", "/api/models", {
+            "name": MOCK_MODEL, "kind": "text",
+            "base_url": f"http://127.0.0.1:{mock_port}/v1",
+            "model": "mock-model", "api_key": TEST_SECRET, "timeout": 15,
+        })
+        added_model_id = (created.get("model") or {}).get("id", "")
+        check("模型可保存", code == 200 and bool(added_model_id), str(created))
+        pub_text = json.dumps(created, ensure_ascii=False)
+        check("接口返回不含明文密钥", TEST_SECRET not in pub_text and created.get("model", {}).get("has_key") is True, "")
+        raw_file = MODELS_FILE.read_text(encoding="utf-8") if MODELS_FILE.exists() else ""
+        check("配置文件不含明文密钥", TEST_SECRET not in raw_file and "dpapi:" in raw_file, "")
+        code, tested = _req(base, "POST", f"/api/models/{added_model_id}/test", {})
+        res = tested.get("result") or {}
+        check("模型连通测试通过", code == 200 and res.get("ok") is True and "连接正常" in res.get("reply", ""), str(tested))
+        code, _ = _req(base, "DELETE", f"/api/models/{added_model_id}")
+        added_model_id = ""
+        check("模型可删除", code == 200, "")
+
+        print("3. 项目与分步确认闸门（解析 → 确认 → 策略 → 确认 → 收尾）")
+        code, created_p = _req(base, "POST", "/api/projects", {
+            "name": "工作室自检项目", "use_sample": True, "folder": TEST_PROJECT,
+        })
+        check("可用示例任务书创建项目", code == 200 and created_p.get("project", {}).get("id") == TEST_PROJECT, str(created_p)[:120])
+        check("初始成果标注为 AI 建议（待确认）", created_p.get("project", {}).get("final_label") == "AI 建议（待确认）", "")
+        code, started = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/start", {"steps": ["parse", "strategy"], "workers": 2})
+        task = started.get("task") or {}
+        tid = task.get("id", "")
+        check("任务可启动", code == 200 and bool(tid), str(started)[:120])
+        task = _wait(base, tid, ("awaiting_confirmation", "failed"))
+        check("解析完成后停下等确认（不自动进入下一步）", task.get("status") == "awaiting_confirmation" and task.get("pending_step") == "parse", f"{task.get('status')} / {task.get('pending_step')}")
+        code, detail = _req(base, "GET", f"/api/projects/{TEST_PROJECT}")
+        parse_step = next((s for s in detail["project"]["steps"] if s["id"] == "parse"), {})
+        check("解析结果带“AI 建议（待确认）”标签", parse_step.get("label") == "AI 建议（待确认）", str(parse_step.get("label")))
+        code, approved = _req(base, "POST", f"/api/tasks/{tid}/confirm", {"comment": "自检：同意解析结果"})
+        check("确认接口可用", code == 200 and approved.get("task", {}).get("status") == "running", str(approved)[:120])
+        task = _wait(base, tid, ("awaiting_confirmation", "failed"))
+        check("仅推进到下一步并再次停下", task.get("status") == "awaiting_confirmation" and task.get("pending_step") == "strategy", f"{task.get('status')} / {task.get('pending_step')}")
+        code, detail = _req(base, "GET", f"/api/projects/{TEST_PROJECT}")
+        steps_map = {s["id"]: s for s in detail["project"]["steps"]}
+        check("已确认步骤变为“已确认（用户）”", steps_map["parse"]["label"] == "已确认（用户）", str(steps_map["parse"]["label"]))
+        check("未确认的策略仍标“AI 建议（待确认）”", steps_map["strategy"]["label"] == "AI 建议（待确认）", str(steps_map["strategy"]["label"]))
+        check("确认意见已留痕", "自检：同意解析结果" in steps_map["parse"].get("comment", ""), "")
+        code, approved = _req(base, "POST", f"/api/tasks/{tid}/confirm", {"comment": ""})
+        task = _wait(base, tid, ("done", "failed"))
+        check("全部完成后任务结束", task.get("status") == "done", str(task.get("status")))
+        code, detail = _req(base, "GET", f"/api/projects/{TEST_PROJECT}")
+        check("全部完成但未最终确认时仍为 AI 建议", detail["project"]["final_label"] == "AI 建议（待确认）", "")
+        code, final = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/confirm-final", {})
+        check("用户确认后成果生效", code == 200 and final["project"]["final_label"] == "已确认（用户）", str(final)[:100])
+        deliv_keys = [d["key"] for d in final["project"].get("deliverables", [])]
+        check("成果预览链接已生成", "brief_md" in deliv_keys, str(deliv_keys))
+
+        # 静态文件接口可访问成果
+        if deliv_keys:
+            url = next(d["url"] for d in final["project"]["deliverables"] if d["key"] == "brief_md")
+            code, txt = _req(base, "GET", url)
+            check("成果文件可通过工作台打开", code == 200 and len(txt.get("_raw", "")) > 20, str(code))
+    except Exception as exc:  # noqa: BLE001
+        failed.append(("自检异常", repr(exc)))
+        print(f"  ✗ 自检异常：{exc}")
+    finally:
+        try:
+            if added_model_id:
+                _req(base, "DELETE", f"/api/models/{added_model_id}")
+            if any(m.get("name") == MOCK_MODEL for m in (_req(base, "GET", "/api/models")[1].get("models", []))):
+                for m in _req(base, "GET", "/api/models")[1].get("models", []):
+                    if m.get("name") == MOCK_MODEL:
+                        _req(base, "DELETE", f"/api/models/{m['id']}")
+        except Exception:
+            pass
+        server.shutdown()
+        server.server_close()
+        mock.shutdown()
+        mock.server_close()
+        if project_dir.exists():
+            shutil.rmtree(project_dir, ignore_errors=True)
+
+    print(f"\n阶段 1 自检：通过 {len(passed)} 项，失败 {len(failed)} 项")
+    if failed:
+        for name, detail in failed:
+            print(f"  - {name}: {detail}")
+        return 1
+    print("阶段 1 自检通过 ✓")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(run())

@@ -1,0 +1,672 @@
+/* KbitAI Studio 工作台前端（原生 JS，无外部依赖） */
+(function () {
+  "use strict";
+
+  const S = {
+    page: "workbench",
+    projects: [],
+    currentId: null,
+    project: null,
+    task: null,
+    showNew: false,
+    models: [],
+    modelTest: {},
+    modelBusy: {},
+    skills: [],
+    doctor: null,
+    doctorLoading: false,
+    pollTimer: null,
+  };
+
+  const PAGE_META = {
+    workbench: ["工作台", "AI 提建议、做执行；您来确认、修改与拍板。"],
+    models: ["模型设置", "用您自己的模型账号；密钥只在本机加密保存。"],
+    skills: ["技能清单", "把大流程拆成 9 个小步骤，可单独执行、单独确认。"],
+    doctor: ["环境自检", "检查绘图、浏览器、视频与加密环境是否就绪。"],
+  };
+
+  const TASK_STATUS = {
+    queued: ["排队中", "gray"],
+    running: ["AI 正在执行", "blue"],
+    awaiting_confirmation: ["等待您确认", "amber"],
+    done: ["全部完成 · 待确认成果", "green"],
+    failed: ["执行失败", "red"],
+    rejected: ["已被您否决", "red"],
+    cancelled: ["已停止", "gray"],
+  };
+
+  const STEP_LABEL_CLASS = {
+    pending: "lb-pending", awaiting: "lb-awaiting", done: "lb-done", running: "lb-running",
+    confirmed: "lb-confirmed", not_started: "lb-not_started", rejected: "lb-rejected",
+    failed: "lb-failed", cancelled: "lb-cancelled",
+  };
+
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+
+  function esc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[c]));
+  }
+
+  async function api(path, options) {
+    const opt = Object.assign({ headers: {} }, options || {});
+    if (opt.body && !(opt.body instanceof FormData)) {
+      opt.headers["Content-Type"] = "application/json";
+      if (typeof opt.body !== "string") opt.body = JSON.stringify(opt.body);
+    }
+    const resp = await fetch(path, opt);
+    let data = null;
+    try { data = await resp.json(); } catch (e) { data = { ok: false, error: "返回内容无法解析" }; }
+    if (!resp.ok || data.ok === false) {
+      throw new Error((data && data.error) || ("请求失败：" + resp.status));
+    }
+    return data;
+  }
+
+  function toast(msg, type) {
+    const box = $("#toasts");
+    const el = document.createElement("div");
+    el.className = "toast" + (type ? " " + type : "");
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => { el.remove(); }, 3600);
+  }
+
+  function setTitle() {
+    const meta = PAGE_META[S.page] || PAGE_META.workbench;
+    $("#page-title").textContent = meta[0];
+    $("#page-subtitle").textContent = meta[1];
+    $$(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.page === S.page));
+  }
+
+  // ---------- 导航 ----------
+  function bindNav() {
+    $$(".nav-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const page = btn.dataset.page;
+        if (location.hash === "#" + page) showPage(page);
+        else location.hash = "#" + page;
+      });
+    });
+    window.addEventListener("hashchange", () => {
+      const page = location.hash.replace(/^#\/?/, "");
+      showPage(page);
+    });
+  }
+
+  async function showPage(page) {
+    S.page = PAGE_META[page] ? page : "workbench";
+    setTitle();
+    if (S.page === "workbench") {
+      await loadProjects();
+      if (!S.currentId && S.projects.length) {
+        await selectProject(S.projects[0].id);
+        return;
+      }
+      renderWorkbench();
+    } else if (S.page === "models") {
+      await loadModels();
+      renderModels();
+    } else if (S.page === "skills") {
+      await loadSkills();
+      renderSkills();
+    } else if (S.page === "doctor") {
+      renderDoctor();
+      runDoctor();
+    }
+  }
+
+  // ---------- 数据加载 ----------
+  async function loadProjects() {
+    try {
+      const data = await api("/api/projects");
+      S.projects = data.projects || [];
+      if (S.currentId && !S.projects.some((p) => p.id === S.currentId)) S.currentId = null;
+      if (!S.currentId && S.projects.length && !S.project) {
+        // 默认选第一个，但不强制
+      }
+    } catch (e) { toast(e.message, "bad"); }
+  }
+
+  async function selectProject(id) {
+    S.currentId = id;
+    try {
+      const data = await api("/api/projects/" + encodeURIComponent(id));
+      S.project = data.project;
+      S.task = S.project.active_task || null;
+      S.showNew = false;
+      renderWorkbench();
+      if (S.task && ["queued", "running"].includes(S.task.status)) schedulePoll();
+    } catch (e) {
+      toast(e.message, "bad");
+    }
+  }
+
+  async function refreshProject(keepTask) {
+    if (!S.currentId) return;
+    try {
+      const data = await api("/api/projects/" + encodeURIComponent(S.currentId));
+      S.project = data.project;
+      if (!keepTask && data.project.active_task) S.task = data.project.active_task;
+    } catch (e) { toast(e.message, "bad"); }
+  }
+
+  function schedulePoll() {
+    clearTimeout(S.pollTimer);
+    const tid = S.task && S.task.id;
+    if (!tid) return;
+    S.pollTimer = setTimeout(async () => {
+      try {
+        const data = await api("/api/tasks/" + encodeURIComponent(tid));
+        if (!S.task || S.task.id !== tid) return;
+        const prevStatus = S.task.status;
+        S.task = data.task;
+        if (["queued", "running"].includes(data.task.status)) {
+          renderWorkbench();
+          schedulePoll();
+        } else {
+          await refreshProject(true);
+          renderWorkbench();
+          if (prevStatus !== data.task.status) {
+            if (data.task.status === "awaiting_confirmation") toast("AI 建议已生成，等待您确认后才继续", "ok");
+            if (data.task.status === "done") toast("全部步骤完成，请确认是否让成果生效", "ok");
+            if (data.task.status === "failed") toast("步骤执行失败，请查看日志", "bad");
+          }
+        }
+      } catch (e) {
+        S.pollTimer = setTimeout(schedulePoll, 1500);
+      }
+    }, 1000);
+  }
+
+  async function loadModels() {
+    try {
+      const data = await api("/api/models");
+      S.models = data.models || [];
+    } catch (e) { toast(e.message, "bad"); }
+  }
+
+  async function loadSkills() {
+    try {
+      const data = await api("/api/skills");
+      S.skills = data.skills || [];
+    } catch (e) { toast(e.message, "bad"); }
+  }
+
+  async function runDoctor() {
+    S.doctorLoading = true;
+    renderDoctor();
+    try {
+      const data = await api("/api/doctor");
+      S.doctor = data;
+    } catch (e) {
+      S.doctor = { ok: false, text: "自检失败：" + e.message };
+    }
+    S.doctorLoading = false;
+    renderDoctor();
+  }
+
+  // ---------- 工作台视图 ----------
+  function renderWorkbench() {
+    const view = $("#view");
+    const projectsHtml = renderProjectList();
+    const newHtml = S.showNew ? renderNewProjectForm() : "";
+    const detailHtml = S.project ? renderProjectDetail() : `<div class="card"><div class="empty">从左侧选择一个项目，或点击“新建项目”开始。<br/>项目里的每一步关键结论都会标为“AI 建议（待确认）”，需要您确认后才继续。</div></div>`;
+    view.innerHTML = `
+      <div class="work-grid">
+        <div>
+          <div class="card" style="padding:16px">
+            <div class="card-head" style="margin-bottom:10px">
+              <h3 class="card-title">项目</h3>
+              <button class="btn primary" id="btn-new-project" style="padding:6px 10px;font-size:12px">＋ 新建</button>
+            </div>
+            ${projectsHtml}
+          </div>
+        </div>
+        <div>
+          ${newHtml}
+          ${detailHtml}
+        </div>
+      </div>`;
+    bindWorkbenchEvents();
+    if (S.task && S.task.events) scrollLog();
+  }
+
+  function renderProjectList() {
+    if (!S.projects.length) return `<div class="empty">还没有项目，点击“新建”开始第一个方案。</div>`;
+    return `<div class="project-list">` + S.projects.map((p) => {
+      const active = p.id === S.currentId ? " active" : "";
+      return `<button class="project-item${active}" data-pid="${esc(p.id)}">
+        <div class="name">${esc(p.name)}</div>
+        <div class="project-meta">
+          <span>${p.steps_with_output} / ${p.total_steps} 步有成果</span>
+          <span class="chip ${p.final_confirmed ? "green" : "amber"}" style="padding:2px 7px;font-size:10px">${p.final_confirmed ? "已确认" : "AI 建议"}</span>
+        </div>
+      </button>`;
+    }).join("") + `</div>`;
+  }
+
+  function renderNewProjectForm() {
+    return `<div class="card" id="new-project-card">
+      <div class="card-head">
+        <div><h3 class="card-title">新建项目</h3><p class="card-desc">粘贴任务书，或先用“滨江创意文化中心”示例任务书试用。任务书会保存在项目目录 inputs/brief.md。</p></div>
+        <button class="btn ghost" id="btn-cancel-new">收起</button>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>项目名称</label><input class="input" id="new-name" placeholder="例如：滨江创意文化中心" /></div>
+        <div class="field"><label>方案方向数</label><input class="input" value="3 个方向（默认）" disabled /></div>
+      </div>
+      <div class="field" style="margin-top:11px"><label>设计任务书 / 场地条件</label>
+        <textarea class="textarea" id="new-brief" placeholder="把任务书内容粘贴到这里…"></textarea>
+      </div>
+      <div class="form-actions">
+        <button class="btn" id="btn-sample-brief">载入示例任务书</button>
+        <div class="btn-row">
+          <button class="btn ghost" id="btn-cancel-new2">取消</button>
+          <button class="btn primary" id="btn-create-project">创建项目</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function labelClassFor(status) {
+    return STEP_LABEL_CLASS[status] || "lb-not_started";
+  }
+
+  function renderSteps(project) {
+    return `<div class="steps">` + project.steps.map((s) => {
+      const activeCls = ["running", "awaiting_confirmation", "done", "confirmed", "rejected", "failed"].includes(s.status)
+        ? (s.status === "awaiting_confirmation" ? "awaiting" : s.status) : "";
+      return `<div class="step ${activeCls}" data-step="${esc(s.id)}">
+        <div class="step-top">
+          <span class="step-num">${String(s.order).padStart(2, "0")}</span>
+          <span class="step-label ${labelClassFor(s.status)}">${esc(s.label)}</span>
+        </div>
+        <div class="step-name">${esc(s.name)} ${s.gate ? '<span title="关键确认点" style="color:#c2571a">◆</span>' : ""}</div>
+        <div class="step-desc">${esc(s.desc)}</div>
+        ${s.comment ? `<div class="step-desc" style="color:#7a4a26">您的意见：${esc(s.comment)}</div>` : ""}
+      </div>`;
+    }).join("") + `</div>`;
+  }
+
+  function renderTaskPanel(project) {
+    const task = S.task;
+    if (!task) return "";
+    const meta = TASK_STATUS[task.status] || [task.status, "gray"];
+    const events = (task.events || []).slice(-140);
+    const logText = events.map((e) => `[${e.t}] ${e.text}`).join("\n");
+    let body = "";
+    if (task.status === "awaiting_confirmation") {
+      const pending = (project.steps || []).find((s) => s.id === task.pending_step) || { name: task.pending_step };
+      body += `<div class="confirm-panel">
+        <h4>等待您确认：${esc(pending.name)} <span class="step-label lb-pending">AI 建议（待确认）</span></h4>
+        <p>这一步是 AI 给出的建议，<b>需要您确认后才会进入下一步</b>。您可以确认、留言补充意见，或否决并停止任务。</p>
+        <textarea class="textarea" id="confirm-comment" placeholder="可以写您的意见（例如：指标没问题，但希望更强调滨水公共空间）— 确认或否决时都会记录"></textarea>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-confirm-step">确认并继续</button>
+          <button class="btn danger" id="btn-reject-step">否决并停止</button>
+        </div>
+      </div>`;
+    } else if (["queued", "running"].includes(task.status)) {
+      body += `<div class="btn-row" style="margin-top:11px">
+        <span class="hint">AI 正在按步骤执行，请稍候；结果仍为“AI 建议（待确认）”。</span>
+        <button class="btn danger" id="btn-cancel-task" style="margin-left:auto">停止任务</button>
+      </div>`;
+    } else if (task.status === "rejected") {
+      body += `<div class="hint" style="margin-top:10px;color:#8c2b22">任务已被否决${task.error ? "：" + esc(task.error) : ""}。您可以调整要求后重新开始。</div>`;
+    } else if (task.status === "failed") {
+      body += `<div class="hint" style="margin-top:10px;color:#8c2b22">执行失败：${esc(task.error || "请查看日志")}</div>`;
+    }
+    return `<div class="card" style="margin-top:16px" id="task-card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">执行与确认</h3>
+          <p class="card-desc">交互闭环：您提要求 → AI 执行并反馈 → 您确认 / 修改 / 否决；AI 不会替您拍板。</p>
+        </div>
+        <span class="dot ${task.status}" title="${esc(meta[0])}"></span>
+      </div>
+      <div class="task-box">
+        <div class="task-line">
+          <span class="dot ${task.status}"></span>
+          <span class="task-status">${esc(meta[0])}</span>
+          ${task.current_step ? `<span class="chip gray">当前：${esc(stepName(project, task.current_step))}</span>` : ""}
+          <span class="chip amber" style="margin-left:auto">AI 建议（待确认）</span>
+        </div>
+        ${body}
+        ${logText ? `<pre class="task-log" id="task-log">${esc(logText)}</pre>` : ""}
+      </div>
+    </div>`;
+  }
+
+  function stepName(project, sid) {
+    const s = (project.steps || []).find((x) => x.id === sid);
+    return s ? s.name : sid;
+  }
+
+  function renderDeliverables(project) {
+    const list = project.deliverables || [];
+    if (!list.length) return "";
+    return `<div class="card" style="margin-top:16px">
+      <div class="card-head">
+        <div><h3 class="card-title">成果预览</h3><p class="card-desc">点击在新窗口打开；在您确认成果前，它们仍属于“AI 建议（待确认）”。</p></div>
+      </div>
+      <div class="deliverables">` + list.map((d) => `
+        <a class="deliv" href="${esc(d.url)}" target="_blank" rel="noopener">
+          <span class="deliv-key">${esc(d.key)}</span>
+          <span class="deliv-label">${esc(d.label)}</span>
+          <span class="deliv-open">点击打开 ↗</span>
+        </a>`).join("") + `</div>
+    </div>`;
+  }
+
+  function renderProjectDetail() {
+    const p = S.project;
+    const runningOrWaiting = S.task && ["queued", "running", "awaiting_confirmation"].includes(S.task.status);
+    const canStart = p.has_brief && !runningOrWaiting;
+    const finalDone = !!p.final_confirmed;
+    let finalHtml = "";
+    if (S.task && S.task.status === "done" && !finalDone) {
+      finalHtml = `<div class="final-confirm">
+        <div class="txt"><b>全部步骤已完成，等待您拍板：</b>请您核对图纸、汇报与指标，确认后成果才正式生效（标记为“已确认（用户）”）。</div>
+        <button class="btn primary" id="btn-final-confirm">确认项目成果（生效）</button>
+      </div>`;
+    } else if (finalDone) {
+      finalHtml = `<div class="final-confirm done">
+        <div class="txt"><b>成果已由您确认生效</b>（${esc(p.final_confirmed_at || "")}）。如重新运行，需再次确认。</div>
+        <span class="chip green">已确认（用户）</span>
+      </div>`;
+    } else if (!p.deliverables || !p.deliverables.length) {
+      finalHtml = `<div class="final-confirm" style="background:#fffaf2;border-color:#f0d8ba">
+        <div class="txt" style="color:#8a531b"><b>还没有生成成果。</b>点击“开始全流程”，AI 每完成一个关键步骤都会停下来等您确认。</div>
+      </div>`;
+    }
+    return `<div class="card" id="project-detail">
+      <div class="project-head">
+        <div>
+          <h2 class="project-title">${esc(p.name)}</h2>
+          <div class="chips">
+            <span class="chip ${finalDone ? "green" : "amber"}">${esc(p.final_label)}</span>
+            <span class="chip gray">${p.has_brief ? "已有任务书" : "未带任务书文件"}</span>
+            <span class="chip gray">项目目录：${esc(p.id)}</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btn-refresh-project">刷新</button>
+          ${canStart ? `<button class="btn primary" id="btn-start-flow">${finalDone ? "重新开始全流程" : "开始全流程"}</button>` : ""}
+          ${runningOrWaiting ? `<button class="btn primary" disabled>${S.task && S.task.status === "awaiting_confirmation" ? "等待您确认…" : "AI 执行中…"}</button>` : ""}
+        </div>
+      </div>
+      <div class="principle-banner">
+        <span>◆</span>
+        <div><b>AI 仅作辅助：</b>下方全部结论与方案均为 AI 建议，带“◆”的关键步骤必须在您点击确认后才能继续；未确认前不导出为最终成果。您可以先看日志和成果，再决定确认、修改或否决。</div>
+      </div>
+      ${!p.has_brief ? `<div class="hint" style="margin-bottom:12px">该项目目录里没有任务书文件（例如早期示例），可查看已有成果；若想重新跑全流程，请新建项目并载入任务书。</div>` : ""}
+      ${renderSteps(p)}
+      ${finalHtml}
+    </div>
+    ${renderTaskPanel(p)}
+    ${renderDeliverables(p)}`;
+  }
+
+  function bindWorkbenchEvents() {
+    $$(".project-item").forEach((el) => el.addEventListener("click", () => selectProject(el.dataset.pid)));
+    const btnNew = $("#btn-new-project");
+    if (btnNew) btnNew.addEventListener("click", () => { S.showNew = !S.showNew; renderWorkbench(); });
+    ["#btn-cancel-new", "#btn-cancel-new2"].forEach((sel) => {
+      const el = $(sel); if (el) el.addEventListener("click", () => { S.showNew = false; renderWorkbench(); });
+    });
+    const btnSample = $("#btn-sample-brief");
+    if (btnSample) btnSample.addEventListener("click", async () => {
+      try {
+        const data = await api("/api/sample-brief");
+        const ta = $("#new-brief"); if (ta) ta.value = data.text || "";
+        const name = $("#new-name"); if (name && !name.value.trim()) name.value = "滨江创意文化中心（示例）";
+        toast("已载入示例任务书，可直接创建项目", "ok");
+      } catch (e) { toast(e.message, "bad"); }
+    });
+    const btnCreate = $("#btn-create-project");
+    if (btnCreate) btnCreate.addEventListener("click", async () => {
+      const name = ($("#new-name") || {}).value || "";
+      const brief = ($("#new-brief") || {}).value || "";
+      if (!name.trim()) return toast("请填写项目名称", "bad");
+      if (!brief.trim()) return toast("请粘贴任务书，或点“载入示例任务书”", "bad");
+      btnCreate.disabled = true; btnCreate.textContent = "创建中…";
+      try {
+        const data = await api("/api/projects", { method: "POST", body: { name: name.trim(), brief_text: brief } });
+        S.showNew = false;
+        await loadProjects();
+        toast("项目已创建，点击“开始全流程”即可启动", "ok");
+        await selectProject(data.project.id);
+      } catch (e) {
+        toast(e.message, "bad");
+        btnCreate.disabled = false; btnCreate.textContent = "创建项目";
+      }
+    });
+    const btnRefresh = $("#btn-refresh-project");
+    if (btnRefresh) btnRefresh.addEventListener("click", async () => { await refreshProject(false); renderWorkbench(); });
+    const btnStart = $("#btn-start-flow");
+    if (btnStart) btnStart.addEventListener("click", async () => {
+      btnStart.disabled = true; btnStart.textContent = "正在启动…";
+      try {
+        const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/start`, { method: "POST", body: { workers: 3 } });
+        S.task = data.task;
+        renderWorkbench();
+        toast("已开始：AI 完成关键步骤后会停下等您确认", "ok");
+        schedulePoll();
+      } catch (e) {
+        toast(e.message, "bad");
+        btnStart.disabled = false; btnStart.textContent = "开始全流程";
+      }
+    });
+    const btnConfirm = $("#btn-confirm-step");
+    if (btnConfirm) btnConfirm.addEventListener("click", async () => {
+      const comment = (($("#confirm-comment") || {}).value || "").trim();
+      btnConfirm.disabled = true;
+      try {
+        const data = await api(`/api/tasks/${encodeURIComponent(S.task.id)}/confirm`, { method: "POST", body: { comment } });
+        S.task = data.task;
+        await refreshProject(true);
+        renderWorkbench();
+        toast("已确认，继续下一步；AI 仍只提建议，下一步完成后还需您确认", "ok");
+        schedulePoll();
+      } catch (e) { toast(e.message, "bad"); renderWorkbench(); }
+    });
+    const btnReject = $("#btn-reject-step");
+    if (btnReject) btnReject.addEventListener("click", async () => {
+      const comment = (($("#confirm-comment") || {}).value || "").trim();
+      if (!comment) return toast("请先写下否决原因，方便后续调整", "bad");
+      btnReject.disabled = true;
+      try {
+        const data = await api(`/api/tasks/${encodeURIComponent(S.task.id)}/reject`, { method: "POST", body: { comment } });
+        S.task = data.task;
+        await refreshProject(true);
+        renderWorkbench();
+        toast("已否决本步，任务已停止", "bad");
+      } catch (e) { toast(e.message, "bad"); renderWorkbench(); }
+    });
+    const btnCancel = $("#btn-cancel-task");
+    if (btnCancel) btnCancel.addEventListener("click", async () => {
+      btnCancel.disabled = true;
+      try {
+        const data = await api(`/api/tasks/${encodeURIComponent(S.task.id)}/cancel`, { method: "POST", body: {} });
+        S.task = data.task;
+        await refreshProject(true);
+        renderWorkbench();
+        toast("已停止任务", "ok");
+      } catch (e) { toast(e.message, "bad"); }
+    });
+    const btnFinal = $("#btn-final-confirm");
+    if (btnFinal) btnFinal.addEventListener("click", async () => {
+      btnFinal.disabled = true;
+      try {
+        const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/confirm-final`, { method: "POST", body: {} });
+        S.project = data.project;
+        S.task = S.project.active_task || S.task;
+        renderWorkbench();
+        toast("已确认：成果正式生效，状态为“已确认（用户）”", "ok");
+      } catch (e) { toast(e.message, "bad"); renderWorkbench(); }
+    });
+  }
+
+  function scrollLog() {
+    const el = $("#task-log");
+    if (el) el.scrollTop = el.scrollHeight;
+  }
+
+  // ---------- 模型设置视图 ----------
+  function renderModels() {
+    const view = $("#view");
+    const kindOptions = [
+      ["text", "文本对话"], ["vision", "看图理解"], ["image", "生成图片"],
+      ["video", "生成视频"], ["embedding", "知识检索"],
+    ].map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+    const listHtml = S.models.length ? S.models.map((m) => {
+      const res = S.modelTest[m.id];
+      const busy = !!S.modelBusy[m.id];
+      return `<div class="model-item">
+        <div class="model-top">
+          <div>
+            <span class="model-name">${esc(m.name)}</span>
+            <span class="chip gray" style="margin-left:6px">${esc(m.kind_label)}</span>
+            ${m.is_default ? `<span class="chip green" style="margin-left:4px">该用途默认</span>` : ""}
+            ${m.has_key ? `<span class="chip gray" style="margin-left:4px">密钥 ${esc(m.key_hint)}</span>` : `<span class="chip gray" style="margin-left:4px">无密钥（本地模型）</span>`}
+          </div>
+          <div class="btn-row">
+            <button class="btn" data-mtest="${esc(m.id)}" ${busy ? "disabled" : ""}>${busy ? "测试中…" : "测试连接"}</button>
+            ${m.is_default ? "" : `<button class="btn" data-mdefault="${esc(m.id)}">设为默认</button>`}
+            <button class="btn danger" data-mdel="${esc(m.id)}">删除</button>
+          </div>
+        </div>
+        <div class="model-info">接口地址：${esc(m.base_url)} ｜ 模型名：${esc(m.model)} ｜ 超时：${esc(m.timeout)} 秒</div>
+        ${res ? `<div class="model-result ${res.ok ? "ok" : "bad"}">${res.ok ? `连接成功（${res.latency_ms} ms）· 回复：${esc(res.reply || "—")}` : `连接失败：${esc(res.error)}`}</div>` : ""}
+      </div>`;
+    }).join("") : `<div class="empty">还没有配置模型。开发期可以先使用免费模型或本地模型（如 Ollama）；不配置也能用本地离线引擎出图，只是暂时没有 AI 对话与识图。</div>`;
+    view.innerHTML = `
+      <div class="card">
+        <div class="card-head">
+          <div><h3 class="card-title">添加模型来源</h3><p class="card-desc">支持 OpenAI 兼容接口：OpenRouter、各主流厂商的兼容地址、本地 Ollama（如 http://localhost:11434/v1）等。</p></div>
+        </div>
+        <div class="model-form">
+          <div class="field"><label>显示名称</label><input class="input" id="m-name" placeholder="例如：OpenRouter 免费文本" /></div>
+          <div class="field"><label>用途</label><select class="select" id="m-kind">${kindOptions}</select></div>
+          <div class="field"><label>接口地址（Base URL）</label><input class="input" id="m-base" placeholder="https://openrouter.ai/api/v1" /></div>
+          <div class="field"><label>模型名</label><input class="input" id="m-model" placeholder="供应商提供的模型 ID" /></div>
+          <div class="field full"><label>API Key（可留空用于本地模型）</label><input class="input" id="m-key" type="password" autocomplete="off" placeholder="只在本机用 Windows 系统加密保存，界面只显示尾号" /></div>
+          <div class="field full"><label>超时（秒）</label><input class="input" id="m-timeout" type="number" min="5" max="600" value="60" style="max-width:160px" /></div>
+        </div>
+        <div class="form-actions">
+          <div class="hint">安全说明：密钥不会写入项目、日志或 Git；删除模型会同时删除本机保存的密钥。开发期建议先用免费额度跑通。</div>
+          <button class="btn primary" id="btn-add-model">保存模型</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div><h3 class="card-title">已配置的模型（${S.models.length}）</h3><p class="card-desc">测试只发送一条“连接测试”短消息；若失败会显示原因，不会显示您的密钥。</p></div>
+          <button class="btn" id="btn-reload-models">刷新</button>
+        </div>
+        <div class="model-list">${listHtml}</div>
+      </div>`;
+    bindModelEvents();
+  }
+
+  function bindModelEvents() {
+    const btnAdd = $("#btn-add-model");
+    if (btnAdd) btnAdd.addEventListener("click", async () => {
+      const payload = {
+        name: (($("#m-name") || {}).value || "").trim(),
+        kind: (($("#m-kind") || {}).value || "text"),
+        base_url: (($("#m-base") || {}).value || "").trim(),
+        model: (($("#m-model") || {}).value || "").trim(),
+        api_key: (($("#m-key") || {}).value || "").trim(),
+        timeout: Number((($("#m-timeout") || {}).value || 60)),
+      };
+      btnAdd.disabled = true;
+      try {
+        await api("/api/models", { method: "POST", body: payload });
+        toast("模型已保存，密钥已本机加密", "ok");
+        await loadModels();
+        renderModels();
+      } catch (e) { toast(e.message, "bad"); btnAdd.disabled = false; }
+    });
+    const btnReload = $("#btn-reload-models");
+    if (btnReload) btnReload.addEventListener("click", async () => { await loadModels(); renderModels(); });
+    $$("[data-mtest]").forEach((btn) => btn.addEventListener("click", async () => {
+      const id = btn.dataset.mtest;
+      S.modelBusy[id] = true; renderModels();
+      try {
+        const data = await api(`/api/models/${encodeURIComponent(id)}/test`, { method: "POST", body: {} });
+        S.modelTest[id] = data.result;
+      } catch (e) {
+        S.modelTest[id] = { ok: false, error: e.message };
+      }
+      S.modelBusy[id] = false;
+      renderModels();
+    }));
+    $$("[data-mdefault]").forEach((btn) => btn.addEventListener("click", async () => {
+      try {
+        await api(`/api/models/${encodeURIComponent(btn.dataset.mdefault)}/default`, { method: "POST", body: {} });
+        await loadModels(); renderModels();
+        toast("已设为该用途的默认模型", "ok");
+      } catch (e) { toast(e.message, "bad"); }
+    }));
+    $$("[data-mdel]").forEach((btn) => btn.addEventListener("click", async () => {
+      if (!window.confirm("确定删除这个模型来源吗？本机保存的密钥也会一起删除。")) return;
+      try {
+        await api(`/api/models/${encodeURIComponent(btn.dataset.mdel)}`, { method: "DELETE" });
+        await loadModels(); renderModels();
+        toast("已删除", "ok");
+      } catch (e) { toast(e.message, "bad"); }
+    }));
+  }
+
+  // ---------- 技能清单视图 ----------
+  function renderSkills() {
+    const view = $("#view");
+    const list = S.skills || [];
+    view.innerHTML = `<div class="card">
+      <div class="card-head">
+        <div><h3 class="card-title">大技能套小技能（${list.length} 个小步骤）</h3><p class="card-desc">当前由 V1 离线引擎执行，不需要模型也能跑通；带 ◆ 的是必须由您确认后才能继续的关键步骤。</p></div>
+      </div>
+      <div class="skill-grid">` + list.map((s) => `
+        <div class="skill-item">
+          <div class="skill-head">
+            <span class="skill-name">${String(s.order).padStart(2, "0")} · ${esc(s.name)}</span>
+            <span class="chip ${s.available ? "green" : "red"}">${s.available ? "已启用" : "引擎缺失"}</span>
+          </div>
+          <div class="skill-desc">${esc(s.desc)}</div>
+          <div class="skill-tags">
+            ${s.gate ? `<span class="chip amber">◆ 需您确认后才继续</span>` : `<span class="chip gray">执行后可一并确认</span>`}
+            <span class="chip gray">${s.needs_model ? "需模型" : "本地离线引擎"}</span>
+          </div>
+        </div>`).join("") + `</div>
+    </div>`;
+  }
+
+  // ---------- 环境自检视图 ----------
+  function renderDoctor() {
+    const view = $("#view");
+    const d = S.doctor;
+    view.innerHTML = `<div class="card">
+      <div class="card-head">
+        <div><h3 class="card-title">环境自检</h3><p class="card-desc">检查 Python、绘图组件、浏览器、视频工具、知识库与本机加密是否可用。</p></div>
+        <button class="btn primary" id="btn-run-doctor" ${S.doctorLoading ? "disabled" : ""}>${S.doctorLoading ? "检查中…" : "重新检查"}</button>
+      </div>
+      <div class="doctor-pre" id="doctor-output">${d ? esc(d.text) : (S.doctorLoading ? "正在检查…" : "点击“重新检查”开始。")}</div>
+      <p class="hint" style="margin-top:12px">说明：没有模型或断网时，本地绘图、视频、汇报仍可运行；AI 对话与识图需要配置模型。所有 AI 结论仍需您确认后才生效。</p>
+    </div>`;
+    const btn = $("#btn-run-doctor");
+    if (btn) btn.addEventListener("click", runDoctor);
+  }
+
+  // ---------- 启动 ----------
+  async function init() {
+    bindNav();
+    const page = location.hash.replace(/^#\/?/, "");
+    S.page = PAGE_META[page] ? page : "workbench";
+    await showPage(S.page);
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();

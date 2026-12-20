@@ -2,6 +2,9 @@
 .tmp_test/
 .screenshots/
 
+# 工作室本地运行日志（会话确认记录保留）
+projects/*/studio/logs/
+
 # Python 缓存
 __pycache__/
 *.py[cod]

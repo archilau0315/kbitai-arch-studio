@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, chat, doctor, intents, knowledge, minutes, models, overrides, projects, refcards, roles, skillfactory, skills, tasks, templates, vision
+from . import __version__, board, chat, doctor, intents, knowledge, minutes, models, overrides, projects, refcards, roles, skillfactory, skills, tasks, templates, vision
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 
@@ -151,6 +151,21 @@ class StudioHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, **templates.confirm_app(parts[1], parts[3])})
             if method == "DELETE":
                 return self._json({"ok": True, **templates.delete_app(parts[1], parts[3])})
+        if len(parts) == 3 and parts[0] == "projects" and parts[2] == "board" and method == "GET":
+            return self._json({"ok": True, "cards": board.list_cards(parts[1])})
+        if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and method == "POST":
+            body = self._body()
+            return self._json({"ok": True, **board.add_opinion(
+                parts[1], str(body.get("text") or ""), str(body.get("role_id") or ""), body.get("x", 120), body.get("y", 120))})
+        if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "positions" and method == "POST":
+            return self._json({"ok": True, **board.save_positions(parts[1], self._body().get("positions") or {})})
+        if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and parts[5] == "ask" and method == "POST":
+            return self._json({"ok": True, **board.ask_ai(parts[1], parts[4])})
+        if len(parts) == 5 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards":
+            if method == "POST":
+                return self._json({"ok": True, **board.update_card(parts[1], parts[4], self._body())})
+            if method == "DELETE":
+                return self._json({"ok": True, **board.delete_card(parts[1], parts[4])})
         if len(parts) == 3 and parts[0] == "projects" and parts[2] == "refcards":
             if method == "GET":
                 return self._json({"ok": True, "items": refcards.list_cards(parts[1])})

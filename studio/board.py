@@ -1,0 +1,177 @@
+"""协作画布：用户在画布任意位置提出意见卡，AI 员工给出反馈卡（AI 建议，可编辑/确认/删除）。"""
+from __future__ import annotations
+
+import threading
+import uuid
+from pathlib import Path
+
+from . import chat, gateway, models, projects, roles
+from .store import now_text, read_json, write_json
+
+_LOCK = threading.RLock()
+BOARD_REL = "studio/board.json"
+LABEL_USER = "用户提出"
+LABEL_AI = "AI 建议（待确认）"
+LABEL_CONFIRMED = "已确认（用户）"
+
+
+def _root(project_id: str) -> Path:
+    return projects.project_root(project_id)
+
+
+def _load(root: Path) -> list[dict]:
+    data = read_json(root / BOARD_REL, None)
+    if isinstance(data, dict) and isinstance(data.get("cards"), list):
+        return data["cards"]
+    return []
+
+
+def _save(root: Path, cards: list[dict]) -> None:
+    write_json(root / BOARD_REL, {"cards": cards, "updated_at": now_text()})
+
+
+def list_cards(project_id: str) -> list[dict]:
+    root = _root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    with _LOCK:
+        return _load(root)
+
+
+def _clamp(v, lo=0, hi=8000) -> float:
+    try:
+        x = float(v)
+    except Exception:
+        return 80.0
+    return max(lo, min(hi, round(x, 1)))
+
+
+def add_opinion(project_id: str, text: str, role_id: str = "", x=120, y=120) -> dict:
+    text = (text or "").strip()
+    if not text:
+        raise ValueError("请先写下您的意见或修改要求")
+    if len(text) > 1500:
+        raise ValueError("单条意见请控制在 1500 字以内")
+    root = _root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    role = roles.get_role(role_id or "assistant")
+    card = {
+        "id": "bd" + uuid.uuid4().hex[:8],
+        "type": "opinion",
+        "text": text,
+        "x": _clamp(x), "y": _clamp(y),
+        "role_id": role["id"], "role_name": role["name"],
+        "label": LABEL_USER,
+        "status": "open",
+        "at": now_text(),
+        "updated_at": now_text(),
+    }
+    with _LOCK:
+        cards = _load(root)
+        cards.append(card)
+        _save(root, cards)
+    return {"card": card, "cards": cards}
+
+
+def ask_ai(project_id: str, card_id: str) -> dict:
+    root = _root(project_id)
+    with _LOCK:
+        cards = _load(root)
+        target = next((c for c in cards if c.get("id") == card_id), None)
+    if not target:
+        raise ValueError("意见卡不存在，可能已被删除")
+    if target.get("type") != "opinion":
+        raise ValueError("只有用户意见卡可以请 AI 回应")
+    candidates = models.secret_models_for_role("text")
+    if not candidates:
+        raise ValueError("尚未配置文本模型，请先到“模型设置”添加并测试连接")
+    role = roles.get_role(target.get("role_id") or "assistant")
+    context = chat.build_context(project_id)
+    system = (
+        "你正在协作画布上回应主创的意见卡。请按以下结构用中文简洁回复：\n"
+        "1）我理解您的要求；2）我准备怎么做（执行层面的具体动作/建议）；3）会影响什么、不会动什么；4）需要您确认的事项。\n"
+        "重要规则：你只是 AI 辅助，不替主创拍板，不声称已自动修改任何正式成果；所有内容均为 AI 建议，需主创确认后生效。\n"
+        f"项目上下文：\n{context}"
+    )
+    messages = [
+        {"role": "system", "content": system},
+        {"role": "user", "content": f"主创在画布上提出的意见：{target.get('text', '')}"},
+    ]
+    out = gateway.chat_with_fallback("text", messages, candidates, max_tokens=1024)
+    content = (out.get("content") or "").strip() or "（模型返回了空内容，请重试）"
+    reply = {
+        "id": "bd" + uuid.uuid4().hex[:8],
+        "type": "reply",
+        "parent_id": card_id,
+        "text": content,
+        "x": _clamp(float(target.get("x", 120)) + 380),
+        "y": _clamp(float(target.get("y", 120))),
+        "role_id": role["id"], "role_name": role["name"],
+        "model_name": out.get("model_name") or out.get("model") or "",
+        "label": LABEL_AI,
+        "status": "pending",
+        "at": now_text(),
+        "updated_at": now_text(),
+    }
+    with _LOCK:
+        cards = _load(root)
+        cards.append(reply)
+        _save(root, cards)
+    return {"card": reply, "cards": cards}
+
+
+def update_card(project_id: str, card_id: str, payload: dict) -> dict:
+    root = _root(project_id)
+    payload = dict(payload or {})
+    with _LOCK:
+        cards = _load(root)
+        target = next((c for c in cards if c.get("id") == card_id), None)
+        if not target:
+            raise ValueError("卡片不存在，可能已被删除")
+        if payload.get("text") is not None:
+            txt = str(payload.get("text")).strip()
+            if not txt:
+                raise ValueError("卡片文字不能为空")
+            target["text"] = txt[:2500]
+        if payload.get("x") is not None:
+            target["x"] = _clamp(payload.get("x"))
+        if payload.get("y") is not None:
+            target["y"] = _clamp(payload.get("y"))
+        status = payload.get("status")
+        if status:
+            if target.get("type") == "opinion" and status in ("open", "resolved"):
+                target["status"] = status
+            if target.get("type") == "reply" and status in ("pending", "confirmed"):
+                target["status"] = status
+                target["label"] = LABEL_CONFIRMED if status == "confirmed" else LABEL_AI
+                if status == "confirmed":
+                    target["confirmed_at"] = now_text()
+        if payload.get("text") is not None or payload.get("x") is not None or payload.get("y") is not None:
+            target["edited"] = True
+        target["updated_at"] = now_text()
+        _save(root, cards)
+    return {"card": target, "cards": cards}
+
+
+def save_positions(project_id: str, positions: dict) -> dict:
+    root = _root(project_id)
+    positions = positions if isinstance(positions, dict) else {}
+    with _LOCK:
+        cards = _load(root)
+        for c in cards:
+            pos = positions.get(c.get("id"))
+            if isinstance(pos, dict):
+                c["x"] = _clamp(pos.get("x", c.get("x", 120)))
+                c["y"] = _clamp(pos.get("y", c.get("y", 120)))
+        _save(root, cards)
+    return {"cards": cards}
+
+
+def delete_card(project_id: str, card_id: str) -> dict:
+    root = _root(project_id)
+    with _LOCK:
+        cards = _load(root)
+        cards = [c for c in cards if c.get("id") != card_id and c.get("parent_id") != card_id]
+        _save(root, cards)
+    return {"cards": cards}

@@ -395,6 +395,41 @@ def run() -> int:
         code, del_intent = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/intents/{iid}")
         check("主创约束可删除", code == 200 and len(del_intent.get("items", [])) == 0, str(del_intent)[:80])
 
+        print("4c. 协作画布：用户意见卡可拖拽定位，AI 回应标“AI 建议”，用户可改/确认/删除")
+        code, bd0 = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board")
+        check("协作画布初始为空", code == 200 and bd0.get("cards") == [], str(bd0)[:80])
+        code, bd_add = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {
+            "text": "自检：入口不要高层塔楼，只借鉴材质灯光和屋顶绿化", "role_id": "form", "x": 160, "y": 180,
+        })
+        op_card = bd_add.get("card") or {}
+        op_id = op_card.get("id", "")
+        check("可添加用户意见卡（标“用户提出”）", code == 200 and op_id and op_card.get("type") == "opinion" and op_card.get("label") == "用户提出", str(op_card)[:100])
+        code, bd_ask = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{op_id}/ask", {})
+        rp_card = bd_ask.get("card") or {}
+        rp_id = rp_card.get("id", "")
+        check("可请 AI 回应意见卡", code == 200 and rp_card.get("type") == "reply" and rp_card.get("content") is None and rp_card.get("text") == "连接正常", str(rp_card)[:100])
+        check("AI 回应卡标“AI 建议（待确认）”", rp_card.get("label") == "AI 建议（待确认）" and rp_card.get("status") == "pending", str(rp_card.get("label")))
+        if rp_id:
+            code, bd_edit = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{rp_id}", {
+                "text": "主创已手改：先出两版入口意向，不动指标。", "x": 520, "y": 210,
+            })
+            ed_card = bd_edit.get("card") or {}
+            check("AI 回应卡可手动修改", code == 200 and "主创已手改" in ed_card.get("text", "") and ed_card.get("edited") is True and ed_card.get("x") == 520, str(ed_card)[:90])
+            code, bd_conf = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{rp_id}", {"status": "confirmed"})
+            cf_card = bd_conf.get("card") or {}
+            check("用户确认后回应卡标“已确认（用户）”", code == 200 and cf_card.get("status") == "confirmed" and cf_card.get("label") == "已确认（用户）", str(cf_card)[:90])
+            code, bd_pos = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/positions", {
+                "positions": {op_id: {"x": 300, "y": 320}, rp_id: {"x": 760, "y": 330}},
+            })
+            pos_map = {c.get("id"): c for c in bd_pos.get("cards", [])}
+            check("卡片位置可拖动保存", code == 200 and pos_map.get(op_id, {}).get("x") == 300 and pos_map.get(rp_id, {}).get("y") == 330, str(pos_map.get(op_id))[:80])
+            code, bd_res = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{op_id}", {"status": "resolved"})
+            rs_card = bd_res.get("card") or {}
+            check("意见卡可标为已解决", code == 200 and rs_card.get("status") == "resolved", str(rs_card.get("status")))
+            code, bd_del = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{op_id}")
+            left_ids = [c.get("id") for c in bd_del.get("cards", [])]
+            check("删除意见卡会同时删除它的 AI 回应", code == 200 and op_id not in left_ids and rp_id not in left_ids, str(left_ids)[:80])
+
         print("5. 讨论纪要：AI 草稿可编辑，用户确认后才写入正式文件")
         code, gen = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/minutes/generate", {})
         draft = (gen.get("state") or {}).get("draft") or {}

@@ -34,6 +34,14 @@
     tplAssets: [],
     tplApps: [],
     tplBusy: false,
+    board: [],
+    boardBusy: false,
+    boardAsk: {},
+    boardEditing: {},
+    boardView: { tx: 40, ty: 40, z: 1 },
+    boardDrag: null,
+    boardRole: "assistant",
+    boardDraft: "",
     doctor: null,
     doctorLoading: false,
     pollTimer: null,
@@ -42,6 +50,7 @@
   const PAGE_META = {
     workbench: ["工作台", "AI 提建议、做执行；您来确认、修改与拍板。"],
     team: ["AI 员工", "和 AI 员工讨论方案：它们只提建议，最终由您拍板。"],
+    collab: ["协作画布", "在画布任意位置写下意见，AI 员工按您的指令回应；您可随时改、确认或删除。"],
     models: ["模型设置", "用您自己的模型账号；密钥只在本机加密保存。"],
     kb: ["知识库", "随时增删改查设计知识；导入资料由 AI 整理为建议卡片，您确认后才入库。"],
     skills: ["技能清单", "把大流程拆成 9 个小步骤，可单独执行、单独确认。"],
@@ -145,6 +154,13 @@
       await loadMinutes();
       await loadIntents();
       renderTeam();
+    } else if (S.page === "collab") {
+      await loadProjects();
+      await loadRoles();
+      await loadModels();
+      if (!S.currentId && S.projects.length) S.currentId = S.projects[0].id;
+      await loadBoard();
+      renderCollab();
     } else if (S.page === "models") {
       await loadModels();
       renderModels();
@@ -1853,9 +1869,353 @@
     if (btn) btn.addEventListener("click", runDoctor);
   }
 
+  // ---------- 协作画布视图 ----------
+  async function loadBoard() {
+    if (!S.currentId) { S.board = []; return; }
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board`);
+      S.board = data.cards || [];
+    } catch (e) { S.board = []; toast(e.message, "bad"); }
+  }
+
+  function applyBoardView() {
+    const world = $("#board-world");
+    if (world) world.style.transform = `translate(${S.boardView.tx}px, ${S.boardView.ty}px) scale(${S.boardView.z})`;
+  }
+
+  function drawBoardLines() {
+    const svg = $("#board-lines");
+    if (!svg) return;
+    const stage = $("#board-stage");
+    const byId = {};
+    $$("[data-bd-card]", stage).forEach((el) => { byId[el.dataset.bdCard] = el; });
+    const lines = [];
+    Object.keys(byId).forEach((id) => {
+      const el = byId[id];
+      const pid = el.dataset.parent || "";
+      if (!pid || !byId[pid]) return;
+      const p = byId[pid];
+      const x1 = p.offsetLeft + p.offsetWidth;
+      const y1 = p.offsetTop + 34;
+      const x2 = el.offsetLeft;
+      const y2 = el.offsetTop + 34;
+      const mid = x2 >= x1 ? (x1 + x2) / 2 : x1 + 40;
+      lines.push(`<path d="M ${x1} ${y1} C ${mid} ${y1}, ${mid} ${y2}, ${x2} ${y2}" fill="none" stroke="#c9a786" stroke-width="2" stroke-dasharray="7 6" />`);
+    });
+    svg.innerHTML = lines.join("");
+  }
+
+  function renderBoardCard(c) {
+    const isReply = c.type === "reply";
+    const editing = !!S.boardEditing[c.id];
+    const asking = !!S.boardAsk[c.id];
+    let cls = "bcard " + (isReply ? "reply" : "opinion");
+    if (c.status === "confirmed") cls += " confirmed";
+    if (c.status === "resolved") cls += " resolved";
+    const chipCls = c.status === "confirmed" || c.status === "resolved" ? "green" : "amber";
+    const labelText = c.label || (isReply ? "AI 建议（待确认）" : "用户提出");
+    const body = editing
+      ? `<textarea class="textarea" data-bd-edit-text="${esc(c.id)}" maxlength="2500">${esc(c.text || "")}</textarea>`
+      : `<div class="bcard-text">${esc(c.text || "")}</div>`;
+    const actions = [];
+    if (editing) {
+      actions.push(`<button class="btn primary" data-bd-save="${esc(c.id)}">保存修改</button>`);
+      actions.push(`<button class="btn" data-bd-cancel="${esc(c.id)}">取消</button>`);
+    } else if (isReply) {
+      actions.push(`<button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>`);
+      if (c.status !== "confirmed") actions.push(`<button class="btn primary" data-bd-confirm="${esc(c.id)}">确认采用</button>`);
+      actions.push(`<button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
+    } else {
+      actions.push(`<button class="btn primary" data-bd-ask="${esc(c.id)}" ${asking ? "disabled" : ""}>${asking ? "AI 回应中…" : "请 AI 回应"}</button>`);
+      actions.push(`<button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>`);
+      actions.push(`<button class="btn" data-bd-resolve="${esc(c.id)}">${c.status === "resolved" ? "重新打开" : "标为已解决"}</button>`);
+      actions.push(`<button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
+    }
+    const meta = [
+      c.role_name ? `AI 员工：${esc(c.role_name)}` : "",
+      isReply && c.model_name ? `模型：${esc(c.model_name)}` : "",
+      c.edited ? "含手动修改" : "",
+      c.at ? esc(c.at) : "",
+    ].filter(Boolean).join(" · ");
+    return `<div class="${cls}" data-bd-card="${esc(c.id)}" data-parent="${esc(c.parent_id || "")}" data-x="${Number(c.x) || 0}" data-y="${Number(c.y) || 0}" style="left:${Number(c.x) || 0}px;top:${Number(c.y) || 0}px">
+      <div class="bcard-head" title="按住这里可拖动卡片">
+        <span class="chip ${chipCls}">${esc(labelText)}</span>
+        ${c.status === "resolved" ? `<span class="chip green">已解决</span>` : ""}
+        <span class="hint">${meta}</span>
+      </div>
+      ${body}
+      <div class="bcard-actions">${actions.join("")}</div>
+    </div>`;
+  }
+
+  function renderCollab() {
+    const view = $("#view");
+    if (!S.projects.length) {
+      view.innerHTML = `<div class="card"><div class="empty">还没有项目。请先到“工作台”新建项目（可载入示例任务书），再来协作画布提意见。</div></div>`;
+      return;
+    }
+    const project = S.projects.find((p) => p.id === S.currentId) || S.projects[0];
+    const roles = S.roles.length ? S.roles : [{ id: "assistant", name: "主创助理" }];
+    if (!roles.some((r) => r.id === S.boardRole)) S.boardRole = roles[0].id;
+    const projOptions = S.projects.map((p) => `<option value="${esc(p.id)}" ${p.id === project.id ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+    const roleOptions = roles.map((r) => `<option value="${esc(r.id)}" ${r.id === S.boardRole ? "selected" : ""}>${esc(r.name)}</option>`).join("");
+    const cards = S.board || [];
+    const cardsHtml = cards.length ? cards.map(renderBoardCard).join("") : "";
+    const emptyHtml = cards.length ? "" : `<div class="board-empty">画布还是空的。<br/>在上方写下一条意见或修改要求，添加后会生成一张“用户提出”意见卡；<br/>再点卡片上的“请 AI 回应”，AI 员工会按项目背景给出“AI 建议（待确认）”，您可随时修改、确认或删除。</div>`;
+    view.innerHTML = `
+      <div class="principle-banner" style="margin-top:0">
+        <span>◆</span>
+        <div><b>画布由您主导：</b>您可以在任意位置提意见、调需求、补约束；AI 只负责回应与执行建议，所有回复标为“AI 建议（待确认）”，需您确认后才生效，也不会自动改动任何正式成果。</div>
+      </div>
+      <div class="card collab-top">
+        <div class="collab-row">
+          <label class="collab-field">项目<select class="select" id="bd-project">${projOptions}</select></label>
+          <label class="collab-field">回应您的 AI 员工<select class="select" id="bd-role">${roleOptions}</select></label>
+        </div>
+        <div class="collab-row" style="margin-top:9px">
+          <textarea class="textarea" id="bd-text" maxlength="1500" placeholder="写下您的意见或修改要求，例如：入口不要高层塔楼，只借鉴参考图的材质、灯光和屋顶绿化…">${esc(S.boardDraft || "")}</textarea>
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn primary" data-bd-add="ask" ${S.boardBusy ? "disabled" : ""}>${S.boardBusy ? "添加中…" : "添加意见卡并请 AI 回应"}</button>
+          <button class="btn" data-bd-add="only" ${S.boardBusy ? "disabled" : ""}>只添加意见卡</button>
+          <span class="hint">AI 回应需要已配置文本模型；没有模型时也可以先添加意见卡，之后随时再请 AI 回应。</span>
+        </div>
+      </div>
+      <div class="board-toolbar">
+        <div class="card-head" style="margin:0;flex:1">
+          <div><h3 class="card-title">无限协作画布</h3><p class="card-desc">共 ${cards.length} 张卡片。拖动空白处平移画布，滚轮缩放；拖动卡片顶部标题栏可移动卡片，位置会自动保存。</p></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-bd-zoom="in">放大</button>
+          <button class="btn" data-bd-zoom="out">缩小</button>
+          <button class="btn" data-bd-zoom="reset">复位视图</button>
+        </div>
+      </div>
+      <div class="board-stage" id="board-stage">
+        <div class="board-world" id="board-world">
+          <svg class="board-lines" id="board-lines" width="8000" height="8000"></svg>
+          ${cardsHtml}
+        </div>
+        ${emptyHtml}
+      </div>
+      <p class="hint" style="margin-top:8px">说明：当前阶段先实现“意见卡 → AI 回应 → 您确认/修改”的协作闭环；图纸与成果的并行铺展将在后续版本继续整合进这张画布。</p>`;
+    applyBoardView();
+    drawBoardLines();
+    bindCollab();
+  }
+
+  function bindCollab() {
+    const stage = $("#board-stage");
+    const projSel = $("#bd-project");
+    if (projSel) projSel.addEventListener("change", async () => {
+      S.currentId = projSel.value;
+      S.boardEditing = {};
+      await loadBoard();
+      renderCollab();
+    });
+    const roleSel = $("#bd-role");
+    if (roleSel) roleSel.addEventListener("change", () => { S.boardRole = roleSel.value; });
+    const textBox = $("#bd-text");
+    if (textBox) textBox.addEventListener("input", () => { S.boardDraft = textBox.value; });
+
+    const addOpinion = async (autoAsk) => {
+      const ta = $("#bd-text");
+      const text = ((ta && ta.value) || "").trim();
+      if (!text) return toast("请先写下您的意见或修改要求", "bad");
+      if (!S.currentId) return toast("请先选择项目", "bad");
+      S.boardDraft = text;
+      let x = 120, y = 120;
+      if (stage) {
+        const n = (S.board || []).length;
+        x = Math.max(20, Math.round((stage.clientWidth / 2 - S.boardView.tx) / S.boardView.z - 150 + (n % 4) * 28));
+        y = Math.max(20, Math.round((stage.clientHeight / 2 - S.boardView.ty) / S.boardView.z - 80 + (n % 4) * 24));
+      }
+      const roleId = (roleSel && roleSel.value) || S.boardRole || "assistant";
+      S.boardBusy = true;
+      renderCollab();
+      try {
+        const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards`, {
+          method: "POST", body: { text, role_id: roleId, x, y },
+        });
+        S.board = data.cards || [];
+        const cid = (data.card || {}).id;
+        S.boardBusy = false;
+        S.boardDraft = "";
+        renderCollab();
+        toast("意见卡已添加到画布", "ok");
+        if (autoAsk && cid) await askBoardCard(cid);
+      } catch (e) {
+        S.boardBusy = false;
+        renderCollab();
+        toast(e.message, "bad");
+      }
+    };
+    $$("[data-bd-add]").forEach((btn) => btn.addEventListener("click", () => addOpinion(btn.dataset.bdAdd === "ask")));
+
+    const zoomBtn = (action) => {
+      if (action === "reset") S.boardView = { tx: 40, ty: 40, z: 1 };
+      if (action === "in") S.boardView.z = Math.min(2, Math.round((S.boardView.z + 0.1) * 100) / 100);
+      if (action === "out") S.boardView.z = Math.max(0.4, Math.round((S.boardView.z - 0.1) * 100) / 100);
+      applyBoardView();
+    };
+    $$("[data-bd-zoom]").forEach((btn) => btn.addEventListener("click", () => zoomBtn(btn.dataset.bdZoom)));
+
+    if (stage) {
+      stage.addEventListener("wheel", (ev) => {
+        ev.preventDefault();
+        const factor = ev.deltaY < 0 ? 1.1 : 0.91;
+        const next = Math.max(0.4, Math.min(2.2, S.boardView.z * factor));
+        S.boardView.z = Math.round(next * 100) / 100;
+        applyBoardView();
+      }, { passive: false });
+      stage.addEventListener("pointerdown", (ev) => {
+        if (ev.target.closest("[data-bd-card]")) return;
+        const b = ev.target.closest("button, input, textarea, select, a");
+        if (b) return;
+        S.boardDrag = { mode: "pan", sx: ev.clientX, sy: ev.clientY, tx: S.boardView.tx, ty: S.boardView.ty };
+        stage.classList.add("panning");
+      });
+    }
+
+    $$("[data-bd-card]").forEach((cardEl) => {
+      const cid = cardEl.dataset.bdCard;
+      const head = cardEl.querySelector(".bcard-head");
+      if (head) head.addEventListener("pointerdown", (ev) => {
+        if (ev.target.closest("button, input, textarea, select")) return;
+        S.boardDrag = {
+          mode: "card", id: cid, el: cardEl, sx: ev.clientX, sy: ev.clientY,
+          x: parseFloat(cardEl.dataset.x) || 0, y: parseFloat(cardEl.dataset.y) || 0,
+        };
+      });
+    });
+
+    const saveEdited = async (cid) => {
+      const ta = document.querySelector(`[data-bd-edit-text="${cid}"]`);
+      const text = ((ta && ta.value) || "").trim();
+      if (!text) return toast("卡片文字不能为空", "bad");
+      try {
+        const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(cid)}`, {
+          method: "POST", body: { text },
+        });
+        S.board = data.cards || [];
+        delete S.boardEditing[cid];
+        renderCollab();
+        toast("修改已保存", "ok");
+      } catch (e) { toast(e.message, "bad"); }
+    };
+    const updateStatus = async (cid, status, okMsg) => {
+      try {
+        const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(cid)}`, {
+          method: "POST", body: { status },
+        });
+        S.board = data.cards || [];
+        renderCollab();
+        toast(okMsg, "ok");
+      } catch (e) { toast(e.message, "bad"); }
+    };
+    const removeCard = async (cid) => {
+      if (!window.confirm("确认删除这张卡片吗？删除意见卡会同时删除它的 AI 回应。")) return;
+      try {
+        const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(cid)}`, { method: "DELETE" });
+        S.board = data.cards || [];
+        delete S.boardEditing[cid];
+        renderCollab();
+        toast("卡片已删除", "ok");
+      } catch (e) { toast(e.message, "bad"); }
+    };
+
+    $$("[data-bd-ask]").forEach((b) => b.addEventListener("click", () => askBoardCard(b.dataset.bdAsk)));
+    $$("[data-bd-edit]").forEach((b) => b.addEventListener("click", () => {
+      S.boardEditing[b.dataset.bdEdit] = true;
+      renderCollab();
+    }));
+    $$("[data-bd-cancel]").forEach((b) => b.addEventListener("click", () => {
+      delete S.boardEditing[b.dataset.bdCancel];
+      renderCollab();
+    }));
+    $$("[data-bd-save]").forEach((b) => b.addEventListener("click", () => saveEdited(b.dataset.bdSave)));
+    $$("[data-bd-confirm]").forEach((b) => b.addEventListener("click", () => {
+      if (!window.confirm("确认采用这条 AI 建议吗？确认后卡片会标为“已确认（用户）”，但不会自动改动正式成果文件。")) return;
+      updateStatus(b.dataset.bdConfirm, "confirmed", "已确认采用（标为“已确认（用户）”）");
+    }));
+    $$("[data-bd-resolve]").forEach((b) => b.addEventListener("click", () => {
+      const card = (S.board || []).find((c) => c.id === b.dataset.bdResolve);
+      const next = card && card.status === "resolved" ? "open" : "resolved";
+      updateStatus(b.dataset.bdResolve, next, next === "resolved" ? "已标为已解决" : "意见卡已重新打开");
+    }));
+    $$("[data-bd-del]").forEach((b) => b.addEventListener("click", () => removeCard(b.dataset.bdDel)));
+  }
+
+  async function askBoardCard(cid) {
+    if (S.boardAsk[cid]) return;
+    S.boardAsk[cid] = true;
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(cid)}/ask`, {
+        method: "POST", body: {},
+      });
+      S.board = data.cards || [];
+      S.boardAsk[cid] = false;
+      renderCollab();
+      const cardEl = document.querySelector(`[data-bd-card="${cid}"]`);
+      if (cardEl) cardEl.scrollIntoView({ block: "nearest", inline: "nearest" });
+      toast("AI 已回应（AI 建议，待您确认）", "ok");
+    } catch (e) {
+      S.boardAsk[cid] = false;
+      renderCollab();
+      toast(e.message, "bad");
+    }
+  }
+
+  function bindBoardPointer() {
+    window.addEventListener("pointermove", (ev) => {
+      const d = S.boardDrag;
+      if (!d) return;
+      const dx = ev.clientX - d.sx;
+      const dy = ev.clientY - d.sy;
+      if (d.mode === "pan") {
+        S.boardView.tx = d.tx + dx;
+        S.boardView.ty = d.ty + dy;
+        applyBoardView();
+      } else if (d.mode === "card") {
+        const nx = Math.max(0, Math.round(d.x + dx / S.boardView.z));
+        const ny = Math.max(0, Math.round(d.y + dy / S.boardView.z));
+        d.el.style.left = nx + "px";
+        d.el.style.top = ny + "px";
+        d.nx = nx;
+        d.ny = ny;
+        drawBoardLines();
+      }
+    });
+    window.addEventListener("pointerup", async () => {
+      const d = S.boardDrag;
+      S.boardDrag = null;
+      const stageEl = $("#board-stage");
+      if (stageEl) stageEl.classList.remove("panning");
+      if (!d || d.mode !== "card" || d.nx == null) return;
+      const card = (S.board || []).find((c) => c.id === d.id);
+      if (card) { card.x = d.nx; card.y = d.ny; }
+      if (d.el) { d.el.dataset.x = String(d.nx); d.el.dataset.y = String(d.ny); }
+      if (!S.currentId) return;
+      try {
+        const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/positions`, {
+          method: "POST", body: { positions: { [d.id]: { x: d.nx, y: d.ny } } },
+        });
+        if (Array.isArray(data.cards)) {
+          const moved = data.cards;
+          // 只同步坐标，避免覆盖正在编辑的内容
+          moved.forEach((mc) => {
+            const cur = (S.board || []).find((c) => c.id === mc.id);
+            if (cur) { cur.x = mc.x; cur.y = mc.y; }
+          });
+        }
+      } catch (e) { toast(e.message, "bad"); }
+    });
+  }
+
   // ---------- 启动 ----------
   async function init() {
     bindNav();
+    bindBoardPointer();
     const page = location.hash.replace(/^#\/?/, "");
     S.page = PAGE_META[page] ? page : "workbench";
     await showPage(S.page);

@@ -252,6 +252,30 @@ def run() -> int:
             code, txt = _req(base, "GET", url)
             check("成果文件可通过工作台打开", code == 200 and len(txt.get("_raw", "")) > 20, str(code))
 
+        print("3b. 文字成果可人工修改/覆盖，AI 重跑不静默覆盖，且可恢复原版")
+        code, ovlist = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/overrides")
+        ov_items = ovlist.get("items") or []
+        brief_item = next((x for x in ov_items if x.get("key") == "brief_md"), None)
+        check("文字成果列表可读取", code == 200 and brief_item is not None and brief_item.get("has_original"), str(ovlist)[:100])
+        code, orig = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/overrides/brief_md")
+        orig_text = (orig.get("item") or {}).get("content", "")
+        check("可读取 AI 原版内容", code == 200 and len(orig_text) > 20, str(len(orig_text)))
+        manual_text = "主创手动修改：优先核对退线与限高（自检）。\n" + orig_text[:40]
+        code, saved_ov = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/overrides/brief_md", {"content": manual_text})
+        sitem = saved_ov.get("item") or {}
+        check("可保存人工修改并标为已确认（用户）", code == 200 and sitem.get("has_override") and sitem.get("label") == "已确认（用户）", str(saved_ov)[:100])
+        code, detail2 = _req(base, "GET", f"/api/projects/{TEST_PROJECT}")
+        dm = next((d for d in detail2.get("project", {}).get("deliverables", []) if d.get("key") == "brief_md"), {})
+        check("成果预览优先指向用户覆盖版本", dm.get("overridden") is True and "/studio/overrides/brief_md.md" in dm.get("url", ""), str(dm)[:100])
+        code, ov_file = _req(base, "GET", dm.get("url", ""))
+        check("覆盖文件可打开且包含用户修改", code == 200 and "主创手动修改" in ov_file.get("_raw", ""), str(code))
+        code, reverted = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/overrides/brief_md")
+        ritem = reverted.get("item") or {}
+        check("可恢复 AI 原版", code == 200 and ritem.get("has_override") is False and ritem.get("original_url", "").endswith("analysis/brief_analysis.md"), str(ritem)[:100])
+        code, detail3 = _req(base, "GET", f"/api/projects/{TEST_PROJECT}")
+        dm3 = next((d for d in detail3.get("project", {}).get("deliverables", []) if d.get("key") == "brief_md"), {})
+        check("恢复后预览回到 AI 原版", dm3.get("overridden") is False and "/analysis/brief_analysis.md" in dm3.get("url", ""), str(dm3)[:100])
+
         print("4. AI 员工角色卡与对话（只提建议，并自动带项目上下文）")
         code, roles_data = _req(base, "GET", "/api/roles")
         role_list = roles_data.get("roles", [])
@@ -367,8 +391,9 @@ def run() -> int:
         check("技能生成接口可读取", code == 200 and isinstance(sf0.get("drafts"), list), "")
         code, sfg = _req(base, "POST", "/api/skill-factory/generate", {"idea": "帮我检查无障碍设计要点并输出清单与修改建议"})
         sdrafts = sfg.get("drafts") or []
-        check("可生成 AI 技能草案", code == 200 and len(sdrafts) == 1 and sdrafts[0].get("label") == "AI 建议（待确认）", str(sfg)[:100])
-        sid = sdrafts[0].get("id", "") if sdrafts else ""
+        sdraft = next((d for d in sdrafts if "自检" in str(d.get("name", ""))), None)
+        check("可生成 AI 技能草案", code == 200 and sdraft is not None and sdraft.get("label") == "AI 建议（待确认）", str(sfg)[:100])
+        sid = sdraft.get("id", "") if sdraft else ""
         if sid:
             code, sfu = _req(base, "POST", f"/api/skill-factory/drafts/{sid}", {"name": "自检：无障碍核对助手（已改）"})
             d2 = next((d for d in sfu.get("drafts", []) if d.get("id") == sid), {})

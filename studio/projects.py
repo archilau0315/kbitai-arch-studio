@@ -148,11 +148,21 @@ def deliverables(project_id: str) -> list[dict]:
         ("strategy_md", "设计策略说明", "strategy/strategy.md", "md"),
         ("brief_md", "任务书解读", "analysis/brief_analysis.md", "md"),
     ]
+    from . import overrides
+
+    ov_meta = overrides.meta_map(project_id)
     out = []
     for key, label, rel, kind in candidates:
         p = root / rel
         if p.exists() and p.stat().st_size > 0:
-            out.append({"key": key, "label": label, "url": f"/files/{project_id}/{rel}", "kind": kind})
+            ov = ov_meta.get(key) or {}
+            item = {
+                "key": key, "label": label, "url": f"/files/{project_id}/{rel}", "kind": kind,
+                "editable": key in overrides.SOURCES, "overridden": bool(ov.get("has_override")),
+            }
+            if item["overridden"]:
+                item["url"] = ov["url"]
+            out.append(item)
     return out
 
 

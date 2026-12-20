@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, board, chat, doctor, intents, kbimages, kbfolders, knowledge, minutes, models, overrides, projects, refcards, roles, skillfactory, skills, tasks, templates, vision
+from . import __version__, board, chat, doctor, intents, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, skillfactory, skills, tasks, templates, vision
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 
@@ -91,6 +91,14 @@ class StudioHandler(BaseHTTPRequestHandler):
     def _api(self, method: str, parts: list[str]):
         if parts == ["health"] and method == "GET":
             return self._json({"ok": True, "name": "KbitAI Studio", "version": __version__, "stage": "阶段1·底座与模型网关"})
+        if parts == ["plugins"] and method == "GET":
+            return self._json({"ok": True, "plugins": plugins.list_plugins()})
+        if len(parts) == 3 and parts[0] == "plugins" and parts[2] == "toggle" and method == "POST":
+            body = self._body()
+            return self._json({"ok": True, **plugins.set_enabled(parts[1], bool(body.get("enabled")))})
+        if len(parts) == 3 and parts[0] == "plugins" and parts[2] == "run" and method == "POST":
+            body = self._body()
+            return self._json({"ok": True, "run": plugins.run_plugin(parts[1], str(body.get("project_id") or ""))})
         if parts == ["doctor"] and method == "GET":
             return self._json({"ok": True, **doctor.run_doctor()})
         if parts == ["skills"] and method == "GET":

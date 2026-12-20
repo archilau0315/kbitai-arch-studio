@@ -1,0 +1,10 @@
+{
+  "id": "drawing-checklist",
+  "name": "建筑图纸交付清单",
+  "version": "0.1.0",
+  "domain": "建筑",
+  "author": "KbitAI 示例插件",
+  "description": "按项目现有成果生成一份通俗的交付自检清单，帮助主创快速核对哪些成果已有、哪些还缺。只读检查，不改任何成果文件。",
+  "permissions": ["读取项目成果目录（只读）"],
+  "entry": "main.py"
+}

@@ -367,6 +367,10 @@ button { cursor: pointer; }
 .kb-draft-img img { width: 110px; height: 82px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #f4efe7; }
 .kb-item-body { display: flex; gap: 10px; align-items: flex-start; }
 .kb-item-thumb { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #f4efe7; flex-shrink: 0; margin-top: 6px; }
+.plugin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.plugin-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 15px 16px; box-shadow: 0 1px 2px rgba(40, 28, 18, 0.04); }
+.plugin-card.bad { border-color: #e0b5a6; background: #fdf8f5; }
+.plugin-result { margin: 0; padding: 12px 14px; background: #faf6ef; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 13px; line-height: 1.75; color: var(--ink); white-space: pre-wrap; word-break: break-word; max-height: 420px; overflow: auto; }
 @media (max-width: 1120px) {
   .kb-columns { grid-template-columns: 1fr; }
 }

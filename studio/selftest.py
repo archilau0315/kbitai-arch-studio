@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from PIL import Image
 
-from .paths import MODELS_FILE, PROJECTS_DIR
+from .paths import MODELS_FILE, PROJECTS_DIR, WORKSPACE_ROOT
 from .server import create_server
 
 TEST_PROJECT = "_selftest-studio"
@@ -678,6 +678,43 @@ def run() -> int:
                 code, sfd = _req(base, "DELETE", f"/api/skill-factory/custom/{added_custom_skill_id}")
                 added_custom_skill_id = ""
                 check("自定义技能可删除", code == 200 and all(s.get("id") != sk.get("id") for s in sfd.get("custom", [])), "")
+
+        print("8b. 插件化：不改主程序即可发现/停用/启用/试运行插件")
+        code, pl0 = _req(base, "GET", "/api/plugins")
+        ex = next((p for p in pl0.get("plugins", []) if p.get("id") == "drawing-checklist"), None)
+        check("示例插件可被发现且健康", code == 200 and ex is not None and ex.get("healthy") and ex.get("enabled") and len(ex.get("permissions") or []) >= 1, str(ex)[:100])
+        code, pt = _req(base, "POST", "/api/plugins/drawing-checklist/toggle", {"enabled": False})
+        ex2 = next((p for p in pt.get("plugins", []) if p.get("id") == "drawing-checklist"), {})
+        check("插件可停用", code == 200 and ex2.get("enabled") is False, str(ex2)[:80])
+        code, pr_off = _req(base, "POST", "/api/plugins/drawing-checklist/run", {"project_id": TEST_PROJECT})
+        check("停用后的插件不会执行并给出提示", code == 400 and "停用" in pr_off.get("error", ""), str(pr_off)[:80])
+        _req(base, "POST", "/api/plugins/drawing-checklist/toggle", {"enabled": True})
+        code, pr = _req(base, "POST", "/api/plugins/drawing-checklist/run", {"project_id": TEST_PROJECT})
+        pr_run = pr.get("run") or {}
+        check("启用后的插件可试运行并返回清单", code == 200 and "交付自检清单" in pr_run.get("result", "") and pr_run.get("project_id") == TEST_PROJECT, str(pr_run)[:90])
+        pdir = WORKSPACE_ROOT / "plugins" / "selftest-plugin"
+        try:
+            pdir.mkdir(parents=True, exist_ok=True)
+            (pdir / "plugin.json").write_text(json.dumps({
+                "id": "selftest-plugin", "name": "自检插件", "version": "0.0.1",
+                "description": "自检临时插件：回显项目名", "domain": "通用", "permissions": ["读取项目名称"],
+                "entry": "main.py",
+            }, ensure_ascii=False), encoding="utf-8")
+            (pdir / "main.py").write_text(
+                "def run(context):\n    return '自检插件收到项目：' + str(context.get('project_name') or '')\n",
+                encoding="utf-8",
+            )
+            code, pl1 = _req(base, "GET", "/api/plugins")
+            newp = next((p for p in pl1.get("plugins", []) if p.get("id") == "selftest-plugin"), None)
+            check("放入插件文件夹即可被发现（不改主程序）", code == 200 and newp is not None and newp.get("healthy"), str(newp)[:90])
+            code, pr_new = _req(base, "POST", "/api/plugins/selftest-plugin/run", {"project_id": TEST_PROJECT})
+            check("新插件可直接试运行", code == 200 and "自检插件收到项目：" in (pr_new.get("run") or {}).get("result", ""), str(pr_new)[:100])
+            (pdir / "plugin.json").write_text("{bad json", encoding="utf-8")
+            code, pl_bad = _req(base, "GET", "/api/plugins")
+            badp = next((p for p in pl_bad.get("plugins", []) if p.get("folder") == "selftest-plugin"), None)
+            check("插件清单损坏时标为不健康并说明原因", code == 200 and badp is not None and badp.get("healthy") is False and bool(badp.get("error")), str(badp)[:90])
+        finally:
+            shutil.rmtree(pdir, ignore_errors=True)
 
         code1, _ = _req(base, "DELETE", f"/api/models/{added_model_id}")
         added_model_id = ""

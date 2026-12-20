@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, doctor, models, projects, skills, tasks
+from . import __version__, chat, doctor, models, projects, roles, skills, tasks
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 
@@ -92,6 +92,8 @@ class StudioHandler(BaseHTTPRequestHandler):
             return self._json({"ok": True, "skills": skills.list_skills()})
         if parts == ["sample-brief"] and method == "GET":
             return self._json({"ok": True, "text": projects.sample_brief_text()})
+        if parts == ["roles"] and method == "GET":
+            return self._json({"ok": True, "roles": roles.list_roles()})
 
         if parts == ["projects"]:
             if method == "GET":
@@ -111,6 +113,14 @@ class StudioHandler(BaseHTTPRequestHandler):
             pid = parts[1]
             task = tasks.start_task(pid, self._body())
             return self._json({"ok": True, "task": task})
+        if len(parts) == 3 and parts[0] == "projects" and parts[2] == "chat":
+            pid = parts[1]
+            if method == "GET":
+                return self._json({"ok": True, **chat.load_messages(pid)})
+            if method == "POST":
+                body = self._body()
+                out = chat.send_message(pid, str(body.get("role_id") or "assistant"), str(body.get("text") or ""))
+                return self._json({"ok": True, **out})
 
         if len(parts) == 2 and parts[0] == "tasks" and method == "GET":
             task = tasks.get_task(parts[1])

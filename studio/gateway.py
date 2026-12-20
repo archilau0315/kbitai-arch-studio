@@ -127,7 +127,8 @@ def test_model(cfg: dict) -> dict:
 
 def chat_with_fallback(role: str, messages: list[dict], models: list[dict], max_tokens: int = 64) -> dict:
     """按默认优先、逐个尝试启用中的同类模型；全部失败抛出汇总错误。"""
-    candidates = [m for m in models if m.get("enabled", True) and (m.get("kind") == role or role == "text")]
+    allowed = ("text", "vision") if role == "text" else (role,)
+    candidates = [m for m in models if m.get("enabled", True) and m.get("kind") in allowed]
     candidates.sort(key=lambda m: (not m.get("is_default", False), m.get("name", "")))
     errors = []
     for cfg in candidates:

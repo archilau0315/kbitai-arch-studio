@@ -13,6 +13,10 @@
     modelTest: {},
     modelBusy: {},
     skills: [],
+    roles: [],
+    chatMessages: [],
+    chatRoleId: "assistant",
+    chatBusy: false,
     doctor: null,
     doctorLoading: false,
     pollTimer: null,
@@ -20,6 +24,7 @@
 
   const PAGE_META = {
     workbench: ["工作台", "AI 提建议、做执行；您来确认、修改与拍板。"],
+    team: ["AI 员工", "和 AI 员工讨论方案：它们只提建议，最终由您拍板。"],
     models: ["模型设置", "用您自己的模型账号；密钥只在本机加密保存。"],
     skills: ["技能清单", "把大流程拆成 9 个小步骤，可单独执行、单独确认。"],
     doctor: ["环境自检", "检查绘图、浏览器、视频与加密环境是否就绪。"],
@@ -106,6 +111,13 @@
         return;
       }
       renderWorkbench();
+    } else if (S.page === "team") {
+      await loadProjects();
+      await loadRoles();
+      await loadModels();
+      if (!S.currentId && S.projects.length) S.currentId = S.projects[0].id;
+      await loadChat();
+      renderTeam();
     } else if (S.page === "models") {
       await loadModels();
       renderModels();
@@ -193,6 +205,22 @@
       const data = await api("/api/skills");
       S.skills = data.skills || [];
     } catch (e) { toast(e.message, "bad"); }
+  }
+
+  async function loadRoles() {
+    try {
+      const data = await api("/api/roles");
+      S.roles = data.roles || [];
+      if (!S.roles.some((r) => r.id === S.chatRoleId) && S.roles.length) S.chatRoleId = S.roles[0].id;
+    } catch (e) { toast(e.message, "bad"); }
+  }
+
+  async function loadChat() {
+    if (!S.currentId) { S.chatMessages = []; return; }
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/chat`);
+      S.chatMessages = data.messages || [];
+    } catch (e) { S.chatMessages = []; toast(e.message, "bad"); }
   }
 
   async function runDoctor() {
@@ -619,6 +647,121 @@
         toast("已删除", "ok");
       } catch (e) { toast(e.message, "bad"); }
     }));
+  }
+
+  // ---------- AI 员工与对话视图 ----------
+  function renderTeam() {
+    const view = $("#view");
+    if (!S.projects.length) {
+      view.innerHTML = `<div class="card"><div class="empty">还没有项目。请先到“工作台”新建项目（可载入示例任务书），再和 AI 员工讨论。</div></div>`;
+      return;
+    }
+    const project = S.projects.find((p) => p.id === S.currentId) || S.projects[0];
+    const activeRole = S.roles.find((r) => r.id === S.chatRoleId) || { id: "", name: "AI 员工", duty: "", boundary: "", strengths: "" };
+    const roleCards = S.roles.map((r) => `
+      <button class="role-card ${r.id === S.chatRoleId ? "active" : ""}" data-role="${esc(r.id)}">
+        <div class="role-head">
+          <span class="role-avatar">${esc(r.short || r.name.slice(0, 2))}</span>
+          <span class="role-name">${esc(r.name)}</span>
+        </div>
+        <div class="role-duty">${esc(r.duty)}</div>
+        <div class="role-boundary">边界：${esc(r.boundary)}</div>
+      </button>`).join("");
+    const msgs = S.chatMessages.length ? S.chatMessages.map((m) => {
+      if (m.role === "user") {
+        return `<div class="msg user">
+          <div class="msg-meta">${esc(m.at || "")}</div>
+          <div class="msg-bubble">${esc(m.content)}</div>
+        </div>`;
+      }
+      return `<div class="msg assistant">
+        <div class="msg-meta">
+          <span>${esc(m.role_name || activeRole.name)}</span>
+          ${m.model_name ? `<span>· 模型 ${esc(m.model_name)}</span>` : ""}
+          <span class="msg-label">${esc(m.label || "AI 建议（待确认）")}</span>
+          <span>${esc(m.at || "")}</span>
+        </div>
+        <div class="msg-bubble">${esc(m.content)}</div>
+      </div>`;
+    }).join("") : `<div class="chat-empty">这是您和「${esc(activeRole.name)}」的讨论区。<br/>AI 会自动读取项目任务书要点和当前确认状态作为背景，只提建议；<b>是否采纳、是否修改，都由您决定。</b><br/>试试问：“结合当前指标，你建议我优先确认哪一步？”</div>`;
+    const projOptions = S.projects.map((p) => `<option value="${esc(p.id)}" ${p.id === project.id ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+    view.innerHTML = `
+      <div class="principle-banner" style="margin-top:0">
+        <span>◆</span>
+        <div><b>AI 员工只做辅助：</b>它们可以帮您分析、写建议、整理要点，但<b>不能替您做决定</b>。每条 AI 回复均标为“AI 建议（待确认）”；您认可后才可落实到项目中。</div>
+      </div>
+      <div class="team-layout">
+        <div class="card" style="padding:15px">
+          <div class="card-head" style="margin-bottom:10px">
+            <div><h3 class="card-title">AI 员工团队</h3><p class="card-desc">点击选择一位员工对话（${S.roles.length} 个岗位）</p></div>
+          </div>
+          <div class="role-grid">${roleCards}</div>
+        </div>
+        <div class="card chat-panel">
+          <div class="chat-top">
+            <div>
+              <h3 class="card-title">与「${esc(activeRole.name)}」讨论</h3>
+              <p class="card-desc">${esc(activeRole.duty || "")}</p>
+            </div>
+            <div class="btn-row">
+              <span class="hint">项目：</span>
+              <select class="select" id="chat-project" style="max-width:230px;padding:6px 9px">${projOptions}</select>
+            </div>
+          </div>
+          ${S.models.length ? "" : `<div class="principle-banner" style="margin:8px 0 10px"><span>!</span><div>尚未配置文本模型，暂时不能对话。请先到 <a href="#models" style="color:#9a4312;font-weight:700">模型设置</a> 添加并测试连接；不配置模型仍可使用工作台的本地离线出图。</div></div>`}
+          <div class="chat-messages" id="chat-messages">${msgs}</div>
+          <div class="chat-compose">
+            <textarea class="textarea" id="chat-input" placeholder="向 ${esc(activeRole.name)} 提问或提出您的想法…（Ctrl+Enter 发送）"></textarea>
+            <button class="btn primary" id="chat-send" ${S.chatBusy ? "disabled" : ""}>${S.chatBusy ? "思考中…" : "发送"}</button>
+          </div>
+          <div class="hint" style="margin-top:7px">AI 会带入任务书要点、成果状态与确认状态；回复仅作建议，不会自动改动任何成果。</div>
+        </div>
+      </div>`;
+    bindTeam();
+    const box = $("#chat-messages");
+    if (box) box.scrollTop = box.scrollHeight;
+  }
+
+  async function sendChat() {
+    const ta = $("#chat-input");
+    const text = ((ta && ta.value) || "").trim();
+    if (!text) return toast("请先写下您的问题或想法", "bad");
+    if (!S.currentId) return toast("请先选择项目", "bad");
+    S.chatBusy = true;
+    renderTeam();
+    const ta2 = $("#chat-input"); if (ta2) ta2.value = text;
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/chat`, {
+        method: "POST", body: { role_id: S.chatRoleId, text },
+      });
+      S.chatMessages = data.messages || [];
+      S.chatBusy = false;
+      renderTeam();
+    } catch (e) {
+      S.chatBusy = false;
+      renderTeam();
+      const ta3 = $("#chat-input"); if (ta3) ta3.value = text;
+      toast(e.message, "bad");
+    }
+  }
+
+  function bindTeam() {
+    $$("[data-role]").forEach((btn) => btn.addEventListener("click", () => {
+      S.chatRoleId = btn.dataset.role;
+      renderTeam();
+    }));
+    const sel = $("#chat-project");
+    if (sel) sel.addEventListener("change", async () => {
+      S.currentId = sel.value;
+      await loadChat();
+      renderTeam();
+    });
+    const btn = $("#chat-send");
+    if (btn) btn.addEventListener("click", sendChat);
+    const ta = $("#chat-input");
+    if (ta) ta.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); sendChat(); }
+    });
   }
 
   // ---------- 技能清单视图 ----------

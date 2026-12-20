@@ -152,10 +152,6 @@ def run() -> int:
         code, tested = _req(base, "POST", f"/api/models/{added_model_id}/test", {})
         res = tested.get("result") or {}
         check("模型连通测试通过", code == 200 and res.get("ok") is True and "连接正常" in res.get("reply", ""), str(tested))
-        code, _ = _req(base, "DELETE", f"/api/models/{added_model_id}")
-        added_model_id = ""
-        check("模型可删除", code == 200, "")
-
         print("3. 项目与分步确认闸门（解析 → 确认 → 策略 → 确认 → 收尾）")
         code, created_p = _req(base, "POST", "/api/projects", {
             "name": "工作室自检项目", "use_sample": True, "folder": TEST_PROJECT,
@@ -195,6 +191,24 @@ def run() -> int:
             url = next(d["url"] for d in final["project"]["deliverables"] if d["key"] == "brief_md")
             code, txt = _req(base, "GET", url)
             check("成果文件可通过工作台打开", code == 200 and len(txt.get("_raw", "")) > 20, str(code))
+
+        print("4. AI 员工角色卡与对话（只提建议，并自动带项目上下文）")
+        code, roles_data = _req(base, "GET", "/api/roles")
+        role_list = roles_data.get("roles", [])
+        check("AI 员工岗位为 9 个", code == 200 and len(role_list) == 9, str(len(role_list)))
+        check("角色卡写明不替用户拍板边界", all(r.get("boundary") for r in role_list), "")
+        code, chat_data = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/chat", {
+            "role_id": "assistant", "text": "请用一句话总结任务书要点",
+        })
+        reply = chat_data.get("reply") or {}
+        check("对话可调用文本模型并回复", code == 200 and reply.get("content") == "连接正常", str(chat_data)[:120])
+        check("AI 回复统一标为“AI 建议（待确认）”", reply.get("label") == "AI 建议（待确认）", str(reply.get("label")))
+        check("对话自动带入项目上下文", "项目名称" in (chat_data.get("context_used") or ""), "")
+        code, chat_load = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/chat")
+        check("对话记录已保存并可读取", code == 200 and len(chat_load.get("messages", [])) >= 2, str(len(chat_load.get("messages", []))))
+        code, _ = _req(base, "DELETE", f"/api/models/{added_model_id}")
+        added_model_id = ""
+        check("模型可删除", code == 200, "")
     except Exception as exc:  # noqa: BLE001
         failed.append(("自检异常", repr(exc)))
         print(f"  ✗ 自检异常：{exc}")

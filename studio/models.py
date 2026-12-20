@@ -150,8 +150,9 @@ def secret_models_for_role(role: str = "text") -> list[dict]:
     out = []
     with _LOCK:
         data = _load_raw()
+    allowed = ("text", "vision") if role == "text" else (role,)
     for m in data["models"]:
-        if m.get("kind") == role or role == "text":
+        if m.get("kind") in allowed:
             cfg = dict(m)
             cfg["api_key"] = crypto.unprotect_text(cfg.pop("api_key_enc", "")) if m.get("api_key_enc") else ""
             out.append(cfg)

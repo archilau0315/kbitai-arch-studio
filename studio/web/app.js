@@ -43,6 +43,9 @@
     boardDrag: null,
     boardRole: "assistant",
     boardDraft: "",
+    boardAssets: [],
+    boardPicker: false,
+    boardImgBusy: false,
     doctor: null,
     doctorLoading: false,
     pollTimer: null,
@@ -161,6 +164,7 @@
       await loadModels();
       if (!S.currentId && S.projects.length) S.currentId = S.projects[0].id;
       await loadBoard();
+      await loadBoardAssets();
       renderCollab();
     } else if (S.page === "models") {
       await loadModels();
@@ -1927,6 +1931,13 @@
     } catch (e) { S.board = []; toast(e.message, "bad"); }
   }
 
+  async function loadBoardAssets() {
+    if (!S.currentId) { S.boardAssets = []; return; }
+    try {
+      S.boardAssets = (await api(`/api/projects/${encodeURIComponent(S.currentId)}/visual-assets`)).items || [];
+    } catch (e) { S.boardAssets = []; }
+  }
+
   function applyBoardView() {
     const world = $("#board-world");
     if (world) world.style.transform = `translate(${S.boardView.tx}px, ${S.boardView.ty}px) scale(${S.boardView.z})`;
@@ -1956,13 +1967,30 @@
 
   function renderBoardCard(c) {
     const isReply = c.type === "reply";
+    const isImage = c.type === "image";
     const editing = !!S.boardEditing[c.id];
     const asking = !!S.boardAsk[c.id];
-    let cls = "bcard " + (isReply ? "reply" : "opinion");
+    let cls = "bcard " + (isReply ? "reply" : isImage ? "image" : "opinion");
     if (c.status === "confirmed") cls += " confirmed";
     if (c.status === "resolved") cls += " resolved";
-    const chipCls = c.status === "confirmed" || c.status === "resolved" ? "green" : "amber";
-    const labelText = c.label || (isReply ? "AI 建议（待确认）" : "用户提出");
+    const chipCls = isImage ? "blue" : (c.status === "confirmed" || c.status === "resolved" ? "green" : "amber");
+    const labelText = c.label || (isImage ? "项目成果图" : isReply ? "AI 建议（待确认）" : "用户提出");
+    if (isImage) {
+      return `<div class="${cls}" data-bd-card="${esc(c.id)}" data-parent="" data-x="${Number(c.x) || 0}" data-y="${Number(c.y) || 0}" style="left:${Number(c.x) || 0}px;top:${Number(c.y) || 0}px">
+        <div class="bcard-head" title="按住这里可拖动卡片">
+          <span class="chip ${chipCls}">${esc(labelText)}</span>
+          <span class="hint">${esc(c.title || "")}</span>
+        </div>
+        <div class="bcard-img-wrap">
+          <a href="${esc(c.image_url || "")}" target="_blank" rel="noopener"><img src="${esc(c.image_url || "")}" alt="${esc(c.title || "项目图纸或效果图")}" draggable="false" /></a>
+        </div>
+        <div class="bcard-actions">
+          <a class="btn" href="${esc(c.image_url || "")}" target="_blank" rel="noopener">看大图</a>
+          <button class="btn primary" data-bd-aimg="${esc(c.id)}">就这张图提意见</button>
+          <button class="btn" data-bd-del="${esc(c.id)}">删除</button>
+        </div>
+      </div>`;
+    }
     const body = editing
       ? `<textarea class="textarea" data-bd-edit-text="${esc(c.id)}" maxlength="2500">${esc(c.text || "")}</textarea>`
       : `<div class="bcard-text">${esc(c.text || "")}</div>`;
@@ -2035,11 +2063,24 @@
           <div><h3 class="card-title">无限协作画布</h3><p class="card-desc">共 ${cards.length} 张卡片。拖动空白处平移画布，滚轮缩放；拖动卡片顶部标题栏可移动卡片，位置会自动保存。</p></div>
         </div>
         <div class="btn-row">
+          <button class="btn" id="btn-bd-picker">${S.boardPicker ? "收起图片选择" : "添加项目图纸/效果图"}</button>
           <button class="btn" data-bd-zoom="in">放大</button>
           <button class="btn" data-bd-zoom="out">缩小</button>
           <button class="btn" data-bd-zoom="reset">复位视图</button>
         </div>
       </div>
+      ${S.boardPicker ? `<div class="card" style="margin-bottom:10px;padding:12px 15px">
+        <div class="card-desc" style="margin-bottom:7px">把项目里已有的图纸 / 效果图铺到画布上，和意见卡、AI 回应一起并排查看与讨论（只展示，不改原图）</div>
+        ${(S.boardAssets || []).length ? `<div class="kb-form">
+          <label class="wide">选择图片（可多选，按住 Ctrl 或 Shift，一次最多 12 张）
+            <select class="select" id="bd-assets" multiple size="6">${(S.boardAssets || []).map((a) => `<option value="${esc(a.rel)}">${esc(a.label)}</option>`).join("")}</select>
+          </label>
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn primary" id="btn-bd-add-images" ${S.boardImgBusy ? "disabled" : ""}>${S.boardImgBusy ? "添加中…" : "添加所选图片到画布"}</button>
+          <span class="hint">共 ${(S.boardAssets || []).length} 张可选素材。</span>
+        </div>` : `<div class="hint">这个项目里还没有可铺展的图纸或效果图。先在“工作台”跑完绘图步骤，或上传图片后再来。</div>`}
+      </div>` : ""}
       <div class="board-stage" id="board-stage">
         <div class="board-world" id="board-world">
           <svg class="board-lines" id="board-lines" width="8000" height="8000"></svg>
@@ -2047,7 +2088,7 @@
         </div>
         ${emptyHtml}
       </div>
-      <p class="hint" style="margin-top:8px">说明：当前阶段先实现“意见卡 → AI 回应 → 您确认/修改”的协作闭环；图纸与成果的并行铺展将在后续版本继续整合进这张画布。</p>`;
+      <p class="hint" style="margin-top:8px">说明：您可以在画布上铺开项目图纸/效果图，在旁边写意见，再请 AI 员工回应；所有内容都可随时拖动、修改、确认或删除，AI 只提建议、不替您拍板。</p>`;
     applyBoardView();
     drawBoardLines();
     bindCollab();
@@ -2059,9 +2100,53 @@
     if (projSel) projSel.addEventListener("change", async () => {
       S.currentId = projSel.value;
       S.boardEditing = {};
+      S.boardPicker = false;
       await loadBoard();
+      await loadBoardAssets();
       renderCollab();
     });
+    const pickerBtn = $("#btn-bd-picker");
+    if (pickerBtn) pickerBtn.addEventListener("click", async () => {
+      S.boardPicker = !S.boardPicker;
+      if (S.boardPicker) await loadBoardAssets();
+      renderCollab();
+    });
+    const addImgsBtn = $("#btn-bd-add-images");
+    if (addImgsBtn) addImgsBtn.addEventListener("click", async () => {
+      const sel = $("#bd-assets");
+      const rels = sel ? Array.from(sel.selectedOptions).map((o) => o.value) : [];
+      if (!rels.length) return toast("请先选择要铺到画布的图片（可按住 Ctrl 多选）", "bad");
+      S.boardImgBusy = true;
+      renderCollab();
+      try {
+        const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/images`, {
+          method: "POST", body: { source_rels: rels, title: "" },
+        });
+        S.board = data.cards || [];
+        S.boardImgBusy = false;
+        S.boardPicker = false;
+        renderCollab();
+        toast(`已把 ${((data.created || []).length || rels.length)} 张图片铺到画布`, "ok");
+      } catch (e) {
+        S.boardImgBusy = false;
+        renderCollab();
+        toast(e.message, "bad");
+      }
+    });
+    $$("[data-bd-aimg]").forEach((b) => b.addEventListener("click", () => {
+      const card = (S.board || []).find((c) => c.id === b.dataset.bdAimg);
+      if (!card) return;
+      S.boardDraft = `关于《${card.title || "这张图"}》：`;
+      S.boardPicker = false;
+      renderCollab();
+      const ta = $("#bd-text");
+      if (ta) {
+        ta.focus();
+        ta.setSelectionRange(ta.value.length, ta.value.length);
+        ta.scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+      toast("请在意见框里补充您的具体意见，再点“添加意见卡并请 AI 回应”", "ok");
+    }));
     const roleSel = $("#bd-role");
     if (roleSel) roleSel.addEventListener("change", () => { S.boardRole = roleSel.value; });
     const textBox = $("#bd-text");

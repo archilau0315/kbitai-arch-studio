@@ -463,6 +463,26 @@ def run() -> int:
             left_ids = [c.get("id") for c in bd_del.get("cards", [])]
             check("删除意见卡会同时删除它的 AI 回应", code == 200 and op_id not in left_ids and rp_id not in left_ids, str(left_ids)[:80])
 
+        code, va_bd = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/visual-assets")
+        bd_assets = va_bd.get("items") or []
+        if bd_assets:
+            code, bd_img = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/images", {
+                "source_rels": [bd_assets[0]["rel"]], "title": "自检图纸",
+            })
+            ic = (bd_img.get("created") or [{}])[0]
+            img_card_id = ic.get("id", "")
+            check("可把项目图纸/效果图铺到画布", code == 200 and ic.get("type") == "image" and ic.get("label") == "项目成果图" and ic.get("image_url"), str(ic)[:110])
+            if img_card_id:
+                code, ic_img = _req(base, "GET", ic.get("image_url", ""))
+                check("画布图片可打开", code == 200 and len(ic_img.get("_raw", "")) > 1000, str(code))
+                code, ic_pos = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/positions", {"positions": {img_card_id: {"x": 480, "y": 520}}})
+                ic_after = next((c for c in ic_pos.get("cards", []) if c.get("id") == img_card_id), {})
+                check("图片卡片可拖动保存位置", code == 200 and ic_after.get("x") == 480 and ic_after.get("y") == 520, str(ic_after)[:80])
+                code, ic_del = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{img_card_id}")
+                check("图片卡片可删除", code == 200 and all(c.get("id") != img_card_id for c in ic_del.get("cards", [])), "")
+        code, bd_bad = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/images", {"source_rels": ["../evil.png"]})
+        check("画布图片校验素材来源", code == 400 and "素材" in bd_bad.get("error", ""), str(bd_bad)[:80])
+
         print("5. 讨论纪要：AI 草稿可编辑，用户确认后才写入正式文件")
         code, gen = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/minutes/generate", {})
         draft = (gen.get("state") or {}).get("draft") or {}

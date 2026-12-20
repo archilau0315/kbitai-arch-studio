@@ -5,7 +5,7 @@ import threading
 import uuid
 from pathlib import Path
 
-from . import chat, gateway, models, projects, roles
+from . import chat, gateway, models, projects, roles, templates
 from .store import now_text, read_json, write_json
 
 _LOCK = threading.RLock()
@@ -13,6 +13,9 @@ BOARD_REL = "studio/board.json"
 LABEL_USER = "用户提出"
 LABEL_AI = "AI 建议（待确认）"
 LABEL_CONFIRMED = "已确认（用户）"
+LABEL_IMAGE = "项目成果图"
+IMG_W = 420
+MAX_IMAGES = 12
 
 
 def _root(project_id: str) -> Path:
@@ -72,6 +75,69 @@ def add_opinion(project_id: str, text: str, role_id: str = "", x=120, y=120) -> 
         cards.append(card)
         _save(root, cards)
     return {"card": card, "cards": cards}
+
+
+def _image_height(root: Path, rel: str) -> int:
+    """按图片真实比例估算卡片高度，保证铺到画布上不变形。"""
+    try:
+        from PIL import Image
+
+        with Image.open(root / rel) as im:
+            iw, ih = im.size
+        h = int(round(IMG_W * ih / max(1, iw)))
+        return max(180, min(460, h))
+    except Exception:
+        return 280
+
+
+def add_image_cards(project_id: str, source_rels, title: str = "") -> dict:
+    """把项目已有的图纸/效果图铺到画布上，供并排查看与讨论（只展示，不改原图）。"""
+    root = _root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    rels: list[str] = []
+    for r in (source_rels or []):
+        s = str(r or "").strip()
+        if s and s not in rels:
+            rels.append(s)
+    if not rels:
+        raise ValueError("请至少选择一张图纸或效果图")
+    if len(rels) > MAX_IMAGES:
+        raise ValueError(f"一次最多添加 {MAX_IMAGES} 张图片，请分批进行")
+    assets = {a["rel"]: a for a in templates.list_visual_assets(project_id)}
+    if any(r not in assets for r in rels):
+        raise ValueError("有图片不在项目素材里，请刷新后重新选择")
+    with _LOCK:
+        cards = _load(root)
+        bottoms = []
+        for c in cards:
+            if c.get("type") == "image":
+                bottoms.append(float(c.get("y", 0)) + float(c.get("h", 300) or 300))
+            else:
+                bottoms.append(float(c.get("y", 0)) + 260)
+        start_y = (max(bottoms) + 60) if cards else 80
+        created = []
+        for i, rel in enumerate(rels):
+            h = _image_height(root, rel)
+            col, row = i % 4, i // 4
+            card = {
+                "id": "bd" + uuid.uuid4().hex[:8],
+                "type": "image",
+                "title": (title or Path(rel).stem)[:80],
+                "source_rel": rel,
+                "image_url": assets[rel].get("url", ""),
+                "w": IMG_W, "h": h,
+                "x": _clamp(80 + col * (IMG_W + 36)),
+                "y": _clamp(start_y + row * (h + 40)),
+                "label": LABEL_IMAGE,
+                "status": "ready",
+                "at": now_text(),
+                "updated_at": now_text(),
+            }
+            cards.append(card)
+            created.append(card)
+        _save(root, cards)
+    return {"created": created, "cards": cards}
 
 
 def ask_ai(project_id: str, card_id: str) -> dict:

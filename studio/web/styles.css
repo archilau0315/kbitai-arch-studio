@@ -387,6 +387,9 @@ button { cursor: pointer; }
 .board-lines { position: absolute; left: 0; top: 0; width: 8000px; height: 8000px; pointer-events: none; }
 .bcard { position: absolute; width: 292px; background: #fff; border: 1px solid #e3d3c2; border-radius: 12px; box-shadow: 0 8px 22px rgba(34, 28, 20, 0.10); font-size: 12.5px; }
 .bcard.reply { width: 342px; background: #fffdf8; }
+.bcard.image { width: 420px; background: #fff; }
+.bcard-img-wrap { padding: 8px 8px 2px; }
+.bcard-img-wrap img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid #eadfd2; background: #f4efe7; pointer-events: auto; }
 .bcard.confirmed { border-color: #b9d7bd; background: #f8fcf8; }
 .bcard.resolved { opacity: 0.76; }
 .bcard-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 10px; border-bottom: 1px dashed #ecdfd0; cursor: move; user-select: none; }

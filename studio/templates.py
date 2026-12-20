@@ -304,7 +304,7 @@ def list_visual_assets(project_id: str) -> list[dict]:
                 continue
             rel_parts = rel.split("/")
             label = " / ".join(rel_parts[-3:]) if len(rel_parts) >= 3 else rel
-            out.append({"rel": rel, "label": label, "url": f"/files/{quote(project_id)}/{rel}"})
+            out.append({"rel": rel, "label": label, "url": f"/files/{quote(project_id)}/{quote(rel)}"})
             if len(out) >= 160:
                 break
     out.sort(key=lambda x: x["rel"])

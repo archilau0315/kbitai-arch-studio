@@ -167,6 +167,10 @@ class StudioHandler(BaseHTTPRequestHandler):
             body = self._body()
             return self._json({"ok": True, **board.add_opinion(
                 parts[1], str(body.get("text") or ""), str(body.get("role_id") or ""), body.get("x", 120), body.get("y", 120))})
+        if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "images" and method == "POST":
+            body = self._body()
+            return self._json({"ok": True, **board.add_image_cards(
+                parts[1], body.get("source_rels") or [], str(body.get("title") or ""))})
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "positions" and method == "POST":
             return self._json({"ok": True, **board.save_positions(parts[1], self._body().get("positions") or {})})
         if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and parts[5] == "ask" and method == "POST":

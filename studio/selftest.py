@@ -189,6 +189,7 @@ def run() -> int:
     added_custom_skill_id = ""
     added_template_id = ""
     added_tpl_app_id = ""
+    extra_app_ids: list[str] = []
 
     try:
         print("1. 基础页面与技能清单")
@@ -366,6 +367,38 @@ def run() -> int:
                     code, appd = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/template-apps/{added_tpl_app_id}")
                     added_tpl_app_id = ""
                     check("重排排版图可删除", code == 200 and all(x.get("id") != aitem.get("id") for x in appd.get("items", [])), "")
+
+                code, tpl_state = _req(base, "GET", "/api/templates")
+                presets = tpl_state.get("presets") or []
+                check("内置 3 个常用预置版式（离线可用）", code == 200 and len(presets) == 3, str(len(presets)))
+                code, upd_tpl = _req(base, "POST", f"/api/templates/confirmed/{added_template_id}", {"name": "自检：左图右文展板（用户改名）"})
+                ut = upd_tpl.get("template") or {}
+                check("已确认模板可编辑并保持已确认", code == 200 and "用户改名" in ut.get("name", "") and ut.get("label") == "已确认（用户）", str(ut)[:90])
+                code, pre_app = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/template-apps", {
+                    "template_id": "preset-top", "source_rels": [assets[0]["rel"]],
+                    "title": "自检预置重排", "subtitle": "预置版式与说明要点", "notes": "自检说明要点一\n自检说明要点二",
+                })
+                pre_item = (pre_app.get("created") or [{}])[0]
+                if pre_item.get("id"):
+                    extra_app_ids.append(pre_item["id"])
+                check("可直接用系统预置版式并填写说明要点", code == 200 and pre_item.get("label") == "AI 建议（待确认）" and len(pre_item.get("notes") or []) == 2 and pre_item.get("template_id") == "preset-top", str(pre_item)[:100])
+                if pre_item.get("id"):
+                    code, pimg = _req(base, "GET", pre_item.get("image_url", ""))
+                    check("预置版式排版图可打开", code == 200 and len(pimg.get("_raw", "")) > 5000, str(code))
+                _req(base, "POST", f"/api/projects/{TEST_PROJECT}/vision", {
+                    "role_id": "assistant", "image_data": vurl, "filename": "重排素材2.jpg", "question": "描述这张图",
+                })
+                code, assets2_res = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/visual-assets")
+                rels2 = [a["rel"] for a in (assets2_res.get("items") or [])][:2]
+                check("素材可多选用于批量重排", code == 200 and len(rels2) == 2, str(len(rels2)))
+                if len(rels2) == 2:
+                    code, batch = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/template-apps", {
+                        "template_id": added_template_id, "source_rels": rels2,
+                        "title": "自检批量重排", "subtitle": "批量测试", "notes": "批量说明要点",
+                    })
+                    created = batch.get("created") or []
+                    extra_app_ids.extend([c["id"] for c in created if c.get("id")])
+                    check("可一次选择多张图片批量重排", code == 200 and len(created) == 2 and all(c.get("label") == "AI 建议（待确认）" for c in created), str(len(created)))
 
         print("4. AI 员工角色卡与对话（只提建议，并自动带项目上下文）")
         code, roles_data = _req(base, "GET", "/api/roles")
@@ -574,6 +607,8 @@ def run() -> int:
                 _req(base, "DELETE", f"/api/templates/confirmed/{added_template_id}")
             if added_tpl_app_id:
                 _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/template-apps/{added_tpl_app_id}")
+            for _aid in extra_app_ids:
+                _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/template-apps/{_aid}")
             tpl_cur = _req(base, "GET", "/api/templates")[1]
             for d in tpl_cur.get("drafts", []):
                 if "自检" in str(d.get("name", "")):

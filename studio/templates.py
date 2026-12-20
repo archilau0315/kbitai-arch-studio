@@ -32,6 +32,34 @@ ARCHETYPES = {
 HEADER_STYLES = {"band": "色带标题", "minimal": "简洁留白"}
 DENSITIES = {"compact": "紧凑", "balanced": "均衡", "airy": "留白"}
 DEFAULT_COLORS = {"bg": "#F6F2EA", "ink": "#1F2933", "accent": "#B45F3C", "panel": "#FFFFFF"}
+LABEL_PRESET = "系统预置版式（可直接用）"
+# 内置常用版式：不依赖模型识图，离线也能直接套用；只是排版样式，不是 AI 结论
+PRESETS = [
+    {
+        "id": "preset-left", "name": "左图右文（常用展板）", "kind": "系统预置",
+        "archetype": "left-main", "header_style": "band", "density": "balanced",
+        "palette": {"bg": "#F6F2EA", "ink": "#1F2933", "accent": "#B45F3C", "panel": "#FFFFFF"},
+        "rules": ["主图占左侧约三分之二", "右侧为说明栏，标题用强调色", "顶部色带放图名与副标题", "页脚注明模板与确认状态"],
+        "reuse_notes": ["适合单张效果图或总平面图配文字说明", "说明要点可自行填写，不填则显示本模板规则"],
+        "label": LABEL_PRESET, "builtin": True,
+    },
+    {
+        "id": "preset-top", "name": "上图下文（图纸说明）", "kind": "系统预置",
+        "archetype": "top-main", "header_style": "minimal", "density": "balanced",
+        "palette": {"bg": "#F7F5F0", "ink": "#222A33", "accent": "#3F6B5B", "panel": "#FFFFFF"},
+        "rules": ["主图横向铺在上方约六成高度", "下方为两栏说明区", "标题简洁留白、细线分隔", "页脚注明模板与确认状态"],
+        "reuse_notes": ["适合总平面图、立面图配多条设计要点", "说明要点填写后会自动分两栏排版"],
+        "label": LABEL_PRESET, "builtin": True,
+    },
+    {
+        "id": "preset-split", "name": "左右各半（图文并重）", "kind": "系统预置",
+        "archetype": "split-2col", "header_style": "minimal", "density": "airy",
+        "palette": {"bg": "#FAF7F2", "ink": "#26221E", "accent": "#8A5A3B", "panel": "#FFFFFF"},
+        "rules": ["左图右文各占一半", "标题与副标题置于顶部", "说明区留白充足、层次清晰", "页脚注明模板与确认状态"],
+        "reuse_notes": ["适合分析图、剖立面图配简明说明", "说明要点建议控制在 6 条以内"],
+        "label": LABEL_PRESET, "builtin": True,
+    },
+]
 
 
 def _load(path: Path, key: str) -> list[dict]:
@@ -77,6 +105,7 @@ def get_state() -> dict:
         return {
             "drafts": [_public_tpl(t) for t in _load(DRAFTS_FILE, "drafts")],
             "confirmed": [_public_tpl(t) for t in _load(CONFIRMED_FILE, "templates")],
+            "presets": [_public_tpl(t) for t in PRESETS],
             "archetypes": [{"key": k, "label": v} for k, v in ARCHETYPES.items()],
             "header_styles": [{"key": k, "label": v} for k, v in HEADER_STYLES.items()],
             "densities": [{"key": k, "label": v} for k, v in DENSITIES.items()],
@@ -244,6 +273,20 @@ def delete_confirmed(template_id: str) -> dict:
     return get_state()
 
 
+def update_confirmed(template_id: str, payload: dict) -> dict:
+    """编辑已确认模板：仍保持“已确认（用户）”，修改立即生效。"""
+    with _LOCK:
+        confirmed = _load(CONFIRMED_FILE, "templates")
+        target = next((t for t in confirmed if t.get("id") == template_id), None)
+        if not target:
+            raise ValueError("模板不存在，可能已经被删除")
+        _merge_fields(target, payload or {})
+        target["edited"] = True
+        target["updated_at"] = now_text()
+        _save(CONFIRMED_FILE, "templates", confirmed)
+    return {"template": _public_tpl(target), **get_state()}
+
+
 def list_visual_assets(project_id: str) -> list[dict]:
     root = projects.project_root(project_id)
     if not root.exists():
@@ -336,14 +379,33 @@ def _draw_rules(draw: ImageDraw.ImageDraw, rules: list[str], x: int, y: int, w: 
         cy += 4
 
 
-def apply_template(project_id: str, template_id: str, source_rel: str, title: str = "", subtitle: str = "") -> dict:
+def _find_template(template_id: str) -> dict | None:
+    with _LOCK:
+        tpl = next((t for t in _load(CONFIRMED_FILE, "templates") if t.get("id") == template_id), None)
+    if tpl:
+        return tpl
+    return next((t for t in PRESETS if t.get("id") == template_id), None)
+
+
+def _append_app(root: Path, record: dict) -> list[dict]:
+    apps_path = root / "studio" / "template_apps.json"
+    with _LOCK:
+        data = read_json(apps_path, None)
+        items = data.get("items", []) if isinstance(data, dict) else []
+        items.append(record)
+        items = items[-30:]
+        write_json(apps_path, {"items": items, "updated_at": now_text()})
+    return items
+
+
+def apply_template(project_id: str, template_id: str, source_rel: str, title: str = "",
+                   subtitle: str = "", notes="") -> dict:
     root = projects.project_root(project_id)
     if not root.exists():
         raise ValueError("项目不存在")
-    with _LOCK:
-        tpl = next((t for t in _load(CONFIRMED_FILE, "templates") if t.get("id") == template_id), None)
+    tpl = _find_template(template_id)
     if not tpl:
-        raise ValueError("请选择已确认的模板")
+        raise ValueError("请选择已确认的模板或系统预置版式")
     tpl = _public_tpl(tpl)
     assets = {a["rel"]: a for a in list_visual_assets(project_id)}
     if source_rel not in assets:
@@ -410,16 +472,20 @@ def apply_template(project_id: str, template_id: str, source_rel: str, title: st
     d.rounded_rectangle([rx, ry, rx + rw, ry + rh], radius=16, fill=panel)
     d = ImageDraw.Draw(canvas)
     inner_pad = 22 if rw > 420 else 16
+    note_lines = _lines(notes)[:8]
+    panel_rules = note_lines or tpl["rules"]
+    panel_heading = "设计说明" if note_lines else "模板拆解要点"
     if arch in ("top-main", "bottom-main"):
-        rules = tpl["rules"][:6]
+        rules = panel_rules[:6]
         half = (len(rules) + 1) // 2
         col_w = (rw - inner_pad * 2 - 24) // 2
-        _draw_rules(d, rules[:half], rx + inner_pad, ry + inner_pad, col_w, rh - inner_pad * 2, ink, accent, 15, "模板拆解要点")
+        _draw_rules(d, rules[:half], rx + inner_pad, ry + inner_pad, col_w, rh - inner_pad * 2, ink, accent, 15, panel_heading)
         if rules[half:]:
-            _draw_rules(d, rules[half:], rx + inner_pad + col_w + 24, ry + inner_pad, col_w, rh - inner_pad * 2, ink, accent, 15, "复用提醒")
+            second_heading = (panel_heading + "（续）") if note_lines else "复用提醒"
+            _draw_rules(d, rules[half:], rx + inner_pad + col_w + 24, ry + inner_pad, col_w, rh - inner_pad * 2, ink, accent, 15, second_heading)
     else:
-        _draw_rules(d, tpl["rules"], rx + inner_pad, ry + inner_pad, rw - inner_pad * 2, rh - inner_pad * 2 - 120, ink, accent, 15, "模板拆解要点")
-        if tpl["reuse_notes"]:
+        _draw_rules(d, panel_rules, rx + inner_pad, ry + inner_pad, rw - inner_pad * 2, rh - inner_pad * 2 - 120, ink, accent, 15, panel_heading)
+        if tpl["reuse_notes"] and not note_lines:
             d.text((rx + inner_pad, ry + rh - 112), "复用提醒", font=_font(15, True), fill=accent)
             yy = ry + rh - 86
             for note in tpl["reuse_notes"][:3]:
@@ -438,17 +504,42 @@ def apply_template(project_id: str, template_id: str, source_rel: str, title: st
     record = {
         "id": app_id, "template_id": template_id, "template_name": tpl.get("name", ""),
         "source_rel": source_rel, "title": title, "subtitle": subtitle,
+        "notes": note_lines,
         "output_rel": f"studio/template_apps/{out_name}",
         "image_url": f"/files/{quote(project_id)}/studio/template_apps/{out_name}",
         "label": LABEL_PENDING, "status": "pending", "created_at": now_text(),
     }
-    apps_path = root / "studio" / "template_apps.json"
-    with _LOCK:
-        data = read_json(apps_path, None)
-        items = data.get("items", []) if isinstance(data, dict) else []
-        items.append(record)
-        write_json(apps_path, {"items": items[-30:], "updated_at": now_text()})
+    items = _append_app(root, record)
     return {"item": record, "items": items}
+
+
+def apply_batch(project_id: str, template_id: str, source_rels, title: str = "", subtitle: str = "",
+                notes="") -> dict:
+    """一次选多张图片，按同一模板各生成一张排版图。"""
+    root = projects.project_root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    rels: list[str] = []
+    for r in (source_rels or []):
+        s = str(r or "").strip()
+        if s and s not in rels:
+            rels.append(s)
+    if len(rels) > 10:
+        raise ValueError("一次最多重排 10 张图片，请分批进行")
+    if not rels:
+        raise ValueError("请至少选择一张要重排的图片")
+    assets = {a["rel"]: a for a in list_visual_assets(project_id)}
+    if any(r not in assets for r in rels):
+        raise ValueError("有图片不在项目素材里，请刷新后重新选择")
+    created, items = [], []
+    for i, rel in enumerate(rels):
+        t = title
+        if t and len(rels) > 1:
+            t = f"{t}（{i + 1}）"
+        out = apply_template(project_id, template_id, rel, t, subtitle, notes)
+        created.append(out["item"])
+        items = out["items"]
+    return {"created": created, "items": items}
 
 
 def list_apps(project_id: str) -> list[dict]:

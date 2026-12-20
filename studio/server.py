@@ -134,8 +134,11 @@ class StudioHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, **templates.discard_draft(parts[2])})
         if len(parts) == 4 and parts[0] == "templates" and parts[1] == "drafts" and parts[3] == "confirm" and method == "POST":
             return self._json({"ok": True, **templates.confirm_draft(parts[2], self._body())})
-        if len(parts) == 3 and parts[:2] == ["templates", "confirmed"] and method == "DELETE":
-            return self._json({"ok": True, **templates.delete_confirmed(parts[2])})
+        if len(parts) == 3 and parts[:2] == ["templates", "confirmed"]:
+            if method == "POST":
+                return self._json({"ok": True, **templates.update_confirmed(parts[2], self._body())})
+            if method == "DELETE":
+                return self._json({"ok": True, **templates.delete_confirmed(parts[2])})
         if len(parts) == 3 and parts[0] == "projects" and parts[2] == "visual-assets" and method == "GET":
             return self._json({"ok": True, "items": templates.list_visual_assets(parts[1])})
         if len(parts) == 3 and parts[0] == "projects" and parts[2] == "template-apps":
@@ -143,9 +146,16 @@ class StudioHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "items": templates.list_apps(parts[1])})
             if method == "POST":
                 body = self._body()
+                title = str(body.get("title") or "")
+                subtitle = str(body.get("subtitle") or "")
+                notes = body.get("notes") or ""
+                if isinstance(body.get("source_rels"), list):
+                    return self._json({"ok": True, **templates.apply_batch(
+                        parts[1], str(body.get("template_id") or ""), body.get("source_rels") or [],
+                        title, subtitle, notes)})
                 return self._json({"ok": True, **templates.apply_template(
                     parts[1], str(body.get("template_id") or ""), str(body.get("source_rel") or ""),
-                    str(body.get("title") or ""), str(body.get("subtitle") or ""))})
+                    title, subtitle, notes)})
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "template-apps":
             if method == "POST":
                 return self._json({"ok": True, **templates.confirm_app(parts[1], parts[3])})

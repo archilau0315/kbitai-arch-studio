@@ -451,6 +451,9 @@ def run() -> int:
             code, bd_conf = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{rp_id}", {"status": "confirmed"})
             cf_card = bd_conf.get("card") or {}
             check("用户确认后回应卡标“已确认（用户）”", code == 200 and cf_card.get("status") == "confirmed" and cf_card.get("label") == "已确认（用户）", str(cf_card)[:90])
+            code, bd_ctx = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/chat", {"role_id": "assistant", "text": "画布上已确认的要求是什么？"})
+            bd_ctx_text = bd_ctx.get("context_used") or ""
+            check("画布已确认的 AI 建议自动带入后续对话", "主创在协作画布上已确认的 AI 建议" in bd_ctx_text and "主创已手改" in bd_ctx_text, bd_ctx_text[-100:])
             code, bd_pos = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/positions", {
                 "positions": {op_id: {"x": 300, "y": 320}, rp_id: {"x": 760, "y": 330}},
             })
@@ -462,6 +465,8 @@ def run() -> int:
             code, bd_del = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{op_id}")
             left_ids = [c.get("id") for c in bd_del.get("cards", [])]
             check("删除意见卡会同时删除它的 AI 回应", code == 200 and op_id not in left_ids and rp_id not in left_ids, str(left_ids)[:80])
+            code, bd_ctx2 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/chat", {"role_id": "assistant", "text": "还有画布确认要求吗？"})
+            check("删除后不再带入已删的画布建议", "主创在协作画布上已确认的 AI 建议" not in (bd_ctx2.get("context_used") or ""), "")
 
         code, va_bd = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/visual-assets")
         bd_assets = va_bd.get("items") or []

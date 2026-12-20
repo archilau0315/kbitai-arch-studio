@@ -2011,6 +2011,7 @@
     const meta = [
       c.role_name ? `AI 员工：${esc(c.role_name)}` : "",
       isReply && c.model_name ? `模型：${esc(c.model_name)}` : "",
+      isReply && c.status === "confirmed" ? "已带入后续 AI 对话" : "",
       c.edited ? "含手动修改" : "",
       c.at ? esc(c.at) : "",
     ].filter(Boolean).join(" · ");
@@ -2088,7 +2089,7 @@
         </div>
         ${emptyHtml}
       </div>
-      <p class="hint" style="margin-top:8px">说明：您可以在画布上铺开项目图纸/效果图，在旁边写意见，再请 AI 员工回应；所有内容都可随时拖动、修改、确认或删除，AI 只提建议、不替您拍板。</p>`;
+      <p class="hint" style="margin-top:8px">说明：您可以在画布上铺开项目图纸/效果图，在旁边写意见，再请 AI 员工回应；所有内容都可随时拖动、修改、确认或删除，AI 只提建议、不替您拍板。您点“确认采用”的 AI 回应会自动带入后续 AI 对话（必须遵守）；删掉或取消确认后不再带入。</p>`;
     applyBoardView();
     drawBoardLines();
     bindCollab();

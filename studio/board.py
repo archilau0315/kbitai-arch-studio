@@ -220,6 +220,27 @@ def update_card(project_id: str, card_id: str, payload: dict) -> dict:
     return {"card": target, "cards": cards}
 
 
+def context_line(project_id: str) -> str:
+    """把画布上主创已确认的 AI 建议整理成一行，带入后续 AI 对话（必须遵守）。"""
+    try:
+        root = _root(project_id)
+        if not root.exists():
+            return ""
+        with _LOCK:
+            cards = _load(root)
+    except Exception:
+        return ""
+    replies = [c for c in cards if c.get("type") == "reply" and c.get("status") == "confirmed"]
+    parts = []
+    for c in replies[-6:]:
+        txt = " ".join(str(c.get("text") or "").split())[:160]
+        if txt:
+            parts.append(txt)
+    if not parts:
+        return ""
+    return "主创在协作画布上已确认的 AI 建议（必须遵守，不得违背）：" + "；".join(parts)
+
+
 def save_positions(project_id: str, positions: dict) -> dict:
     root = _root(project_id)
     positions = positions if isinstance(positions, dict) else {}

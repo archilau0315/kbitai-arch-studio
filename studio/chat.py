@@ -76,6 +76,14 @@ def build_context(project_id: str) -> str:
     ref_line = refcards.context_line(project_id)
     if ref_line:
         lines.append(ref_line)
+    try:
+        from . import board
+
+        board_line = board.context_line(project_id)
+        if board_line:
+            lines.append(board_line)
+    except Exception:
+        pass
     lines.append(f"最终成果状态：{detail.get('final_label', 'AI 建议（待确认）')}")
     text = "\n".join(lines)
     return text[:2400]

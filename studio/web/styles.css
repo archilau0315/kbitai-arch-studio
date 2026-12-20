@@ -297,6 +297,16 @@ button { cursor: pointer; }
 .chat-compose .textarea { min-height: 68px; flex: 1; margin: 0; background: #fff; }
 .compose-actions { display: flex; flex-direction: column; gap: 6px; }
 .msg-image { display: block; max-width: 240px; max-height: 180px; margin-top: 7px; border-radius: 10px; border: 1px solid var(--line); object-fit: cover; background: #fff; }
+.intent-box { margin: 9px 0 4px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 12px; background: #fcfbf9; }
+.intent-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 7px; font-size: 12.5px; }
+.intent-list { display: flex; flex-wrap: wrap; gap: 6px; min-height: 22px; }
+.intent-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px 4px 9px; border-radius: 999px; background: #f3e9df; color: #6f3a1d; font-size: 12px; max-width: 100%; }
+.intent-chip > span { overflow-wrap: anywhere; }
+.intent-del { border: 0; background: transparent; color: #9a5a35; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 2px; }
+.intent-del:hover { color: #b3261e; }
+.intent-add { display: flex; gap: 7px; margin-top: 8px; }
+.intent-add .input { flex: 1; padding: 7px 9px; font-size: 12.5px; margin: 0; background: #fff; }
+.intent-add .btn { padding: 7px 11px; font-size: 12.5px; }
 .minutes-draft { margin-top: 4px; }
 .minutes-draft .textarea { background: #fffdf9; }
 .minutes-confirmed { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 11px; }

@@ -20,6 +20,7 @@
     minutes: { draft: null, confirmed: [] },
     minutesBusy: false,
     visionBusy: false,
+    intents: [],
     doctor: null,
     doctorLoading: false,
     pollTimer: null,
@@ -128,6 +129,7 @@
       if (!S.currentId && S.projects.length) S.currentId = S.projects[0].id;
       await loadChat();
       await loadMinutes();
+      await loadIntents();
       renderTeam();
     } else if (S.page === "models") {
       await loadModels();
@@ -240,6 +242,34 @@
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/minutes`);
       S.minutes = { draft: data.draft || null, confirmed: data.confirmed || [] };
     } catch (e) { S.minutes = { draft: null, confirmed: [] }; }
+  }
+
+  async function loadIntents() {
+    if (!S.currentId) { S.intents = []; return; }
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/intents`);
+      S.intents = data.items || [];
+    } catch (e) { S.intents = []; }
+  }
+
+  function renderIntents() {
+    const items = S.intents || [];
+    return `<div class="intent-box">
+      <div class="intent-head">
+        <b>主创已确认约束</b>
+        <span class="hint">AI 必须遵守；您可随时补充或删除，立即生效</span>
+      </div>
+      <div class="intent-list">
+        ${items.length ? items.map((it) => `<span class="intent-chip" title="${esc(it.at || "")}">
+          <span>${esc(it.text)}</span>
+          <button class="intent-del" data-intent-del="${esc(it.id)}" title="删除这条约束">×</button>
+        </span>`).join("") : `<span class="hint">暂无约束。写下您的要求，例如：“入口不采用高层塔楼，只借鉴参考图的材质、灯光和屋顶绿化”。</span>`}
+      </div>
+      <div class="intent-add">
+        <input class="input" id="intent-input" maxlength="600" placeholder="补充一条约束 / 修改意见（回车添加）…" />
+        <button class="btn" id="btn-intent-add">添加约束</button>
+      </div>
+    </div>`;
   }
 
   async function runDoctor() {
@@ -765,6 +795,7 @@
               <select class="select" id="chat-project" style="max-width:230px;padding:6px 9px">${projOptions}</select>
             </div>
           </div>
+          ${renderIntents()}
           ${S.models.length ? "" : `<div class="principle-banner" style="margin:8px 0 10px"><span>!</span><div>尚未配置文本模型，暂时不能对话。请先到 <a href="#models" style="color:#9a4312;font-weight:700">模型设置</a> 添加并测试连接；不配置模型仍可使用工作台的本地离线出图。</div></div>`}
           <div class="chat-messages" id="chat-messages">${msgs}</div>
           <div class="chat-compose">
@@ -818,8 +849,37 @@
       S.currentId = sel.value;
       await loadChat();
       await loadMinutes();
+      await loadIntents();
       renderTeam();
     });
+    const intentInput = $("#intent-input");
+    const addIntent = async () => {
+      const text = ((intentInput && intentInput.value) || "").trim();
+      if (!text) return toast("请先写下您的约束或修改意见", "bad");
+      if (!S.currentId) return toast("请先选择项目", "bad");
+      try {
+        const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/intents`, {
+          method: "POST", body: { text },
+        });
+        S.intents = data.items || [];
+        renderTeam();
+        toast("约束已记录（已确认·用户），AI 后续会遵守", "ok");
+      } catch (e) { toast(e.message, "bad"); }
+    };
+    const btnIntent = $("#btn-intent-add");
+    if (btnIntent) btnIntent.addEventListener("click", addIntent);
+    if (intentInput) intentInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); addIntent(); }
+    });
+    $$("[data-intent-del]").forEach((b) => b.addEventListener("click", async () => {
+      if (!S.currentId) return;
+      try {
+        const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/intents/${encodeURIComponent(b.dataset.intentDel)}`, { method: "DELETE" });
+        S.intents = data.items || [];
+        renderTeam();
+        toast("约束已删除", "ok");
+      } catch (e) { toast(e.message, "bad"); }
+    }));
     const btn = $("#chat-send");
     if (btn) btn.addEventListener("click", sendChat);
     const btnVision = $("#btn-vision");

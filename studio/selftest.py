@@ -231,6 +231,18 @@ def run() -> int:
         code, chat_load = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/chat")
         check("对话记录已保存并可读取", code == 200 and len(chat_load.get("messages", [])) >= 2, str(len(chat_load.get("messages", []))))
 
+        print("4b. 主创约束：可随时补充/删除，并自动带入 AI 上下文")
+        intent_text = "参考图只借鉴材质、灯光和屋顶绿化，不采用高层塔楼。"
+        code, added_intent = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/intents", {"text": intent_text})
+        intent_items = added_intent.get("items") or []
+        check("可添加主创已确认约束", code == 200 and len(intent_items) == 1 and intent_items[0].get("label") == "已确认（用户）", str(added_intent)[:100])
+        code, chat_ctx = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/chat", {"role_id": "assistant", "text": "我补充的约束是什么？"})
+        ctx_text = chat_ctx.get("context_used") or ""
+        check("AI 对话上下文自动带入主创约束", code == 200 and "主创已确认的约束" in ctx_text and "不采用高层塔楼" in ctx_text, ctx_text[-80:])
+        iid = intent_items[0]["id"] if intent_items else ""
+        code, del_intent = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/intents/{iid}")
+        check("主创约束可删除", code == 200 and len(del_intent.get("items", [])) == 0, str(del_intent)[:80])
+
         print("5. 讨论纪要：AI 草稿可编辑，用户确认后才写入正式文件")
         code, gen = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/minutes/generate", {})
         draft = (gen.get("state") or {}).get("draft") or {}

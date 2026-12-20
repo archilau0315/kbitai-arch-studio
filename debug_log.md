@@ -175,3 +175,11 @@
   1. 自检用内联 1×1 PNG 数据损坏，Pillow 无法识别 → 自检改为用 Pillow 动态生成 32×32 PNG 数据；
   2. 上传中文文件名拼进图片地址会导致自检请求报 ASCII 编码错 → `image_url` 对项目名与文件名做 URL 百分号编码（服务端已有 unquote）。
 - 验证：`python -m studio.selftest` 通过 43 项（新增看图模型保存、上传图片调用视觉模型、AI 建议标签、图片可保存打开、对话记录保留图片入口 5 项）；真实调用 Qwen4 对滨江方案 A 入口效果图给出“看到了什么 + 3 条优化建议 + 后续出图注意 + 待主创拍板事项”，并提示其内容为 AI 建议；无头截图确认按钮、缩略图与回复显示正常。
+
+### 25. 主创已确认约束（用户实时补充/删除，AI 必须遵守）
+- 背景：用户上传参考图后确认“作为外部参考意向，只借鉴材质、灯光和屋顶绿化，不沿用高层塔楼体量”，需要让 AI 员工与后续流程长期记住并按此执行。
+- 新增 `studio/intents.py`：项目 `studio/intents.json` 保存主创约束（标“已确认（用户）”，可增删，最多 50 条，单条 600 字内）；`context_line()` 压缩为一行带入 AI 上下文。
+- 接口：`GET/POST /api/projects/<id>/intents`、`DELETE /api/projects/<id>/intents/<iid>`；`chat.build_context()` 自动附加“主创已确认的约束（必须遵守，不得违背）”。
+- 前端 AI 员工页面新增“主创已确认约束”卡片：约束胶囊展示、× 删除、输入框回车/按钮添加，添加后立即生效。
+- 已把用户本次确认写入滨江项目 `studio/intents.json`，并生成正式决策记录 `studio/decisions/20261220_reference_intent.md`（标“已确认（用户）”）。
+- 验证：`python -m studio.selftest` 通过 46 项（新增添加约束、AI 上下文带入、删除约束 3 项）。

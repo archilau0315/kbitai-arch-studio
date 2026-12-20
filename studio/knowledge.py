@@ -146,6 +146,57 @@ def delete_entry(entry_id: str) -> dict:
     return {"removed": removed.get("id", entry_id), **get_state()}
 
 
+def parse_file(filename: str, data_url: str) -> dict:
+    """解析上传的资料文件为纯文本：支持 .docx / .md / .txt；PDF 本机暂不支持。"""
+    import base64
+    import io
+    from pathlib import Path
+
+    name = Path(str(filename or "")).name
+    suffix = Path(name).suffix.lower()
+    data = (data_url or "").strip()
+    if "," not in data:
+        raise ValueError("文件读取失败，请重新选择文件")
+    try:
+        raw = base64.b64decode(data.split(",", 1)[1])
+    except Exception as exc:  # noqa: BLE001
+        raise ValueError("文件读取失败，请重新选择文件") from exc
+    if not raw:
+        raise ValueError("文件内容为空")
+    if len(raw) > 10 * 1024 * 1024:
+        raise ValueError("文件太大了，请上传 10MB 以内的资料")
+    if suffix == ".docx":
+        try:
+            from docx import Document  # type: ignore
+
+            doc = Document(io.BytesIO(raw))
+        except Exception as exc:  # noqa: BLE001
+            raise ValueError("无法读取这个 Word 文件，请确认是 .docx 格式（不是旧版 .doc）") from exc
+        parts = [p.text.strip() for p in doc.paragraphs if p.text.strip()]
+        for table in doc.tables:
+            for row in table.rows:
+                cells = [c.text.strip() for c in row.cells if c.text.strip()]
+                if cells:
+                    parts.append(" | ".join(cells))
+        text = "\n".join(parts)
+    elif suffix in (".md", ".markdown", ".txt"):
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            try:
+                text = raw.decode("gb18030")
+            except UnicodeDecodeError as exc:
+                raise ValueError("文本文件编码无法识别，请另存为 UTF-8 后再试") from exc
+    elif suffix == ".pdf":
+        raise ValueError("当前本机暂未安装 PDF 解析组件，请把 PDF 另存为 .docx 或 .txt 后再导入")
+    else:
+        raise ValueError("暂不支持这种文件格式，请使用 .md / .txt / .docx")
+    text = re.sub(r"[ \t]+\n", "\n", text).strip()
+    if len(text) < 20:
+        raise ValueError("资料里可读文字太少（至少 20 字），请换一份内容更完整的文件")
+    return {"filename": name, "text": text[:MAX_TEXT], "chars": len(text), "truncated": len(text) > MAX_TEXT}
+
+
 def _extract_cards(raw: str) -> list[dict]:
     text = (raw or "").strip()
     text = re.sub(r"^```[a-zA-Z]*\s*", "", text)

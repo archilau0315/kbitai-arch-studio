@@ -69,6 +69,17 @@ class _MockLLM(BaseHTTPRequestHandler):
                     "applicability": "方案设计参考",
                     "confidence": "medium",
                 }], ensure_ascii=False)
+            elif "技能草案" in prompt and "JSON" in prompt:
+                content = json.dumps({
+                    "name": "自检：无障碍核对助手",
+                    "purpose": "检查方案无障碍通行与设施要点，列出核对清单与修改建议。",
+                    "when_to_use": "方案设计自检阶段",
+                    "inputs": ["方案图纸或说明", "主要使用人群"],
+                    "steps": ["读取方案资料", "找出无障碍关键位置", "列出问题与修改建议"],
+                    "outputs": ["无障碍核对清单", "修改建议"],
+                    "rules": ["只提建议，不替用户拍板"],
+                    "boundaries": ["不替代正式无障碍专项审查"],
+                }, ensure_ascii=False)
             body = {
                 "id": "mock-1",
                 "model": "mock-model",
@@ -156,6 +167,7 @@ def run() -> int:
     added_model_id = ""
     added_vision_model_id = ""
     added_kb_entry_id = ""
+    added_custom_skill_id = ""
 
     try:
         print("1. 基础页面与技能清单")
@@ -309,9 +321,10 @@ def run() -> int:
                   "绿地率按用地面积计算，屋顶绿化折算比例需按地方规定执行，具体条款以正式文件为准。")
         code, ext = _req(base, "POST", "/api/kb/drafts/extract", {"text": sample, "source_name": "自检资料"})
         drafts = ext.get("drafts") or []
-        check("导入资料可生成 AI 建议知识草稿", code == 200 and len(drafts) == 1, str(ext)[:160])
-        check("知识草稿标为 AI 建议（待确认）", bool(drafts) and drafts[0].get("label") == "AI 建议（待确认）", "")
-        did = drafts[0].get("id", "") if drafts else ""
+        sdraft = next((d for d in drafts if d.get("source") == "自检资料"), None)
+        check("导入资料可生成 AI 建议知识草稿", code == 200 and sdraft is not None, str(ext)[:160])
+        check("知识草稿标为 AI 建议（待确认）", bool(sdraft) and sdraft.get("label") == "AI 建议（待确认）", "")
+        did = sdraft.get("id", "") if sdraft else ""
         if did:
             code, upd = _req(base, "POST", f"/api/kb/drafts/{did}", {
                 "title": "自检：退线控制要点（主创已修改）",
@@ -333,6 +346,45 @@ def run() -> int:
             code, del_e = _req(base, "DELETE", f"/api/kb/entries/{added_kb_entry_id}")
             added_kb_entry_id = ""
             check("已有知识可删除", code == 200 and del_e.get("total") == total0, str(del_e.get("total")))
+
+        # Word 资料解析
+        from docx import Document
+        doc = Document()
+        doc.add_paragraph("某市文化设施设计导则：文化设施应设置连续无障碍通道，主要入口应设置无障碍坡道，具体坡度与宽度按现行规范执行。")
+        table = doc.add_table(rows=1, cols=2)
+        table.rows[0].cells[0].text = "退线要求"
+        table.rows[0].cells[1].text = "按道路等级核定，具体数值以正式文件为准"
+        wbuf = io.BytesIO()
+        doc.save(wbuf)
+        w_url = "data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64," + base64.b64encode(wbuf.getvalue()).decode("ascii")
+        code, parsed_doc = _req(base, "POST", "/api/kb/parse-file", {"filename": "导则.docx", "file_data": w_url})
+        check("可解析 Word 资料为文本（含表格）", code == 200 and "无障碍通道" in parsed_doc.get("text", "") and "退线要求" in parsed_doc.get("text", ""), str(parsed_doc)[:100])
+        code, pdf_err = _req(base, "POST", "/api/kb/parse-file", {"filename": "资料.pdf", "file_data": "data:application/pdf;base64,JVBERi0xLjQ="})
+        check("PDF 会给出明确提示", code == 400 and "PDF" in pdf_err.get("error", ""), str(pdf_err)[:80])
+
+        print("8. 技能生成：AI 技能草案可编辑，用户确认后加入自定义技能")
+        code, sf0 = _req(base, "GET", "/api/skill-factory")
+        check("技能生成接口可读取", code == 200 and isinstance(sf0.get("drafts"), list), "")
+        code, sfg = _req(base, "POST", "/api/skill-factory/generate", {"idea": "帮我检查无障碍设计要点并输出清单与修改建议"})
+        sdrafts = sfg.get("drafts") or []
+        check("可生成 AI 技能草案", code == 200 and len(sdrafts) == 1 and sdrafts[0].get("label") == "AI 建议（待确认）", str(sfg)[:100])
+        sid = sdrafts[0].get("id", "") if sdrafts else ""
+        if sid:
+            code, sfu = _req(base, "POST", f"/api/skill-factory/drafts/{sid}", {"name": "自检：无障碍核对助手（已改）"})
+            d2 = next((d for d in sfu.get("drafts", []) if d.get("id") == sid), {})
+            check("技能草案可手动修改", code == 200 and "已改" in d2.get("name", ""), str(d2)[:80])
+            check("确认前不加入自定义技能", all(s.get("name") != "自检：无障碍核对助手（已改）" for s in sfu.get("custom", [])), "")
+            code, sfc = _req(base, "POST", f"/api/skill-factory/drafts/{sid}/confirm", {
+                "name": "自检：无障碍核对助手（已改）", "purpose": "检查无障碍要点并给出建议清单",
+            })
+            custom = sfc.get("custom") or []
+            sk = next((s for s in custom if s.get("name") == "自检：无障碍核对助手（已改）"), None)
+            check("用户确认后加入自定义技能并移除草稿", code == 200 and sk is not None and sk.get("label") == "已确认（用户）" and not any(d.get("id") == sid for d in sfc.get("drafts", [])), str(sfc)[:100])
+            if sk:
+                added_custom_skill_id = sk.get("id", "")
+                code, sfd = _req(base, "DELETE", f"/api/skill-factory/custom/{added_custom_skill_id}")
+                added_custom_skill_id = ""
+                check("自定义技能可删除", code == 200 and all(s.get("id") != sk.get("id") for s in sfd.get("custom", [])), "")
 
         code1, _ = _req(base, "DELETE", f"/api/models/{added_model_id}")
         added_model_id = ""
@@ -358,6 +410,15 @@ def run() -> int:
             for d in kb_cur.get("drafts", []):
                 if d.get("source") == "自检资料" or str(d.get("title", "")).startswith("自检"):
                     _req(base, "DELETE", f"/api/kb/drafts/{d['id']}")
+            if added_custom_skill_id:
+                _req(base, "DELETE", f"/api/skill-factory/custom/{added_custom_skill_id}")
+            sf_cur = _req(base, "GET", "/api/skill-factory")[1]
+            for d in sf_cur.get("drafts", []):
+                if "自检" in str(d.get("name", "")):
+                    _req(base, "DELETE", f"/api/skill-factory/drafts/{d['id']}")
+            for s in sf_cur.get("custom", []):
+                if "自检" in str(s.get("name", "")):
+                    _req(base, "DELETE", f"/api/skill-factory/custom/{s['id']}")
         except Exception:
             pass
         server.shutdown()

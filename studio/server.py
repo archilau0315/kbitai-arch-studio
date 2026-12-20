@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, chat, doctor, intents, knowledge, minutes, models, projects, roles, skills, tasks, vision
+from . import __version__, chat, doctor, intents, knowledge, minutes, models, projects, roles, skillfactory, skills, tasks, vision
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 
@@ -173,6 +173,10 @@ class StudioHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, **knowledge.update_entry(parts[2], self._body())})
             if method == "DELETE":
                 return self._json({"ok": True, **knowledge.delete_entry(parts[2])})
+        if parts == ["kb", "parse-file"] and method == "POST":
+            body = self._body()
+            return self._json({"ok": True, **knowledge.parse_file(
+                str(body.get("filename") or ""), str(body.get("file_data") or ""))})
         if parts == ["kb", "drafts", "extract"] and method == "POST":
             body = self._body()
             return self._json({"ok": True, **knowledge.extract_drafts(
@@ -184,6 +188,20 @@ class StudioHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, **knowledge.discard_draft(parts[2])})
         if len(parts) == 4 and parts[0] == "kb" and parts[1] == "drafts" and parts[3] == "confirm" and method == "POST":
             return self._json({"ok": True, **knowledge.confirm_draft(parts[2], self._body())})
+
+        if parts == ["skill-factory"] and method == "GET":
+            return self._json({"ok": True, **skillfactory.get_state()})
+        if parts == ["skill-factory", "generate"] and method == "POST":
+            return self._json({"ok": True, **skillfactory.generate_draft(str(self._body().get("idea") or ""))})
+        if len(parts) == 3 and parts[:2] == ["skill-factory", "drafts"]:
+            if method == "POST":
+                return self._json({"ok": True, **skillfactory.update_draft(parts[2], self._body())})
+            if method == "DELETE":
+                return self._json({"ok": True, **skillfactory.discard_draft(parts[2])})
+        if len(parts) == 4 and parts[0] == "skill-factory" and parts[1] == "drafts" and parts[3] == "confirm" and method == "POST":
+            return self._json({"ok": True, **skillfactory.confirm_draft(parts[2], self._body())})
+        if len(parts) == 3 and parts[:2] == ["skill-factory", "custom"] and method == "DELETE":
+            return self._json({"ok": True, **skillfactory.delete_custom(parts[2])})
 
         if parts == ["models"]:
             if method == "GET":

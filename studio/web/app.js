@@ -1562,6 +1562,7 @@
     const drafts = kb.drafts || [];
     const draftHtml = drafts.length ? drafts.map((d) => `
       <div class="kb-draft" data-draft-card="${esc(d.id)}">
+        ${d.image_url ? `<div class="kb-draft-img"><a href="${esc(d.image_url)}" target="_blank" rel="noopener"><img src="${esc(d.image_url)}" alt="知识图片" /></a><span class="hint">来自图片：${esc(d.image_kind || "参考图")}${d.image_name ? " · " + esc(d.image_name) : ""}；确认入库后会挂在知识条目上</span></div>` : ""}
         <div class="btn-row" style="margin-bottom:7px">
           <span class="chip amber">${esc(d.label || "AI 建议（待确认）")}</span>
           <span class="hint">${d.edited ? "已包含您的手动修改" : "AI 草稿，尚未入库"} · 来源 ${esc(d.source || "导入资料")}${d.model_name ? " · 模型 " + esc(d.model_name) : ""}</span>
@@ -1594,10 +1595,15 @@
             <button class="btn danger" data-kb-del="${esc(e.id)}">删除</button>
           </div>
         </div>
-        <div class="kb-item-title">${esc(e.title)}${e.folder_name ? ` <span class="kb-tag folder">文件夹：${esc(e.folder_name)}</span>` : ""}</div>
-        <div class="kb-item-summary">${esc(e.summary)}</div>
-        ${(e.content || []).length ? `<ul class="kb-item-points">${e.content.slice(0, 6).map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
-        ${(e.tags || []).length ? `<div class="kb-tags">${e.tags.map((t) => `<span class="kb-tag">#${esc(t)}</span>`).join("")}</div>` : ""}
+        <div class="kb-item-body">
+          ${e.image_url ? `<a href="${esc(e.image_url)}" target="_blank" rel="noopener" title="查看大图"><img class="kb-item-thumb" src="${esc(e.image_url)}" alt="知识配图" /></a>` : ""}
+          <div style="flex:1;min-width:0">
+            <div class="kb-item-title">${esc(e.title)}${e.folder_name ? ` <span class="kb-tag folder">文件夹：${esc(e.folder_name)}</span>` : ""}</div>
+            <div class="kb-item-summary">${esc(e.summary)}</div>
+            ${(e.content || []).length ? `<ul class="kb-item-points">${e.content.slice(0, 6).map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
+            ${(e.tags || []).length ? `<div class="kb-tags">${e.tags.map((t) => `<span class="kb-tag">#${esc(t)}</span>`).join("")}</div>` : ""}
+          </div>
+        </div>
       </div>`).join("") : `<div class="empty">没有匹配的知识条目。可以换个关键词，或点“清除筛选”。</div>`;
 
     view.innerHTML = `
@@ -1630,6 +1636,14 @@
           <button class="btn primary" id="btn-kb-extract" ${S.kbExtractBusy ? "disabled" : ""}>${S.kbExtractBusy ? "AI 整理中…" : "AI 整理为知识卡片（AI 建议）"}</button>
         </div>
         ${S.kbImportMsg ? `<div class="hint" id="kb-import-status" style="margin-top:7px">${esc(S.kbImportMsg)}</div>` : `<div class="hint" id="kb-import-status" style="margin-top:7px"></div>`}
+        <div class="kb-import-row" style="margin-top:9px">
+          <select class="select" id="kb-img-kind" style="max-width:170px;padding:7px 9px" title="图片类型">
+            <option>参考图</option><option>意向图</option><option>规范条文截图</option>
+          </select>
+          <input class="input" id="kb-img-notes" maxlength="300" placeholder="图片补充说明（可选）：想重点记录什么" style="max-width:320px" />
+          <label class="btn" style="cursor:pointer">${S.kbExtractBusy ? "AI 整理中…" : "上传图片生成知识草稿"}<input type="file" id="kb-import-image" accept="image/png,image/jpeg,image/webp" style="display:none" /></label>
+          <span class="hint">支持 JPG / PNG / WebP（10MB 内）；图片只存本机、不进 Git；规范条文截图请务必核对原文。</span>
+        </div>
         <textarea class="textarea" id="kb-import-text" placeholder="把资料文字粘贴到这里（至少 20 字；单次建议不超过 12000 字）…" style="min-height:110px;margin-top:8px"></textarea>
         <div class="kb-draft-list" style="margin-top:12px">${draftHtml}</div>
       </div>
@@ -1712,6 +1726,42 @@
         renderKb();
         toast("文件夹已删除，知识本身都保留", "ok");
       } catch (e) { toast(e.message, "bad"); }
+    });
+
+    const imgInput = $("#kb-import-image");
+    if (imgInput) imgInput.addEventListener("change", () => {
+      const file = imgInput.files && imgInput.files[0];
+      if (!file || S.kbExtractBusy) return;
+      if (file.size > 10 * 1024 * 1024) {
+        imgInput.value = "";
+        return toast("图片太大了，请上传 10MB 以内的图片", "bad");
+      }
+      const kind = (($("#kb-img-kind") || {}).value || "参考图");
+      const notes = (($("#kb-img-notes") || {}).value || "").trim();
+      const folderId = (($("#kb-import-folder") || {}).value || "");
+      const reader = new FileReader();
+      reader.onload = async () => {
+        S.kbExtractBusy = true;
+        S.kbImportMsg = `AI 正在看图整理：${file.name}`;
+        renderKb();
+        try {
+          const data = await api("/api/kb/drafts/from-image", {
+            method: "POST",
+            body: { image_data: reader.result, filename: file.name, kind, notes, folder_id: folderId },
+          });
+          S.kb = data;
+          S.kbExtractBusy = false;
+          S.kbImportMsg = `已为图片“${file.name}”生成知识草稿（AI 建议，待您确认入库）`;
+          renderKb();
+          toast("已生成图片知识草稿（AI 建议，待您确认）", "ok");
+        } catch (e) {
+          S.kbExtractBusy = false;
+          S.kbImportMsg = "";
+          renderKb();
+          toast(e.message, "bad");
+        }
+      };
+      reader.readAsDataURL(file);
     });
 
     const dirInput = $("#kb-import-dir");

@@ -598,6 +598,47 @@ def run() -> int:
         if fid_entry:
             _req(base, "DELETE", f"/api/kb/entries/{fid_entry}")
 
+        print("7c. 知识库图片：上传参考图生成知识草稿，确认入库后挂缩略图")
+        code, pi = _req(base, "POST", "/api/kb/drafts/from-image", {
+            "image_data": TINY_PNG_DATAURL, "filename": "参考平面.jpg", "kind": "参考图", "notes": "自检图片",
+        })
+        pi_draft = next((d for d in pi.get("drafts", []) if d.get("source") == "图片：参考平面.jpg"), None)
+        check("上传参考图可生成知识草稿（AI 建议）", code == 200 and pi_draft is not None and pi_draft.get("image_kind") == "参考图" and "待确认" in (pi_draft.get("label") or ""), str(pi_draft)[:100])
+        img_url = (pi_draft or {}).get("image_url", "")
+        ok_img = False
+        if img_url:
+            try:
+                with urllib.request.urlopen(base + img_url, timeout=10) as r:
+                    ok_img = r.status == 200 and len(r.read()) > 100
+            except Exception:
+                ok_img = False
+        check("知识图片可在页面打开（本机保存）", ok_img, img_url)
+        pi_entry_id = ""
+        if pi_draft:
+            code, pc = _req(base, "POST", f"/api/kb/drafts/{pi_draft['id']}/confirm", {})
+            pe = pc.get("entry") or {}
+            pi_entry_id = pe.get("id", "")
+            check("图片草稿确认入库后挂着缩略图", code == 200 and pe.get("image_url") == img_url and pe.get("image_kind") == "参考图", str(pe)[:100])
+        if pi_entry_id:
+            code, pd = _req(base, "DELETE", f"/api/kb/entries/{pi_entry_id}")
+            gone = False
+            if img_url:
+                try:
+                    urllib.request.urlopen(base + img_url, timeout=10)
+                    gone = False
+                except urllib.error.HTTPError as exc:
+                    gone = exc.code == 404
+                except Exception:
+                    gone = False
+            check("删除知识后对应图片一并清理", code == 200 and gone, img_url)
+        code, pi2 = _req(base, "POST", "/api/kb/drafts/from-image", {
+            "image_data": TINY_PNG_DATAURL, "filename": "条文截图.png", "kind": "规范条文截图", "notes": "自检条文",
+        })
+        pi2_draft = next((d for d in pi2.get("drafts", []) if d.get("source") == "图片：条文截图.png"), None)
+        check("条文截图草稿会提示核对原文", code == 200 and pi2_draft is not None and "核对" in (pi2_draft.get("summary") or ""), str(pi2_draft)[:80])
+        if pi2_draft:
+            _req(base, "DELETE", f"/api/kb/drafts/{pi2_draft['id']}")
+
         # Word 资料解析
         from docx import Document
         doc = Document()

@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, board, chat, doctor, intents, kbfolders, knowledge, minutes, models, overrides, projects, refcards, roles, skillfactory, skills, tasks, templates, vision
+from . import __version__, board, chat, doctor, intents, kbimages, kbfolders, knowledge, minutes, models, overrides, projects, refcards, roles, skillfactory, skills, tasks, templates, vision
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 
@@ -73,6 +73,11 @@ class StudioHandler(BaseHTTPRequestHandler):
                 return self._serve_static(parts[1])
             if parts[:1] == ["files"] and len(parts) >= 3:
                 return self._serve_project_file(parts[1], parts[2:])
+            if parts[:1] == ["kb-images"] and len(parts) == 2:
+                img_path = kbimages.image_path(parts[1])
+                if not img_path:
+                    return self._err("图片不存在", 404)
+                return self._send(200, img_path.read_bytes(), "image/jpeg", {"Cache-Control": "max-age=3600"})
             if parts[:1] == ["api"]:
                 return self._api(method, parts[1:])
             return self._err("页面不存在", 404)
@@ -279,6 +284,12 @@ class StudioHandler(BaseHTTPRequestHandler):
             body = self._body()
             return self._json({"ok": True, **knowledge.extract_drafts(
                 str(body.get("text") or ""), str(body.get("source_name") or ""), str(body.get("folder_id") or ""))})
+        if parts == ["kb", "drafts", "from-image"] and method == "POST":
+            body = self._body()
+            return self._json({"ok": True, **knowledge.extract_draft_from_image(
+                str(body.get("image_data") or ""), str(body.get("filename") or ""),
+                str(body.get("kind") or "参考图"), str(body.get("notes") or ""),
+                str(body.get("folder_id") or ""))})
         if len(parts) == 3 and parts[:2] == ["kb", "drafts"]:
             if method == "POST":
                 return self._json({"ok": True, **knowledge.update_draft(parts[2], self._body())})

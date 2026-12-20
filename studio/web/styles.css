@@ -363,6 +363,10 @@ button { cursor: pointer; }
 .kb-folder-chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 12.5px; color: var(--ink); cursor: pointer; }
 .kb-folder-chip:hover { border-color: #d3a17e; }
 .kb-folder-chip.active { background: #f6e6d6; border-color: #cf8f61; color: #7a3b16; font-weight: 600; }
+.kb-draft-img { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.kb-draft-img img { width: 110px; height: 82px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #f4efe7; }
+.kb-item-body { display: flex; gap: 10px; align-items: flex-start; }
+.kb-item-thumb { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #f4efe7; flex-shrink: 0; margin-top: 6px; }
 @media (max-width: 1120px) {
   .kb-columns { grid-template-columns: 1fr; }
 }

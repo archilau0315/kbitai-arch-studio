@@ -4,7 +4,7 @@ from __future__ import annotations
 import threading
 from pathlib import Path
 
-from . import gateway, intents, models, projects, roles, sessions
+from . import gateway, intents, models, projects, refcards, roles, sessions
 from .store import now_text, read_json, write_json
 
 _LOCK = threading.RLock()
@@ -73,6 +73,9 @@ def build_context(project_id: str) -> str:
     intent_line = intents.context_line(project_id)
     if intent_line:
         lines.append(intent_line)
+    ref_line = refcards.context_line(project_id)
+    if ref_line:
+        lines.append(ref_line)
     lines.append(f"最终成果状态：{detail.get('final_label', 'AI 建议（待确认）')}")
     text = "\n".join(lines)
     return text[:2400]

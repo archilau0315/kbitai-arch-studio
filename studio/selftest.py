@@ -80,6 +80,14 @@ class _MockLLM(BaseHTTPRequestHandler):
                     "rules": ["只提建议，不替用户拍板"],
                     "boundaries": ["不替代正式无障碍专项审查"],
                 }, ensure_ascii=False)
+            elif "参考解读卡" in prompt and "JSON" in prompt:
+                content = json.dumps({
+                    "seen": "自检：黄昏时分的低层院落意向图，白墙与木格栅，屋顶有绿化。",
+                    "borrow": ["灰瓦坡屋顶", "木格栅立面", "屋顶绿化"],
+                    "avoid": ["不照搬高层塔楼体量"],
+                    "apply": ["用于低层院落式方案的立面与屋顶设计"],
+                    "questions": ["入口材质是否采用木格栅？"],
+                }, ensure_ascii=False)
             body = {
                 "id": "mock-1",
                 "model": "mock-model",
@@ -275,6 +283,34 @@ def run() -> int:
         code, detail3 = _req(base, "GET", f"/api/projects/{TEST_PROJECT}")
         dm3 = next((d for d in detail3.get("project", {}).get("deliverables", []) if d.get("key") == "brief_md"), {})
         check("恢复后预览回到 AI 原版", dm3.get("overridden") is False and "/analysis/brief_analysis.md" in dm3.get("url", ""), str(dm3)[:100])
+
+        print("3c. 参考图/草图解读卡：AI 建议可编辑，确认后带入 AI 上下文")
+        from PIL import Image as _Image
+        ibuf = io.BytesIO()
+        _Image.new("RGB", (64, 48), (210, 190, 170)).save(ibuf, format="JPEG")
+        img_url = "data:image/jpeg;base64," + base64.b64encode(ibuf.getvalue()).decode("ascii")
+        code, rc = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/refcards", {
+            "image_data": img_url, "filename": "参考图.jpg", "kind": "参考图",
+            "title": "自检：黄昏院落参考", "notes": "只借鉴材质、灯光和屋顶绿化",
+        })
+        rc_items = rc.get("items") or []
+        rcard = next((x for x in rc_items if str(x.get("title", "")).startswith("自检")), None)
+        check("可上传图片生成 AI 解读卡", code == 200 and rcard is not None and rcard.get("label") == "AI 建议（待确认）" and len(rcard.get("borrow") or []) > 0, str(rc)[:120])
+        rcid = rcard.get("id", "") if rcard else ""
+        if rcid:
+            code, rcu = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/refcards/{rcid}", {
+                "seen": "主创已手改：只借鉴材质灯光与屋顶绿化", "borrow": "灰瓦坡屋顶\n木格栅立面",
+            })
+            c2 = next((x for x in rcu.get("items", []) if x.get("id") == rcid), {})
+            check("解读卡可手动修改", code == 200 and "主创已手改" in c2.get("seen", ""), str(c2)[:90])
+            code, rcc = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/refcards/{rcid}/confirm", {"seen": "主创已手改：只借鉴材质灯光与屋顶绿化"})
+            c3 = next((x for x in rcc.get("items", []) if x.get("id") == rcid), {})
+            check("确认后解读卡标为已确认（用户）", code == 200 and c3.get("status") == "confirmed" and c3.get("label") == "已确认（用户）", str(c3)[:90])
+            code, chat3 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/chat", {"role_id": "assistant", "text": "参考依据是什么？"})
+            ctx3 = chat3.get("context_used") or ""
+            check("已确认解读卡自动带入 AI 上下文", "主创已确认的参考解读" in ctx3 and "黄昏院落参考" in ctx3, ctx3[-100:])
+            code, rcd = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/refcards/{rcid}")
+            check("解读卡可删除", code == 200 and all(x.get("id") != rcid for x in rcd.get("items", [])), "")
 
         print("4. AI 员工角色卡与对话（只提建议，并自动带项目上下文）")
         code, roles_data = _req(base, "GET", "/api/roles")

@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, chat, doctor, intents, knowledge, minutes, models, overrides, projects, roles, skillfactory, skills, tasks, vision
+from . import __version__, chat, doctor, intents, knowledge, minutes, models, overrides, projects, refcards, roles, skillfactory, skills, tasks, vision
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 
@@ -121,6 +121,22 @@ class StudioHandler(BaseHTTPRequestHandler):
                 body = self._body()
                 out = chat.send_message(pid, str(body.get("role_id") or "assistant"), str(body.get("text") or ""))
                 return self._json({"ok": True, **out})
+        if len(parts) == 3 and parts[0] == "projects" and parts[2] == "refcards":
+            if method == "GET":
+                return self._json({"ok": True, "items": refcards.list_cards(parts[1])})
+            if method == "POST":
+                body = self._body()
+                return self._json({"ok": True, **refcards.analyze_card(
+                    parts[1], str(body.get("image_data") or ""), str(body.get("filename") or ""),
+                    str(body.get("kind") or "参考图"), str(body.get("title") or ""), str(body.get("notes") or ""))})
+        if len(parts) == 4 and parts[0] == "projects" and parts[2] == "refcards":
+            pid, cid = parts[1], parts[3]
+            if method == "POST":
+                return self._json({"ok": True, **refcards.update_card(pid, cid, self._body())})
+            if method == "DELETE":
+                return self._json({"ok": True, **refcards.delete_card(pid, cid)})
+        if len(parts) == 5 and parts[0] == "projects" and parts[2] == "refcards" and parts[4] == "confirm" and method == "POST":
+            return self._json({"ok": True, **refcards.confirm_card(parts[1], parts[3], self._body())})
         if len(parts) == 3 and parts[0] == "projects" and parts[2] == "overrides" and method == "GET":
             return self._json({"ok": True, "items": overrides.list_items(parts[1])})
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "overrides":

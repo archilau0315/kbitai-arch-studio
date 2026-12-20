@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, chat, doctor, minutes, models, projects, roles, skills, tasks
+from . import __version__, chat, doctor, minutes, models, projects, roles, skills, tasks, vision
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 
@@ -121,6 +121,14 @@ class StudioHandler(BaseHTTPRequestHandler):
                 body = self._body()
                 out = chat.send_message(pid, str(body.get("role_id") or "assistant"), str(body.get("text") or ""))
                 return self._json({"ok": True, **out})
+        if len(parts) == 3 and parts[0] == "projects" and parts[2] == "vision" and method == "POST":
+            body = self._body()
+            out = vision.analyze_image(
+                parts[1], str(body.get("role_id") or "assistant"),
+                str(body.get("image_data") or ""), str(body.get("filename") or ""),
+                str(body.get("question") or ""),
+            )
+            return self._json({"ok": True, **out})
         if len(parts) == 3 and parts[0] == "projects" and parts[2] == "minutes" and method == "GET":
             return self._json({"ok": True, **minutes.get_state(parts[1])})
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "minutes" and method == "POST":

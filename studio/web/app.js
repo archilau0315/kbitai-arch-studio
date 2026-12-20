@@ -19,6 +19,7 @@
     chatBusy: false,
     minutes: { draft: null, confirmed: [] },
     minutesBusy: false,
+    visionBusy: false,
     doctor: null,
     doctorLoading: false,
     pollTimer: null,
@@ -726,6 +727,7 @@
         return `<div class="msg user">
           <div class="msg-meta">${esc(m.at || "")}</div>
           <div class="msg-bubble">${esc(m.content)}</div>
+          ${m.image_url ? `<img class="msg-image" src="${esc(m.image_url)}" alt="用户上传的图片" />` : ""}
         </div>`;
       }
       return `<div class="msg assistant">
@@ -767,9 +769,13 @@
           <div class="chat-messages" id="chat-messages">${msgs}</div>
           <div class="chat-compose">
             <textarea class="textarea" id="chat-input" placeholder="向 ${esc(activeRole.name)} 提问或提出您的想法…（Ctrl+Enter 发送）"></textarea>
-            <button class="btn primary" id="chat-send" ${S.chatBusy ? "disabled" : ""}>${S.chatBusy ? "思考中…" : "发送"}</button>
+            <div class="compose-actions">
+              <button class="btn" id="btn-vision" ${S.visionBusy ? "disabled" : ""} title="上传草图、参考图或成果图，让 AI 看图提建议">${S.visionBusy ? "看图分析中…" : "看图提建议"}</button>
+              <button class="btn primary" id="chat-send" ${S.chatBusy ? "disabled" : ""}>${S.chatBusy ? "思考中…" : "发送"}</button>
+            </div>
           </div>
-          <div class="hint" style="margin-top:7px">AI 会带入任务书要点、成果状态与确认状态；回复仅作建议，不会自动改动任何成果。</div>
+          <input type="file" id="vision-file" accept="image/*" style="display:none" />
+          <div class="hint" style="margin-top:7px">AI 会带入任务书要点、成果状态与确认状态；回复仅作建议，不会自动改动任何成果。点“看图提建议”可上传草图 / 参考图 / 效果图，让 AI 解读后给您建议（同样只算 AI 建议）。</div>
         </div>
         ${renderMinutes()}
         </div>
@@ -816,6 +822,43 @@
     });
     const btn = $("#chat-send");
     if (btn) btn.addEventListener("click", sendChat);
+    const btnVision = $("#btn-vision");
+    const fileVision = $("#vision-file");
+    if (btnVision && fileVision) {
+      btnVision.addEventListener("click", () => {
+        if (!S.currentId) return toast("请先选择项目", "bad");
+        if (S.visionBusy) return;
+        fileVision.click();
+      });
+      fileVision.addEventListener("change", () => {
+        const file = fileVision.files && fileVision.files[0];
+        if (!file) return;
+        if (!S.currentId) return toast("请先选择项目", "bad");
+        const question = (($("#chat-input") || {}).value || "").trim();
+        const reader = new FileReader();
+        reader.onload = async () => {
+          fileVision.value = "";
+          S.visionBusy = true;
+          renderTeam();
+          try {
+            const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/vision`, {
+              method: "POST",
+              body: { role_id: S.chatRoleId, filename: file.name, question, image_data: reader.result },
+            });
+            S.chatMessages = data.messages || [];
+            S.visionBusy = false;
+            renderTeam();
+            toast("AI 已看图并给出建议（AI 建议，待您确认）", "ok");
+          } catch (e) {
+            S.visionBusy = false;
+            renderTeam();
+            const ta4 = $("#chat-input"); if (ta4 && question) ta4.value = question;
+            toast(e.message, "bad");
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
     const ta = $("#chat-input");
     if (ta) ta.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); sendChat(); }

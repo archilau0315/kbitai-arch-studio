@@ -5,6 +5,8 @@
 """
 from __future__ import annotations
 
+import base64
+import io
 import json
 import shutil
 import sys
@@ -14,12 +16,25 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from PIL import Image
+
 from .paths import MODELS_FILE, PROJECTS_DIR
 from .server import create_server
 
 TEST_PROJECT = "_selftest-studio"
 TEST_SECRET = "sk-selftest-secret-please-do-not-store"
 MOCK_MODEL = "__selftest_mock__"
+MOCK_VISION_MODEL = "__selftest_mock_vision__"
+
+
+def _tiny_png_dataurl() -> str:
+    img = Image.new("RGB", (32, 32), (196, 120, 82))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+TINY_PNG_DATAURL = _tiny_png_dataurl()
 
 
 class _MockLLM(BaseHTTPRequestHandler):
@@ -115,6 +130,7 @@ def run() -> int:
     base = f"http://127.0.0.1:{port}"
     project_dir = PROJECTS_DIR / TEST_PROJECT
     added_model_id = ""
+    added_vision_model_id = ""
 
     try:
         print("1. 基础页面与技能清单")
@@ -136,7 +152,7 @@ def run() -> int:
         # 清理同名自检模型
         code, old_models = _req(base, "GET", "/api/models")
         for m in old_models.get("models", []):
-            if m.get("name") == MOCK_MODEL:
+            if m.get("name") in (MOCK_MODEL, MOCK_VISION_MODEL):
                 _req(base, "DELETE", f"/api/models/{m['id']}")
         code, created = _req(base, "POST", "/api/models", {
             "name": MOCK_MODEL, "kind": "text",
@@ -152,6 +168,13 @@ def run() -> int:
         code, tested = _req(base, "POST", f"/api/models/{added_model_id}/test", {})
         res = tested.get("result") or {}
         check("模型连通测试通过", code == 200 and res.get("ok") is True and "连接正常" in res.get("reply", ""), str(tested))
+        code, created_v = _req(base, "POST", "/api/models", {
+            "name": MOCK_VISION_MODEL, "kind": "vision",
+            "base_url": f"http://127.0.0.1:{mock_port}/v1",
+            "model": "mock-vision", "api_key": TEST_SECRET, "timeout": 15, "is_default": True,
+        })
+        added_vision_model_id = (created_v.get("model") or {}).get("id", "")
+        check("可保存看图模型（自检用）", code == 200 and bool(added_vision_model_id), str(created_v)[:100])
         print("3. 项目与分步确认闸门（解析 → 确认 → 策略 → 确认 → 收尾）")
         code, created_p = _req(base, "POST", "/api/projects", {
             "name": "工作室自检项目", "use_sample": True, "folder": TEST_PROJECT,
@@ -225,9 +248,26 @@ def run() -> int:
             url = state["confirmed"][0]["url"]
             code, md = _req(base, "GET", url)
             check("正式纪要带“已确认（用户）”并保留用户修改", code == 200 and "已确认（用户）" in md.get("_raw", "") and "主创补充" in md.get("_raw", ""), "")
-        code, _ = _req(base, "DELETE", f"/api/models/{added_model_id}")
+
+        print("6. 看图提建议：上传图片只生成 AI 建议，不自动改成果")
+        code, vis = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/vision", {
+            "role_id": "form", "filename": "草图.png", "question": "这张图有什么可借鉴？",
+            "image_data": TINY_PNG_DATAURL,
+        })
+        vreply = vis.get("reply") or {}
+        check("可上传图片并调用视觉模型", code == 200 and vreply.get("content") == "连接正常",
+              f"code={code} content={vreply.get('content')!r} err={vis.get('error')}")
+        check("看图回复标为“AI 建议（待确认）”", vreply.get("label") == "AI 建议（待确认）", str(vreply.get("label")))
+        img_url = vis.get("image_url") or ""
+        code_img, _blob = _req(base, "GET", img_url) if img_url else (0, {})
+        check("上传图片已保存并可打开", code_img == 200, str(img_url)[:80])
+        user_with_img = next((m for m in vis.get("messages", []) if m.get("role") == "user" and m.get("image_url")), {})
+        check("对话记录保留上传图片入口", bool(user_with_img.get("image_url")), "")
+        code1, _ = _req(base, "DELETE", f"/api/models/{added_model_id}")
         added_model_id = ""
-        check("模型可删除", code == 200, "")
+        code2, _ = _req(base, "DELETE", f"/api/models/{added_vision_model_id}")
+        added_vision_model_id = ""
+        check("模型可删除", code1 == 200 and code2 == 200, f"{code1}/{code2}")
     except Exception as exc:  # noqa: BLE001
         failed.append(("自检异常", repr(exc)))
         print(f"  ✗ 自检异常：{exc}")
@@ -235,10 +275,12 @@ def run() -> int:
         try:
             if added_model_id:
                 _req(base, "DELETE", f"/api/models/{added_model_id}")
-            if any(m.get("name") == MOCK_MODEL for m in (_req(base, "GET", "/api/models")[1].get("models", []))):
-                for m in _req(base, "GET", "/api/models")[1].get("models", []):
-                    if m.get("name") == MOCK_MODEL:
-                        _req(base, "DELETE", f"/api/models/{m['id']}")
+            if added_vision_model_id:
+                _req(base, "DELETE", f"/api/models/{added_vision_model_id}")
+            cur_models = _req(base, "GET", "/api/models")[1].get("models", [])
+            for m in cur_models:
+                if m.get("name") in (MOCK_MODEL, MOCK_VISION_MODEL):
+                    _req(base, "DELETE", f"/api/models/{m['id']}")
         except Exception:
             pass
         server.shutdown()

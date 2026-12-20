@@ -17,6 +17,8 @@
     chatMessages: [],
     chatRoleId: "assistant",
     chatBusy: false,
+    minutes: { draft: null, confirmed: [] },
+    minutesBusy: false,
     doctor: null,
     doctorLoading: false,
     pollTimer: null,
@@ -124,6 +126,7 @@
       await loadModels();
       if (!S.currentId && S.projects.length) S.currentId = S.projects[0].id;
       await loadChat();
+      await loadMinutes();
       renderTeam();
     } else if (S.page === "models") {
       await loadModels();
@@ -228,6 +231,14 @@
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/chat`);
       S.chatMessages = data.messages || [];
     } catch (e) { S.chatMessages = []; toast(e.message, "bad"); }
+  }
+
+  async function loadMinutes() {
+    if (!S.currentId) { S.minutes = { draft: null, confirmed: [] }; return; }
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/minutes`);
+      S.minutes = { draft: data.draft || null, confirmed: data.confirmed || [] };
+    } catch (e) { S.minutes = { draft: null, confirmed: [] }; }
   }
 
   async function runDoctor() {
@@ -657,6 +668,42 @@
   }
 
   // ---------- AI 员工与对话视图 ----------
+  function renderMinutes() {
+    const d = S.minutes.draft;
+    const confirmed = S.minutes.confirmed || [];
+    const confirmedHtml = confirmed.length ? `<div class="minutes-confirmed">
+      <div class="card-desc" style="margin-bottom:6px">已确认写入项目的纪要（正式文件）：</div>
+      ${confirmed.map((m) => `<a class="minutes-link" href="${esc(m.url)}" target="_blank" rel="noopener">
+        <span class="chip green">已确认（用户）</span>
+        <span>${esc(m.title)} · ${esc(m.at)}</span>
+        <span style="color:var(--accent)">打开 ↗</span>
+      </a>`).join("")}
+    </div>` : "";
+    return `<div class="card" style="margin-top:16px" id="minutes-card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">主创讨论纪要</h3>
+          <p class="card-desc">把上面的讨论整理成纪要草稿（AI 建议）→ 您可以直接修改 → 点确认后才写入项目正式文件。</p>
+        </div>
+        <button class="btn" id="btn-minutes-gen" ${S.minutesBusy ? "disabled" : ""}>${S.minutesBusy ? "整理中…" : (d ? "重新生成纪要（AI 建议）" : "整理成纪要（AI 建议）")}</button>
+      </div>
+      ${d ? `
+        <div class="minutes-draft">
+          <div class="btn-row" style="margin-bottom:8px">
+            <span class="chip amber">${esc(d.label || "AI 建议（待确认）")}</span>
+            <span class="hint">${d.edited ? "已包含您的手动修改" : "AI 草稿尚未确认"}${d.model_name ? " · 模型 " + esc(d.model_name) : ""}</span>
+          </div>
+          <textarea class="textarea" id="minutes-editor" style="min-height:230px">${esc(d.content)}</textarea>
+          <div class="btn-row" style="margin-top:10px">
+            <button class="btn" id="btn-minutes-save">保存我的修改</button>
+            <button class="btn primary" id="btn-minutes-confirm">确认并写入项目</button>
+            <span class="hint">确认前只保存在草稿区，不进入正式成果。</span>
+          </div>
+        </div>` : `<div class="hint" style="padding:6px 0 2px">${S.chatMessages.length ? "讨论已就绪，点击右上角按钮即可生成纪要草稿（需要文本模型）。" : "先在右侧和 AI 员工讨论，再回来整理纪要。"}</div>`}
+      ${confirmedHtml}
+    </div>`;
+  }
+
   function renderTeam() {
     const view = $("#view");
     if (!S.projects.length) {
@@ -704,6 +751,7 @@
           </div>
           <div class="role-grid">${roleCards}</div>
         </div>
+        <div>
         <div class="card chat-panel">
           <div class="chat-top">
             <div>
@@ -722,6 +770,8 @@
             <button class="btn primary" id="chat-send" ${S.chatBusy ? "disabled" : ""}>${S.chatBusy ? "思考中…" : "发送"}</button>
           </div>
           <div class="hint" style="margin-top:7px">AI 会带入任务书要点、成果状态与确认状态；回复仅作建议，不会自动改动任何成果。</div>
+        </div>
+        ${renderMinutes()}
         </div>
       </div>`;
     bindTeam();
@@ -761,6 +811,7 @@
     if (sel) sel.addEventListener("change", async () => {
       S.currentId = sel.value;
       await loadChat();
+      await loadMinutes();
       renderTeam();
     });
     const btn = $("#chat-send");
@@ -768,6 +819,48 @@
     const ta = $("#chat-input");
     if (ta) ta.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); sendChat(); }
+    });
+    const btnGen = $("#btn-minutes-gen");
+    if (btnGen) btnGen.addEventListener("click", async () => {
+      if (!S.currentId) return toast("请先选择项目", "bad");
+      if (!S.chatMessages.length) return toast("还没有对话内容，请先和 AI 员工讨论几句", "bad");
+      S.minutesBusy = true;
+      renderTeam();
+      try {
+        const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/minutes/generate`, { method: "POST", body: {} });
+        S.minutes = data.state;
+        S.minutesBusy = false;
+        renderTeam();
+        toast("纪要草稿已生成（AI 建议，待您确认）", "ok");
+      } catch (e) {
+        S.minutesBusy = false;
+        renderTeam();
+        toast(e.message, "bad");
+      }
+    });
+    const btnSave = $("#btn-minutes-save");
+    if (btnSave) btnSave.addEventListener("click", async () => {
+      const content = (($("#minutes-editor") || {}).value || "").trim();
+      if (!content) return toast("纪要内容不能为空", "bad");
+      try {
+        const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/minutes/draft`, { method: "POST", body: { content } });
+        S.minutes = data.state;
+        renderTeam();
+        toast("已保存您的修改；确认后才写入正式文件", "ok");
+      } catch (e) { toast(e.message, "bad"); }
+    });
+    const btnConfirmMinutes = $("#btn-minutes-confirm");
+    if (btnConfirmMinutes) btnConfirmMinutes.addEventListener("click", async () => {
+      const content = (($("#minutes-editor") || {}).value || "").trim();
+      if (!content) return toast("纪要内容不能为空", "bad");
+      if (!window.confirm("确认将这份纪要写入项目正式文件吗？确认后状态为“已确认（用户）”。")) return;
+      btnConfirmMinutes.disabled = true;
+      try {
+        const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/minutes/confirm`, { method: "POST", body: { content } });
+        S.minutes = data.state;
+        renderTeam();
+        toast("纪要已确认并写入项目正式文件", "ok");
+      } catch (e) { btnConfirmMinutes.disabled = false; toast(e.message, "bad"); }
     });
   }
 

@@ -98,7 +98,7 @@ def send_message(project_id: str, role_id: str, text: str) -> dict:
         if m.get("role") in ("user", "assistant") and m.get("content"):
             api_messages.append({"role": m["role"], "content": str(m["content"])[:3000]})
     api_messages.append({"role": "user", "content": text})
-    out = gateway.chat_with_fallback("text", api_messages, candidates, max_tokens=1024)
+    out = gateway.chat_with_fallback("text", api_messages, candidates, max_tokens=2048)
 
     user_msg = {
         "id": "u" + now_text().replace("-", "").replace(":", "").replace(" ", "")[-12:] + "u",

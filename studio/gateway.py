@@ -134,11 +134,15 @@ def chat_with_fallback(role: str, messages: list[dict], models: list[dict], max_
     """按默认优先、逐个尝试启用中的同类模型；全部失败抛出汇总错误。"""
     allowed = ("text", "vision") if role == "text" else (role,)
     candidates = [m for m in models if m.get("enabled", True) and m.get("kind") in allowed]
-    candidates.sort(key=lambda m: (not m.get("is_default", False), m.get("name", "")))
+    # 同类模型优先（文本优先于看图备用），同类内默认优先，再按名称稳定排序
+    candidates.sort(key=lambda m: (m.get("kind") != role, not m.get("is_default", False), m.get("name", "")))
     errors = []
     for cfg in candidates:
         try:
             out = chat_completion(cfg, messages, max_tokens=max_tokens)
+            if not (out.get("content") or "").strip():
+                errors.append(f"{cfg.get('name')}: 模型返回空正文（可能是推理模型 token 预算不足或上游限流）")
+                continue
             return {"ok": True, "model_id": cfg.get("id"), "model_name": cfg.get("name"), **out}
         except Exception as exc:  # noqa: BLE001
             errors.append(f"{cfg.get('name')}: {_sanitize(str(exc), cfg.get('api_key', ''))}")

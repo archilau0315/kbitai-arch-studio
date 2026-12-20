@@ -141,7 +141,7 @@ def run() -> int:
         code, created = _req(base, "POST", "/api/models", {
             "name": MOCK_MODEL, "kind": "text",
             "base_url": f"http://127.0.0.1:{mock_port}/v1",
-            "model": "mock-model", "api_key": TEST_SECRET, "timeout": 15,
+            "model": "mock-model", "api_key": TEST_SECRET, "timeout": 15, "is_default": True,
         })
         added_model_id = (created.get("model") or {}).get("id", "")
         check("模型可保存", code == 200 and bool(added_model_id), str(created))
@@ -201,11 +201,30 @@ def run() -> int:
             "role_id": "assistant", "text": "请用一句话总结任务书要点",
         })
         reply = chat_data.get("reply") or {}
-        check("对话可调用文本模型并回复", code == 200 and reply.get("content") == "连接正常", str(chat_data)[:120])
+        check("对话可调用文本模型并回复", code == 200 and reply.get("content") == "连接正常",
+              f"content={reply.get('content')!r} model={reply.get('model_name')!r}")
         check("AI 回复统一标为“AI 建议（待确认）”", reply.get("label") == "AI 建议（待确认）", str(reply.get("label")))
         check("对话自动带入项目上下文", "项目名称" in (chat_data.get("context_used") or ""), "")
         code, chat_load = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/chat")
         check("对话记录已保存并可读取", code == 200 and len(chat_load.get("messages", [])) >= 2, str(len(chat_load.get("messages", []))))
+
+        print("5. 讨论纪要：AI 草稿可编辑，用户确认后才写入正式文件")
+        code, gen = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/minutes/generate", {})
+        draft = (gen.get("state") or {}).get("draft") or {}
+        check("可生成 AI 纪要草稿", code == 200 and bool(draft.get("content")), str(gen)[:120])
+        check("草稿标注 AI 建议（待确认）", draft.get("label") == "AI 建议（待确认）", str(draft.get("label")))
+        edited_text = str(draft.get("content") or "") + "\n\n主创补充：优先确认总平面与退线。"
+        code, saved = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/minutes/draft", {"content": edited_text})
+        saved_draft = (saved.get("state") or {}).get("draft") or {}
+        check("可保存用户的手动修改", code == 200 and saved_draft.get("edited") is True and "主创补充" in saved_draft.get("content", ""), "")
+        check("确认前不写入正式纪要", not (saved.get("state") or {}).get("confirmed"), "")
+        code, confirmed = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/minutes/confirm", {"content": edited_text})
+        state = confirmed.get("state") or {}
+        check("用户确认后写入正纪要并清除草稿", code == 200 and state.get("draft") is None and len(state.get("confirmed", [])) == 1, str(state)[:100])
+        if state.get("confirmed"):
+            url = state["confirmed"][0]["url"]
+            code, md = _req(base, "GET", url)
+            check("正式纪要带“已确认（用户）”并保留用户修改", code == 200 and "已确认（用户）" in md.get("_raw", "") and "主创补充" in md.get("_raw", ""), "")
         code, _ = _req(base, "DELETE", f"/api/models/{added_model_id}")
         added_model_id = ""
         check("模型可删除", code == 200, "")

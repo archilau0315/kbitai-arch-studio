@@ -555,6 +555,49 @@ def run() -> int:
             added_kb_entry_id = ""
             check("已有知识可删除", code == 200 and del_e.get("total") == total0, str(del_e.get("total")))
 
+        print("7b. 知识库专题文件夹：可新建/改名/归类/删除，导入草稿可归属文件夹")
+        code, kb_f0 = _req(base, "GET", "/api/kb")
+        check("知识库接口带文件夹信息", code == 200 and isinstance(kb_f0.get("folders"), list) and "ungrouped" in kb_f0, str(kb_f0.get("folders"))[:80])
+        code, f1r = _req(base, "POST", "/api/kb/folders", {"name": "自检文件夹-规范"})
+        fid1 = (f1r.get("folder") or {}).get("id", "")
+        check("可新建知识文件夹", code == 200 and fid1 and any(x.get("id") == fid1 for x in f1r.get("folders", [])), str(f1r.get("folder"))[:80])
+        code, f2r = _req(base, "POST", "/api/kb/folders", {"name": "自检子文件夹-退线", "parent_id": fid1})
+        f2 = f2r.get("folder") or {}
+        fid2 = f2.get("id", "")
+        check("可新建第二层文件夹", code == 200 and fid2 and f2.get("parent_id") == fid1, str(f2)[:80])
+        code, f3r = _req(base, "POST", "/api/kb/folders", {"name": "自检第三层", "parent_id": fid2})
+        check("最多两层文件夹（第三层会提示）", code == 400 and "两层" in f3r.get("error", ""), str(f3r)[:80])
+        code, f1u = _req(base, "POST", f"/api/kb/folders/{fid1}", {"name": "自检文件夹-规范（改名）"})
+        check("知识文件夹可改名", code == 200 and any(x.get("id") == fid1 and "改名" in x.get("name", "") for x in f1u.get("folders", [])), "")
+        code, ae = _req(base, "POST", "/api/kb/entries", {
+            "category": "regulation", "title": "自检：文件夹归属测试", "summary": "验证知识条目可放入文件夹并显示文件夹名。",
+            "folder_id": fid2,
+        })
+        ae_entry = ae.get("entry") or {}
+        fid_entry = ae_entry.get("id", "")
+        check("新增知识可直接放入文件夹", code == 200 and ae_entry.get("folder_id") == fid2 and "自检子文件夹" in ae_entry.get("folder_name", ""), str(ae_entry)[:100])
+        check("文件夹统计已更新", any(x.get("id") == fid2 and x.get("count") == 1 for x in ae.get("folders", [])), "")
+        code, ue = _req(base, "POST", f"/api/kb/entries/{fid_entry}", {"folder_id": fid1})
+        check("已有知识可移动到其他文件夹", code == 200 and any(e.get("id") == fid_entry and e.get("folder_id") == fid1 for e in ue.get("entries", [])), "")
+        code, cd = _req(base, "DELETE", f"/api/kb/folders/{fid1}")
+        check("有子文件夹时不能直接删除", code == 400 and "子文件夹" in cd.get("error", ""), str(cd)[:80])
+        code, cd2 = _req(base, "DELETE", f"/api/kb/folders/{fid2}")
+        check("删除空子文件夹成功", code == 200 and all(x.get("id") != fid2 for x in cd2.get("folders", [])), "")
+        code, df = _req(base, "POST", "/api/kb/drafts/extract", {"text": sample, "source_name": "自检文件夹资料", "folder_id": fid1})
+        df_draft = next((d for d in df.get("drafts", []) if d.get("source") == "自检文件夹资料"), None)
+        check("文件夹导入的草稿带归属文件夹", code == 200 and df_draft is not None and df_draft.get("folder_id") == fid1, str(df_draft)[:80])
+        if df_draft:
+            code, cf2 = _req(base, "POST", f"/api/kb/drafts/{df_draft['id']}/confirm", {"folder_id": fid1})
+            ce = cf2.get("entry") or {}
+            check("草稿确认入库后保留文件夹归属", code == 200 and ce.get("folder_id") == fid1, str(ce)[:90])
+            if ce.get("id"):
+                _req(base, "DELETE", f"/api/kb/entries/{ce['id']}")
+        code, del_f1 = _req(base, "DELETE", f"/api/kb/folders/{fid1}")
+        moved = next((e for e in del_f1.get("entries", []) if e.get("id") == fid_entry), {})
+        check("删除文件夹不删知识，条目回到未分组", code == 200 and moved.get("folder_id") == "" and any(e.get("id") == fid_entry for e in del_f1.get("entries", [])), str(moved)[:90])
+        if fid_entry:
+            _req(base, "DELETE", f"/api/kb/entries/{fid_entry}")
+
         # Word 资料解析
         from docx import Document
         doc = Document()
@@ -616,6 +659,12 @@ def run() -> int:
             if added_kb_entry_id:
                 _req(base, "DELETE", f"/api/kb/entries/{added_kb_entry_id}")
             kb_cur = _req(base, "GET", "/api/kb")[1]
+            for e in kb_cur.get("entries", []):
+                if str(e.get("title", "")).startswith("自检"):
+                    _req(base, "DELETE", f"/api/kb/entries/{e['id']}")
+            for f in sorted(kb_cur.get("folders", []), key=lambda x: 1 if x.get("parent_id") else 0, reverse=True):
+                if str(f.get("name", "")).startswith("自检"):
+                    _req(base, "DELETE", f"/api/kb/folders/{f['id']}")
             for d in kb_cur.get("drafts", []):
                 if d.get("source") == "自检资料" or str(d.get("title", "")).startswith("自检"):
                     _req(base, "DELETE", f"/api/kb/drafts/{d['id']}")

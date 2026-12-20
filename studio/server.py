@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, board, chat, doctor, intents, knowledge, minutes, models, overrides, projects, refcards, roles, skillfactory, skills, tasks, templates, vision
+from . import __version__, board, chat, doctor, intents, kbfolders, knowledge, minutes, models, overrides, projects, refcards, roles, skillfactory, skills, tasks, templates, vision
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 
@@ -255,6 +255,17 @@ class StudioHandler(BaseHTTPRequestHandler):
             return self._json({"ok": True, **knowledge.get_state()})
         if parts == ["kb", "entries"] and method == "POST":
             return self._json({"ok": True, **knowledge.add_entry(self._body())})
+        if parts == ["kb", "folders"] and method == "POST":
+            body = self._body()
+            folder = kbfolders.create_folder(str(body.get("name") or ""), str(body.get("parent_id") or ""))
+            return self._json({"ok": True, "folder": folder, **knowledge.get_state()})
+        if len(parts) == 3 and parts[:2] == ["kb", "folders"]:
+            if method == "POST":
+                folder = kbfolders.rename_folder(parts[2], str(self._body().get("name") or ""))
+                return self._json({"ok": True, "folder": folder, **knowledge.get_state()})
+            if method == "DELETE":
+                removed = kbfolders.delete_folder(parts[2])
+                return self._json({"ok": True, **removed, **knowledge.get_state()})
         if len(parts) == 3 and parts[0] == "kb" and parts[1] == "entries":
             if method == "POST":
                 return self._json({"ok": True, **knowledge.update_entry(parts[2], self._body())})
@@ -267,7 +278,7 @@ class StudioHandler(BaseHTTPRequestHandler):
         if parts == ["kb", "drafts", "extract"] and method == "POST":
             body = self._body()
             return self._json({"ok": True, **knowledge.extract_drafts(
-                str(body.get("text") or ""), str(body.get("source_name") or ""))})
+                str(body.get("text") or ""), str(body.get("source_name") or ""), str(body.get("folder_id") or ""))})
         if len(parts) == 3 and parts[:2] == ["kb", "drafts"]:
             if method == "POST":
                 return self._json({"ok": True, **knowledge.update_draft(parts[2], self._body())})

@@ -358,6 +358,11 @@ button { cursor: pointer; }
 .kb-item-points { margin: 6px 0 0; padding-left: 18px; font-size: 12px; color: #6a6056; line-height: 1.6; }
 .kb-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 .kb-tag { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #f3eadf; color: #805031; }
+.kb-tag.folder { background: #eaf0f6; color: #3f5670; margin-left: 6px; vertical-align: middle; font-weight: 500; }
+.kb-folder-bar { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.kb-folder-chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 12.5px; color: var(--ink); cursor: pointer; }
+.kb-folder-chip:hover { border-color: #d3a17e; }
+.kb-folder-chip.active { background: #f6e6d6; border-color: #cf8f61; color: #7a3b16; font-weight: 600; }
 @media (max-width: 1120px) {
   .kb-columns { grid-template-columns: 1fr; }
 }

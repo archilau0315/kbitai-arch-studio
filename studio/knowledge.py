@@ -8,7 +8,7 @@ import threading
 import uuid
 from datetime import datetime
 
-from . import gateway, models
+from . import gateway, kbfolders, models
 from .paths import SETTINGS_DIR, SKILL_ROOT
 from .store import now_text, read_json, write_json
 
@@ -42,7 +42,11 @@ def _norm_lines(value) -> list[str]:
     return [s.strip(" -•\t") for s in str(value).splitlines() if s.strip(" -•\t")]
 
 
-def _public_entry(e: dict) -> dict:
+def _public_entry(e: dict, snap: dict | None = None) -> dict:
+    if snap is None:
+        snap = kbfolders.snapshot()
+    fid = snap["assignments"].get(e.get("id", ""), "")
+    fmap = {f.get("id"): f for f in snap["folders"]}
     return {
         "id": e.get("id", ""),
         "category": e.get("category", ""),
@@ -56,6 +60,8 @@ def _public_entry(e: dict) -> dict:
         "status": e.get("status", ""),
         "confidence": e.get("confidence", ""),
         "updated_at": e.get("updated_at", ""),
+        "folder_id": fid,
+        "folder_name": (fmap.get(fid) or {}).get("name", ""),
     }
 
 
@@ -75,6 +81,8 @@ def _save_drafts(drafts: list[dict]) -> None:
 def get_state(query: str = "", category: str = "") -> dict:
     query = (query or "").strip()
     category = (category or "").strip()
+    snap = kbfolders.snapshot()
+    assigns = snap["assignments"]
     with _LOCK:
         kb = v1_kb.load_kb()
         entries = kb.get("entries", [])
@@ -83,26 +91,38 @@ def get_state(query: str = "", category: str = "") -> dict:
         else:
             found = entries
         counts = {k: 0 for k in v1_common.CATEGORY_LABELS}
+        folder_counts: dict[str, int] = {}
         for e in entries:
             if e.get("category") in counts:
                 counts[e["category"]] += 1
+            fid = assigns.get(e.get("id", ""), "") or ""
+            folder_counts[fid] = folder_counts.get(fid, 0) + 1
         drafts = _load_drafts()
+    folders = [
+        {**f, "parent_id": f.get("parent_id") or "", "count": folder_counts.get(f.get("id"), 0)}
+        for f in snap["folders"]
+    ]
     return {
         "total": len(entries),
         "categories": [
             {"key": k, "label": label, "count": counts.get(k, 0)}
             for k, label in v1_common.CATEGORY_LABELS.items()
         ],
-        "entries": [_public_entry(e) for e in found],
+        "entries": [_public_entry(e, snap) for e in found],
         "shown": len(found),
         "drafts": drafts,
         "query": query,
         "category": category,
+        "folders": folders,
+        "ungrouped": folder_counts.get("", 0),
     }
 
 
 def add_entry(payload: dict) -> dict:
     payload = dict(payload or {})
+    fid = str(payload.get("folder_id") or "").strip()
+    if fid and not kbfolders.folder_id_valid(fid):
+        raise ValueError("所选文件夹不存在，请刷新后重试")
     with _LOCK:
         kb = v1_kb.load_kb()
         p = {
@@ -118,7 +138,9 @@ def add_entry(payload: dict) -> dict:
         }
         entry = v1_kb.add_entry(kb, p)
         v1_kb.save_kb(kb)
-        return {"entry": _public_entry(entry), **get_state()}
+    if fid:
+        kbfolders.set_entry_folder(entry.get("id", ""), fid)
+    return {"entry": _public_entry(entry), **get_state()}
 
 
 def update_entry(entry_id: str, payload: dict) -> dict:
@@ -135,7 +157,9 @@ def update_entry(entry_id: str, payload: dict) -> dict:
             p["content"] = _norm_lines(payload.get("content"))
         entry = v1_kb.update_entry(kb, entry_id, p)
         v1_kb.save_kb(kb)
-        return {"entry": _public_entry(entry), **get_state()}
+    if payload.get("folder_id") is not None:
+        kbfolders.set_entry_folder(entry.get("id", entry_id), str(payload.get("folder_id") or "").strip())
+    return {"entry": _public_entry(entry), **get_state()}
 
 
 def delete_entry(entry_id: str) -> dict:
@@ -143,6 +167,7 @@ def delete_entry(entry_id: str) -> dict:
         kb = v1_kb.load_kb()
         removed = v1_kb.delete_entry(kb, entry_id)
         v1_kb.save_kb(kb)
+    kbfolders.remove_entry_assign(removed.get("id", entry_id))
     return {"removed": removed.get("id", entry_id), **get_state()}
 
 
@@ -246,13 +271,14 @@ def _extract_cards(raw: str) -> list[dict]:
     return out
 
 
-def extract_drafts(text: str, source_name: str = "") -> dict:
+def extract_drafts(text: str, source_name: str = "", folder_id: str = "") -> dict:
     text = (text or "").strip()
     if len(text) < 20:
         raise ValueError("请先提供至少 20 字的资料内容（可粘贴文字或选择 .md / .txt 文件）")
     if len(text) > MAX_TEXT:
         raise ValueError(f"资料单次请控制在 {MAX_TEXT} 字以内，可分段整理")
     source_name = (source_name or "").strip() or "导入资料"
+    fid = kbfolders.folder_id_valid(folder_id)
     candidates = models.secret_models_for_role("text")
     if not candidates:
         raise ValueError("尚未配置文本模型，请先到“模型设置”添加并测试连接")
@@ -286,6 +312,7 @@ def extract_drafts(text: str, source_name: str = "") -> dict:
                 "content": c["content"],
                 "source": source_name,
                 "source_type": "导入资料",
+                "folder_id": fid,
                 "applicability": c["applicability"],
                 "confidence": c["confidence"],
                 "label": LABEL_PENDING,
@@ -321,6 +348,11 @@ def update_draft(draft_id: str, payload: dict) -> dict:
             target["content"] = _norm_lines(payload.get("content"))[:12]
         if payload.get("source") is not None:
             target["source"] = str(payload.get("source")).strip()[:120] or target.get("source", "")
+        if payload.get("folder_id") is not None:
+            fid = str(payload.get("folder_id") or "").strip()
+            if fid and not kbfolders.folder_id_valid(fid):
+                raise ValueError("所选文件夹不存在，请刷新后重试")
+            target["folder_id"] = fid
         target["edited"] = True
         target["updated_at"] = now_text()
         _save_drafts(drafts)
@@ -361,6 +393,9 @@ def confirm_draft(draft_id: str, payload: dict | None = None) -> dict:
             "status": "reference",
         })
         v1_kb.save_kb(kb)
+        fid = kbfolders.folder_id_valid(merged.get("folder_id"))
+        if fid:
+            kbfolders.set_entry_folder(entry.get("id", ""), fid)
         drafts = [d for d in drafts if d.get("id") != draft_id]
         _save_drafts(drafts)
     return {"entry": _public_entry(entry), **get_state()}

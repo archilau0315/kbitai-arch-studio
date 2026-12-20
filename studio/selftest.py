@@ -716,6 +716,24 @@ def run() -> int:
         finally:
             shutil.rmtree(pdir, ignore_errors=True)
 
+        print("8c. 协作画布插件面板：插件结果作为参考卡片放到画布，可改可删")
+        code, bd_before = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board")
+        n_before = len(bd_before.get("cards", []))
+        code, bpr = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/plugins/drawing-checklist/run", {})
+        bcard = bpr.get("card") or {}
+        check("画布上运行插件生成“插件结果”卡片", code == 200 and bcard.get("type") == "plugin" and "仅供参考" in (bcard.get("label") or "") and "交付自检清单" in (bcard.get("text") or "") and len(bpr.get("cards", [])) == n_before + 1, str(bcard)[:100])
+        bcid = bcard.get("id", "")
+        if bcid:
+            code, bu = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{bcid}", {"text": "自检：主创手动修改插件结果"})
+            check("插件结果卡片可手动编辑", code == 200 and any(c.get("id") == bcid and "主创手动修改" in (c.get("text") or "") for c in bu.get("cards", [])), "")
+        _req(base, "POST", "/api/plugins/drawing-checklist/toggle", {"enabled": False})
+        code, bpr_off = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/plugins/drawing-checklist/run", {})
+        check("插件停用后画布面板不能运行它", code == 400 and "停用" in bpr_off.get("error", ""), str(bpr_off)[:80])
+        _req(base, "POST", "/api/plugins/drawing-checklist/toggle", {"enabled": True})
+        if bcid:
+            code, bd_del = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{bcid}")
+            check("插件结果卡片可删除", code == 200 and all(c.get("id") != bcid for c in bd_del.get("cards", [])), "")
+
         code1, _ = _req(base, "DELETE", f"/api/models/{added_model_id}")
         added_model_id = ""
         code2, _ = _req(base, "DELETE", f"/api/models/{added_vision_model_id}")

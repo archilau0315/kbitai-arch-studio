@@ -37,6 +37,9 @@
     tplAssets: [],
     tplApps: [],
     tplBusy: false,
+    boardPlugins: [],
+    boardPluginPanel: false,
+    boardPluginBusy: "",
     plugins: [],
     pluginsBusy: false,
     pluginRun: null,
@@ -173,6 +176,7 @@
       if (!S.currentId && S.projects.length) S.currentId = S.projects[0].id;
       await loadBoard();
       await loadBoardAssets();
+      await loadBoardPlugins();
       renderCollab();
     } else if (S.page === "models") {
       await loadModels();
@@ -2275,6 +2279,13 @@
     } catch (e) { S.board = []; toast(e.message, "bad"); }
   }
 
+  async function loadBoardPlugins() {
+    try {
+      const data = await api("/api/plugins");
+      S.boardPlugins = (data.plugins || []).filter((p) => p.healthy && p.enabled);
+    } catch (e) { S.boardPlugins = []; }
+  }
+
   async function loadBoardAssets() {
     if (!S.currentId) { S.boardAssets = []; return; }
     try {
@@ -2312,13 +2323,14 @@
   function renderBoardCard(c) {
     const isReply = c.type === "reply";
     const isImage = c.type === "image";
+    const isPlugin = c.type === "plugin";
     const editing = !!S.boardEditing[c.id];
     const asking = !!S.boardAsk[c.id];
-    let cls = "bcard " + (isReply ? "reply" : isImage ? "image" : "opinion");
+    let cls = "bcard " + (isReply ? "reply" : isImage ? "image" : isPlugin ? "plugin" : "opinion");
     if (c.status === "confirmed") cls += " confirmed";
     if (c.status === "resolved") cls += " resolved";
-    const chipCls = isImage ? "blue" : (c.status === "confirmed" || c.status === "resolved" ? "green" : "amber");
-    const labelText = c.label || (isImage ? "项目成果图" : isReply ? "AI 建议（待确认）" : "用户提出");
+    const chipCls = isImage ? "blue" : isPlugin ? "slate" : (c.status === "confirmed" || c.status === "resolved" ? "green" : "amber");
+    const labelText = c.label || (isImage ? "项目成果图" : isReply ? "AI 建议（待确认）" : isPlugin ? "插件结果（仅供参考）" : "用户提出");
     if (isImage) {
       return `<div class="${cls}" data-bd-card="${esc(c.id)}" data-parent="" data-x="${Number(c.x) || 0}" data-y="${Number(c.y) || 0}" style="left:${Number(c.x) || 0}px;top:${Number(c.y) || 0}px">
         <div class="bcard-head" title="按住这里可拖动卡片">
@@ -2346,6 +2358,9 @@
       actions.push(`<button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>`);
       if (c.status !== "confirmed") actions.push(`<button class="btn primary" data-bd-confirm="${esc(c.id)}">确认采用</button>`);
       actions.push(`<button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
+    } else if (isPlugin) {
+      actions.push(`<button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>`);
+      actions.push(`<button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
     } else {
       actions.push(`<button class="btn primary" data-bd-ask="${esc(c.id)}" ${asking ? "disabled" : ""}>${asking ? "AI 回应中…" : "请 AI 回应"}</button>`);
       actions.push(`<button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>`);
@@ -2353,6 +2368,7 @@
       actions.push(`<button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
     }
     const meta = [
+      isPlugin && c.title ? `插件：${esc(c.title)}` : "",
       c.role_name ? `AI 员工：${esc(c.role_name)}` : "",
       isReply && c.model_name ? `模型：${esc(c.model_name)}` : "",
       isReply && c.status === "confirmed" ? "已带入后续 AI 对话" : "",
@@ -2409,6 +2425,7 @@
         </div>
         <div class="btn-row">
           <button class="btn" id="btn-bd-picker">${S.boardPicker ? "收起图片选择" : "添加项目图纸/效果图"}</button>
+          <button class="btn" id="btn-bd-plugins">${S.boardPluginPanel ? "收起插件面板" : "插件面板（" + (S.boardPlugins || []).length + "）"}</button>
           <button class="btn" data-bd-zoom="in">放大</button>
           <button class="btn" data-bd-zoom="out">缩小</button>
           <button class="btn" data-bd-zoom="reset">复位视图</button>
@@ -2425,6 +2442,11 @@
           <button class="btn primary" id="btn-bd-add-images" ${S.boardImgBusy ? "disabled" : ""}>${S.boardImgBusy ? "添加中…" : "添加所选图片到画布"}</button>
           <span class="hint">共 ${(S.boardAssets || []).length} 张可选素材。</span>
         </div>` : `<div class="hint">这个项目里还没有可铺展的图纸或效果图。先在“工作台”跑完绘图步骤，或上传图片后再来。</div>`}
+      </div>` : ""}
+      ${S.boardPluginPanel ? `<div class="card" style="margin-bottom:10px;padding:12px 15px">
+        <div class="card-desc" style="margin-bottom:7px">点一个已启用的插件，在当前项目上试运行，结果会作为一张“插件结果（仅供参考）”卡片放到画布下方；只作参考，不改动项目成果文件。插件管理请到左侧“插件”页。</div>
+        ${(S.boardPlugins || []).length ? `<div class="btn-row">${S.boardPlugins.map((p) => `<button class="btn" data-bd-plugin="${esc(p.id)}" ${S.boardPluginBusy ? "disabled" : ""}>${S.boardPluginBusy === p.id ? "运行中…" : "运行：" + esc(p.name)}</button>`).join("")}</div>
+          <div class="hint" style="margin-top:6px">${S.boardPlugins.map((p) => esc(p.name) + "（权限：" + esc((p.permissions || []).join("、") || "未声明") + "）").join("　")}</div>` : `<div class="hint">还没有已启用且健康的插件。可到左侧“插件”页查看示例插件或启用插件。</div>`}
       </div>` : ""}
       <div class="board-stage" id="board-stage">
         <div class="board-world" id="board-world">
@@ -2456,6 +2478,29 @@
       if (S.boardPicker) await loadBoardAssets();
       renderCollab();
     });
+    const pluginPanelBtn = $("#btn-bd-plugins");
+    if (pluginPanelBtn) pluginPanelBtn.addEventListener("click", async () => {
+      S.boardPluginPanel = !S.boardPluginPanel;
+      if (S.boardPluginPanel) await loadBoardPlugins();
+      renderCollab();
+    });
+    $$("[data-bd-plugin]").forEach((btn) => btn.addEventListener("click", async () => {
+      const pluginId = btn.dataset.bdPlugin;
+      if (S.boardPluginBusy || !S.currentId) return;
+      S.boardPluginBusy = pluginId;
+      renderCollab();
+      try {
+        const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/plugins/${encodeURIComponent(pluginId)}/run`, { method: "POST", body: {} });
+        S.board = data.cards || [];
+        S.boardPluginBusy = "";
+        renderCollab();
+        toast("插件已运行，结果卡片已放到画布下方（仅供参考）", "ok");
+      } catch (e) {
+        S.boardPluginBusy = "";
+        renderCollab();
+        toast(e.message, "bad");
+      }
+    }));
     const addImgsBtn = $("#btn-bd-add-images");
     if (addImgsBtn) addImgsBtn.addEventListener("click", async () => {
       const sel = $("#bd-assets");

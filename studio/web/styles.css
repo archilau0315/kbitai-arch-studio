@@ -370,6 +370,8 @@ button { cursor: pointer; }
 .plugin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
 .plugin-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 15px 16px; box-shadow: 0 1px 2px rgba(40, 28, 18, 0.04); }
 .plugin-card.bad { border-color: #e0b5a6; background: #fdf8f5; }
+.bcard.plugin { border-color: #a9bfd3; }
+.bcard.plugin .bcard-head { background: #eef3f8; }
 .plugin-result { margin: 0; padding: 12px 14px; background: #faf6ef; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 13px; line-height: 1.75; color: var(--ink); white-space: pre-wrap; word-break: break-word; max-height: 420px; overflow: auto; }
 @media (max-width: 1120px) {
   .kb-columns { grid-template-columns: 1fr; }

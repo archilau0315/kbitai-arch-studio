@@ -14,6 +14,7 @@ LABEL_USER = "用户提出"
 LABEL_AI = "AI 建议（待确认）"
 LABEL_CONFIRMED = "已确认（用户）"
 LABEL_IMAGE = "项目成果图"
+LABEL_PLUGIN = "插件结果（仅供参考）"
 IMG_W = 420
 MAX_IMAGES = 12
 
@@ -138,6 +139,43 @@ def add_image_cards(project_id: str, source_rels, title: str = "") -> dict:
             created.append(card)
         _save(root, cards)
     return {"created": created, "cards": cards}
+
+
+def add_plugin_result(project_id: str, run: dict, x=None, y=None) -> dict:
+    """把插件试运行结果作为一张参考卡片放到画布下方，不改动项目成果文件。"""
+    root = _root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    text = str((run or {}).get("result") or "").strip()
+    if not text:
+        raise ValueError("插件没有返回任何内容")
+    with _LOCK:
+        cards = _load(root)
+        if x is None:
+            x = 120
+        if y is None:
+            bottoms = []
+            for c in cards:
+                if c.get("type") == "image":
+                    bottoms.append(float(c.get("y", 0)) + float(c.get("h", 300) or 300))
+                else:
+                    bottoms.append(float(c.get("y", 0)) + 280)
+            y = (max(bottoms) + 60) if cards else 120
+        card = {
+            "id": "bd" + uuid.uuid4().hex[:8],
+            "type": "plugin",
+            "title": str(run.get("plugin_name") or "插件结果")[:80],
+            "plugin_id": str(run.get("plugin_id") or ""),
+            "text": text[:2500],
+            "x": _clamp(x), "y": _clamp(y),
+            "label": LABEL_PLUGIN,
+            "status": "done",
+            "at": now_text(),
+            "updated_at": now_text(),
+        }
+        cards.append(card)
+        _save(root, cards)
+    return {"card": card, "cards": cards}
 
 
 def ask_ai(project_id: str, card_id: str) -> dict:

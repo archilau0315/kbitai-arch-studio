@@ -188,6 +188,9 @@ class StudioHandler(BaseHTTPRequestHandler):
             return self._json({"ok": True, **board.save_positions(parts[1], self._body().get("positions") or {})})
         if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and parts[5] == "ask" and method == "POST":
             return self._json({"ok": True, **board.ask_ai(parts[1], parts[4])})
+        if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "plugins" and parts[5] == "run" and method == "POST":
+            run = plugins.run_plugin(parts[4], parts[1])
+            return self._json({"ok": True, "run": run, **board.add_plugin_result(parts[1], run)})
         if len(parts) == 5 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards":
             if method == "POST":
                 return self._json({"ok": True, **board.update_card(parts[1], parts[4], self._body())})

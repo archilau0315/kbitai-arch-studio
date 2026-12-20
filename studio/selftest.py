@@ -43,12 +43,36 @@ class _MockLLM(BaseHTTPRequestHandler):
 
     def do_POST(self):
         n = int(self.headers.get("Content-Length") or 0)
-        self.rfile.read(n)
+        raw = self.rfile.read(n).decode("utf-8", errors="replace")
         if self.path.endswith("/chat/completions") and self.headers.get("Authorization") == f"Bearer {TEST_SECRET}":
+            content = "连接正常"
+            prompt = raw
+            try:
+                parsed = json.loads(raw)
+                parts = []
+                for m in parsed.get("messages", []):
+                    c = m.get("content")
+                    if isinstance(c, str):
+                        parts.append(c)
+                    elif isinstance(c, list):
+                        parts.extend(str(x.get("text", "")) for x in c if isinstance(x, dict))
+                prompt = " ".join(parts)
+            except Exception:
+                pass
+            if "知识卡片" in prompt and "JSON" in prompt:
+                content = json.dumps([{
+                    "category": "regulation",
+                    "title": "自检：退线控制要点",
+                    "summary": "自检摘要：建筑退线需满足地方规划要求，具体数值待核实。",
+                    "tags": ["自检", "退线"],
+                    "content": ["自检要点一：按道路等级核对退线", "自检要点二：最终以正式规定为准"],
+                    "applicability": "方案设计参考",
+                    "confidence": "medium",
+                }], ensure_ascii=False)
             body = {
                 "id": "mock-1",
                 "model": "mock-model",
-                "choices": [{"index": 0, "message": {"role": "assistant", "content": "连接正常"}}],
+                "choices": [{"index": 0, "message": {"role": "assistant", "content": content}}],
                 "usage": {"total_tokens": 8},
             }
             data = json.dumps(body).encode("utf-8")
@@ -131,6 +155,7 @@ def run() -> int:
     project_dir = PROJECTS_DIR / TEST_PROJECT
     added_model_id = ""
     added_vision_model_id = ""
+    added_kb_entry_id = ""
 
     try:
         print("1. 基础页面与技能清单")
@@ -275,6 +300,40 @@ def run() -> int:
         check("上传图片已保存并可打开", code_img == 200, str(img_url)[:80])
         user_with_img = next((m for m in vis.get("messages", []) if m.get("role") == "user" and m.get("image_url")), {})
         check("对话记录保留上传图片入口", bool(user_with_img.get("image_url")), "")
+
+        print("7. 知识库：导入资料生成 AI 建议卡片，可修改、确认后入库、可删")
+        code, kb0 = _req(base, "GET", "/api/kb")
+        total0 = kb0.get("total", 0)
+        check("知识库可读取且带 8 个类别", code == 200 and total0 >= 40 and len(kb0.get("categories", [])) == 8, str(total0))
+        sample = ("某市规划管理技术规定：建筑退让道路红线距离按道路等级确定，主要道路不少于 10 米；"
+                  "绿地率按用地面积计算，屋顶绿化折算比例需按地方规定执行，具体条款以正式文件为准。")
+        code, ext = _req(base, "POST", "/api/kb/drafts/extract", {"text": sample, "source_name": "自检资料"})
+        drafts = ext.get("drafts") or []
+        check("导入资料可生成 AI 建议知识草稿", code == 200 and len(drafts) == 1, str(ext)[:160])
+        check("知识草稿标为 AI 建议（待确认）", bool(drafts) and drafts[0].get("label") == "AI 建议（待确认）", "")
+        did = drafts[0].get("id", "") if drafts else ""
+        if did:
+            code, upd = _req(base, "POST", f"/api/kb/drafts/{did}", {
+                "title": "自检：退线控制要点（主创已修改）",
+                "summary": "我方补充：主要道路退线不少于 10 米，最终以正式规定为准。",
+            })
+            d2 = next((d for d in upd.get("drafts", []) if d.get("id") == did), {})
+            check("AI 草稿可手动修改", code == 200 and "主创已修改" in d2.get("title", ""), str(d2)[:90])
+            check("确认前不会进入正式知识库", all(e.get("title") != "自检：退线控制要点（主创已修改）" for e in upd.get("entries", [])), "")
+            code, conf = _req(base, "POST", f"/api/kb/drafts/{did}/confirm", {
+                "title": "自检：退线控制要点（主创已修改）",
+                "summary": "我方补充：主要道路退线不少于 10 米，最终以正式规定为准。",
+            })
+            check("用户确认后入库并移除草稿", code == 200 and conf.get("total") == total0 + 1 and not any(d.get("id") == did for d in conf.get("drafts", [])), str(conf.get("total")))
+            new_entry = conf.get("entry") or {}
+            added_kb_entry_id = new_entry.get("id", "")
+            check("入库知识保留修改内容与类别", "主创已修改" in new_entry.get("title", "") and new_entry.get("category") == "regulation", str(new_entry)[:100])
+            code, upd_e = _req(base, "POST", f"/api/kb/entries/{added_kb_entry_id}", {"summary": "主创二次修改摘要"})
+            check("已有知识可修改", code == 200 and any(e.get("id") == added_kb_entry_id and e.get("summary") == "主创二次修改摘要" for e in upd_e.get("entries", [])), "")
+            code, del_e = _req(base, "DELETE", f"/api/kb/entries/{added_kb_entry_id}")
+            added_kb_entry_id = ""
+            check("已有知识可删除", code == 200 and del_e.get("total") == total0, str(del_e.get("total")))
+
         code1, _ = _req(base, "DELETE", f"/api/models/{added_model_id}")
         added_model_id = ""
         code2, _ = _req(base, "DELETE", f"/api/models/{added_vision_model_id}")
@@ -293,6 +352,12 @@ def run() -> int:
             for m in cur_models:
                 if m.get("name") in (MOCK_MODEL, MOCK_VISION_MODEL):
                     _req(base, "DELETE", f"/api/models/{m['id']}")
+            if added_kb_entry_id:
+                _req(base, "DELETE", f"/api/kb/entries/{added_kb_entry_id}")
+            kb_cur = _req(base, "GET", "/api/kb")[1]
+            for d in kb_cur.get("drafts", []):
+                if d.get("source") == "自检资料" or str(d.get("title", "")).startswith("自检"):
+                    _req(base, "DELETE", f"/api/kb/drafts/{d['id']}")
         except Exception:
             pass
         server.shutdown()

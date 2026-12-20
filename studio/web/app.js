@@ -21,6 +21,11 @@
     minutesBusy: false,
     visionBusy: false,
     intents: [],
+    kb: null,
+    kbQuery: "",
+    kbCategory: "",
+    kbEditing: null,
+    kbExtractBusy: false,
     doctor: null,
     doctorLoading: false,
     pollTimer: null,
@@ -30,6 +35,7 @@
     workbench: ["工作台", "AI 提建议、做执行；您来确认、修改与拍板。"],
     team: ["AI 员工", "和 AI 员工讨论方案：它们只提建议，最终由您拍板。"],
     models: ["模型设置", "用您自己的模型账号；密钥只在本机加密保存。"],
+    kb: ["知识库", "随时增删改查设计知识；导入资料由 AI 整理为建议卡片，您确认后才入库。"],
     skills: ["技能清单", "把大流程拆成 9 个小步骤，可单独执行、单独确认。"],
     doctor: ["环境自检", "检查绘图、浏览器、视频与加密环境是否就绪。"],
   };
@@ -134,6 +140,9 @@
     } else if (S.page === "models") {
       await loadModels();
       renderModels();
+    } else if (S.page === "kb") {
+      await loadKb();
+      renderKb();
     } else if (S.page === "skills") {
       await loadSkills();
       renderSkills();
@@ -964,6 +973,288 @@
         renderTeam();
         toast("纪要已确认并写入项目正式文件", "ok");
       } catch (e) { btnConfirmMinutes.disabled = false; toast(e.message, "bad"); }
+    });
+  }
+
+  // ---------- 知识库视图 ----------
+  async function loadKb() {
+    try {
+      const data = await api("/api/kb");
+      S.kb = data;
+    } catch (e) {
+      S.kb = { total: 0, categories: [], entries: [], drafts: [] };
+      toast(e.message, "bad");
+    }
+  }
+
+  function kbCategories() {
+    return (S.kb && S.kb.categories) || [
+      { key: "regulation", label: "规范标准" }, { key: "principle", label: "设计原理" },
+      { key: "typology", label: "类型策略" }, { key: "case", label: "案例参考" },
+      { key: "material", label: "材料构造" }, { key: "climate", label: "气候地域" },
+      { key: "presentation", label: "表达汇报" }, { key: "lesson", label: "经验复盘" },
+    ];
+  }
+
+  function kbCatOptions(selected) {
+    return kbCategories().map((c) => `<option value="${esc(c.key)}" ${c.key === selected ? "selected" : ""}>${esc(c.label)}</option>`).join("");
+  }
+
+  function renderKbEditForm() {
+    const e = S.kbEditing;
+    if (!e) return `<button class="btn" id="btn-kb-new">＋ 新增一条知识</button>`;
+    return `<div class="kb-edit-card">
+      <div class="card-desc" style="margin-bottom:8px">${e.id ? "修改知识：" + esc(e.id) : "新增一条知识（由您直接确认）"}</div>
+      <div class="kb-form">
+        <label>类别<select class="select" data-ef="category">${kbCatOptions(e.category || "principle")}</select></label>
+        <label>标题<input class="input" data-ef="title" maxlength="120" value="${esc(e.title || "")}" /></label>
+        <label class="wide">摘要<textarea class="textarea" data-ef="summary" style="min-height:64px">${esc(e.summary || "")}</textarea></label>
+        <label>标签（逗号分隔）<input class="input" data-ef="tags" value="${esc(e.tags || "")}" /></label>
+        <label>来源<input class="input" data-ef="source" value="${esc(e.source || "主创补充")}" /></label>
+        <label class="wide">要点（每行一条）<textarea class="textarea" data-ef="content" style="min-height:76px">${esc(e.content || "")}</textarea></label>
+      </div>
+      <div class="btn-row" style="margin-top:9px">
+        <button class="btn primary" id="btn-kb-save">${e.id ? "保存修改" : "确认新增"}</button>
+        <button class="btn" id="btn-kb-cancel">取消</button>
+      </div>
+    </div>`;
+  }
+
+  function renderKb() {
+    const view = $("#view");
+    const kb = S.kb || { total: 0, categories: [], entries: [], drafts: [] };
+    const cats = kbCategories();
+    const q = (S.kbQuery || "").trim().toLowerCase();
+    const entries = (kb.entries || []).filter((e) => {
+      if (S.kbCategory && e.category !== S.kbCategory) return false;
+      if (!q) return true;
+      return [e.id, e.title, e.summary, (e.tags || []).join(" "), e.source, (e.content || []).join(" ")]
+        .join(" ").toLowerCase().includes(q);
+    });
+    const drafts = kb.drafts || [];
+    const draftHtml = drafts.length ? drafts.map((d) => `
+      <div class="kb-draft" data-draft-card="${esc(d.id)}">
+        <div class="btn-row" style="margin-bottom:7px">
+          <span class="chip amber">${esc(d.label || "AI 建议（待确认）")}</span>
+          <span class="hint">${d.edited ? "已包含您的手动修改" : "AI 草稿，尚未入库"} · 来源 ${esc(d.source || "导入资料")}${d.model_name ? " · 模型 " + esc(d.model_name) : ""}</span>
+        </div>
+        <div class="kb-form">
+          <label>类别<select class="select" data-df="category">${kbCatOptions(d.category)}</select></label>
+          <label>标题<input class="input" data-df="title" maxlength="120" value="${esc(d.title || "")}" /></label>
+          <label class="wide">摘要<textarea class="textarea" data-df="summary" style="min-height:62px">${esc(d.summary || "")}</textarea></label>
+          <label>标签（逗号分隔）<input class="input" data-df="tags" value="${esc((d.tags || []).join(", "))}" /></label>
+          <label>来源<input class="input" data-df="source" value="${esc(d.source || "")}" /></label>
+          <label class="wide">要点（每行一条）<textarea class="textarea" data-df="content" style="min-height:72px">${esc((d.content || []).join("\n"))}</textarea></label>
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn" data-draft-save="${esc(d.id)}">保存我的修改</button>
+          <button class="btn primary" data-draft-confirm="${esc(d.id)}">确认入库</button>
+          <button class="btn" data-draft-del="${esc(d.id)}">删除草稿</button>
+        </div>
+      </div>`).join("") : `<div class="hint">暂无待确认草稿。在下面粘贴资料或选择 .md / .txt 文件，AI 会整理成建议卡片。</div>`;
+
+    const entriesHtml = entries.length ? entries.map((e) => `
+      <div class="kb-item">
+        <div class="kb-item-head">
+          <div class="btn-row" style="gap:6px">
+            <span class="chip">${esc(e.category_label || e.category)}</span>
+            <span class="hint">${esc(e.id)} · 来源：${esc(e.source || "—")}${e.source_type ? "（" + esc(e.source_type) + "）" : ""}</span>
+          </div>
+          <div class="btn-row" style="gap:6px">
+            <button class="btn" data-kb-edit="${esc(e.id)}">编辑</button>
+            <button class="btn danger" data-kb-del="${esc(e.id)}">删除</button>
+          </div>
+        </div>
+        <div class="kb-item-title">${esc(e.title)}</div>
+        <div class="kb-item-summary">${esc(e.summary)}</div>
+        ${(e.content || []).length ? `<ul class="kb-item-points">${e.content.slice(0, 6).map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
+        ${(e.tags || []).length ? `<div class="kb-tags">${e.tags.map((t) => `<span class="kb-tag">#${esc(t)}</span>`).join("")}</div>` : ""}
+      </div>`).join("") : `<div class="empty">没有匹配的知识条目。可以换个关键词，或点“清除筛选”。</div>`;
+
+    view.innerHTML = `
+      <div class="principle-banner" style="margin-top:0">
+        <span>◆</span>
+        <div><b>知识库是设计依据：</b>您可随时新增、修改、删除知识；导入资料时 AI 只生成“AI 建议（待确认）”卡片，您确认后才入库，也可以先手动修改。</div>
+      </div>
+      <div class="kb-stats">
+        <div class="kb-stat"><b>${kb.total || 0}</b><span>知识条目</span></div>
+        ${cats.map((c) => `<button class="kb-stat cat ${S.kbCategory === c.key ? "active" : ""}" data-kb-cat="${esc(c.key)}" title="只看该类知识"><b>${c.count || 0}</b><span>${esc(c.label)}</span></button>`).join("")}
+        <div class="kb-stat"><b>${drafts.length}</b><span>待确认草稿</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">导入资料，让 AI 整理成知识卡片</h3>
+            <p class="card-desc">支持粘贴文字，或选择 .md / .txt 文件；生成的是“AI 建议（待确认）”草稿，确认后才进入知识库。</p>
+          </div>
+          <label class="btn" style="cursor:pointer">选择 .md / .txt 文件<input type="file" id="kb-import-file" accept=".md,.txt,.markdown,text/plain" style="display:none" /></label>
+        </div>
+        <div class="kb-import-row">
+          <input class="input" id="kb-import-source" placeholder="资料名称（例如：某市规划技术规定 / 案例文章标题）" style="max-width:420px" />
+          <button class="btn primary" id="btn-kb-extract" ${S.kbExtractBusy ? "disabled" : ""}>${S.kbExtractBusy ? "AI 整理中…" : "AI 整理为知识卡片（AI 建议）"}</button>
+        </div>
+        <textarea class="textarea" id="kb-import-text" placeholder="把资料文字粘贴到这里（至少 20 字；单次建议不超过 12000 字）…" style="min-height:110px;margin-top:8px"></textarea>
+        <div class="kb-draft-list" style="margin-top:12px">${draftHtml}</div>
+      </div>
+
+      <div class="kb-columns" style="margin-top:14px">
+        <div class="card">
+          <div class="card-head">
+            <div><h3 class="card-title">新增 / 修改知识</h3><p class="card-desc">直接编辑即生效（属于您确认的知识）；也可以先点右侧条目里的“编辑”。</p></div>
+          </div>
+          ${renderKbEditForm()}
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div><h3 class="card-title">现有知识（${entries.length} / ${kb.total || 0}）</h3><p class="card-desc">${S.kbCategory ? "当前只看：" + esc((cats.find((c) => c.key === S.kbCategory) || {}).label || S.kbCategory) : "显示全部类别"}</p></div>
+            <div class="btn-row">
+              <input class="input" id="kb-search-input" value="${esc(S.kbQuery || "")}" placeholder="搜索标题 / 摘要 / 标签…" style="width:210px;padding:7px 9px" />
+              <button class="btn" id="btn-kb-search">搜索</button>
+              <button class="btn" id="btn-kb-clear">清除筛选</button>
+            </div>
+          </div>
+          <div class="kb-list">${entriesHtml}</div>
+        </div>
+      </div>`;
+    bindKb();
+  }
+
+  function bindKb() {
+    $$("[data-kb-cat]").forEach((b) => b.addEventListener("click", () => {
+      S.kbCategory = S.kbCategory === b.dataset.kbCat ? "" : b.dataset.kbCat;
+      renderKb();
+    }));
+    const search = $("#kb-search-input");
+    const doSearch = () => { S.kbQuery = (search && search.value || "").trim(); renderKb(); };
+    const btnSearch = $("#btn-kb-search");
+    if (btnSearch) btnSearch.addEventListener("click", doSearch);
+    if (search) search.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); doSearch(); } });
+    const btnClear = $("#btn-kb-clear");
+    if (btnClear) btnClear.addEventListener("click", () => {
+      S.kbQuery = ""; S.kbCategory = ""; S.kbEditing = null; renderKb();
+    });
+
+    const fileInput = $("#kb-import-file");
+    if (fileInput) fileInput.addEventListener("change", () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const ta = $("#kb-import-text"); if (ta) ta.value = String(reader.result || "");
+        const src = $("#kb-import-source"); if (src && !src.value.trim()) src.value = file.name.replace(/\.[^.]+$/, "");
+        fileInput.value = "";
+        toast("已读入文件内容，点右侧按钮让 AI 整理", "ok");
+      };
+      reader.readAsText(file, "utf-8");
+    });
+
+    const btnExtract = $("#btn-kb-extract");
+    if (btnExtract) btnExtract.addEventListener("click", async () => {
+      const text = (($("#kb-import-text") || {}).value || "").trim();
+      const sourceName = (($("#kb-import-source") || {}).value || "").trim();
+      if (!text) return toast("请先粘贴资料文字或选择 .md / .txt 文件", "bad");
+      S.kbExtractBusy = true;
+      renderKb();
+      const taAfter = $("#kb-import-text"); if (taAfter) taAfter.value = text;
+      const srcAfter = $("#kb-import-source"); if (srcAfter) srcAfter.value = sourceName;
+      try {
+        const data = await api("/api/kb/drafts/extract", { method: "POST", body: { text, source_name: sourceName } });
+        S.kb = data;
+        S.kbExtractBusy = false;
+        renderKb();
+        toast("AI 已整理出知识草稿（AI 建议，待您确认入库）", "ok");
+      } catch (e) {
+        S.kbExtractBusy = false;
+        renderKb();
+        toast(e.message, "bad");
+      }
+    });
+
+    const readForm = (scope, attr) => {
+      const obj = {};
+      $$(`[data-${attr}]`, scope).forEach((el) => {
+        const key = el.dataset[attr];
+        if (key) obj[key] = (el.value || "").trim();
+      });
+      return obj;
+    };
+
+    const btnNew = $("#btn-kb-new");
+    if (btnNew) btnNew.addEventListener("click", () => {
+      S.kbEditing = { id: "", category: "principle", title: "", summary: "", tags: "", content: "", source: "主创补充" };
+      renderKb();
+    });
+    const btnCancel = $("#btn-kb-cancel");
+    if (btnCancel) btnCancel.addEventListener("click", () => { S.kbEditing = null; renderKb(); });
+    const btnSave = $("#btn-kb-save");
+    if (btnSave) btnSave.addEventListener("click", async () => {
+      const form = $(".kb-edit-card");
+      const payload = readForm(form, "ef");
+      if (!payload.title || !payload.summary) return toast("标题和摘要不能为空", "bad");
+      try {
+        const editing = S.kbEditing || {};
+        const path = editing.id ? `/api/kb/entries/${encodeURIComponent(editing.id)}` : "/api/kb/entries";
+        const data = await api(path, { method: "POST", body: payload });
+        S.kb = data;
+        S.kbEditing = null;
+        renderKb();
+        toast(editing.id ? "知识已修改并生效" : "新知识已添加并生效", "ok");
+      } catch (e) { toast(e.message, "bad"); }
+    });
+
+    $$("[data-kb-edit]").forEach((b) => b.addEventListener("click", () => {
+      const e = (S.kb.entries || []).find((x) => x.id === b.dataset.kbEdit);
+      if (!e) return;
+      S.kbEditing = {
+        id: e.id, category: e.category, title: e.title, summary: e.summary,
+        tags: (e.tags || []).join(", "), content: (e.content || []).join("\n"), source: e.source || "",
+      };
+      renderKb();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }));
+    $$("[data-kb-del]").forEach((b) => b.addEventListener("click", async () => {
+      if (!window.confirm("确认删除这条知识吗？删除后会立即从知识库移除。")) return;
+      try {
+        const data = await api(`/api/kb/entries/${encodeURIComponent(b.dataset.kbDel)}`, { method: "DELETE" });
+        S.kb = data;
+        renderKb();
+        toast("知识已删除", "ok");
+      } catch (e) { toast(e.message, "bad"); }
+    }));
+
+    $$("[data-draft-card]").forEach((card) => {
+      const did = card.dataset.draftCard;
+      const payload = () => readForm(card, "df");
+      const saveBtn = card.querySelector("[data-draft-save]");
+      const confBtn = card.querySelector("[data-draft-confirm]");
+      const delBtn = card.querySelector("[data-draft-del]");
+      if (saveBtn) saveBtn.addEventListener("click", async () => {
+        try {
+          const data = await api(`/api/kb/drafts/${encodeURIComponent(did)}`, { method: "POST", body: payload() });
+          S.kb = data;
+          renderKb();
+          toast("草稿修改已保存；确认后才入库", "ok");
+        } catch (e) { toast(e.message, "bad"); }
+      });
+      if (confBtn) confBtn.addEventListener("click", async () => {
+        if (!window.confirm("确认把这张知识卡片写入正式知识库吗？")) return;
+        try {
+          const data = await api(`/api/kb/drafts/${encodeURIComponent(did)}/confirm`, { method: "POST", body: payload() });
+          S.kb = data;
+          renderKb();
+          toast("已确认入库，知识库已更新", "ok");
+        } catch (e) { toast(e.message, "bad"); }
+      });
+      if (delBtn) delBtn.addEventListener("click", async () => {
+        if (!window.confirm("确认删除这张 AI 草稿吗？")) return;
+        try {
+          const data = await api(`/api/kb/drafts/${encodeURIComponent(did)}`, { method: "DELETE" });
+          S.kb = data;
+          renderKb();
+          toast("草稿已删除", "ok");
+        } catch (e) { toast(e.message, "bad"); }
+      });
     });
   }
 

@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, chat, doctor, intents, minutes, models, projects, roles, skills, tasks, vision
+from . import __version__, chat, doctor, intents, knowledge, minutes, models, projects, roles, skills, tasks, vision
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 
@@ -163,6 +163,27 @@ class StudioHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "task": tasks.reject_task(tid, str(body.get("comment") or "").strip())})
             if action == "cancel":
                 return self._json({"ok": True, "task": tasks.cancel_task(tid)})
+
+        if parts == ["kb"] and method == "GET":
+            return self._json({"ok": True, **knowledge.get_state()})
+        if parts == ["kb", "entries"] and method == "POST":
+            return self._json({"ok": True, **knowledge.add_entry(self._body())})
+        if len(parts) == 3 and parts[0] == "kb" and parts[1] == "entries":
+            if method == "POST":
+                return self._json({"ok": True, **knowledge.update_entry(parts[2], self._body())})
+            if method == "DELETE":
+                return self._json({"ok": True, **knowledge.delete_entry(parts[2])})
+        if parts == ["kb", "drafts", "extract"] and method == "POST":
+            body = self._body()
+            return self._json({"ok": True, **knowledge.extract_drafts(
+                str(body.get("text") or ""), str(body.get("source_name") or ""))})
+        if len(parts) == 3 and parts[:2] == ["kb", "drafts"]:
+            if method == "POST":
+                return self._json({"ok": True, **knowledge.update_draft(parts[2], self._body())})
+            if method == "DELETE":
+                return self._json({"ok": True, **knowledge.discard_draft(parts[2])})
+        if len(parts) == 4 and parts[0] == "kb" and parts[1] == "drafts" and parts[3] == "confirm" and method == "POST":
+            return self._json({"ok": True, **knowledge.confirm_draft(parts[2], self._body())})
 
         if parts == ["models"]:
             if method == "GET":

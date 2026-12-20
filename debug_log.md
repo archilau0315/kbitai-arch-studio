@@ -183,3 +183,15 @@
 - 前端 AI 员工页面新增“主创已确认约束”卡片：约束胶囊展示、× 删除、输入框回车/按钮添加，添加后立即生效。
 - 已把用户本次确认写入滨江项目 `studio/intents.json`，并生成正式决策记录 `studio/decisions/20261220_reference_intent.md`（标“已确认（用户）”）。
 - 验证：`python -m studio.selftest` 通过 46 项（新增添加约束、AI 上下文带入、删除约束 3 项）。
+
+### 26. 阶段 3 首批：知识库页面与“导入资料→AI 草稿→确认入库”
+- 新增 `studio/knowledge.py`：复用 V1 知识库模块（`scripts/kb.py`、`scripts/common.py`，按追加路径导入）读写 `.trae/skills/arch-concept-design/knowledge/kb.json`；启动时 47 条、8 个类别。
+- 功能接口：
+  - `GET /api/kb`（统计、分类、条目、待确认草稿）；
+  - `POST /api/kb/entries`、`POST/DELETE /api/kb/entries/<id>`（新增/编辑/删除，立即生效）；
+  - `POST /api/kb/drafts/extract`（资料 → 文本模型整理 JSON 卡片，保存到 `settings/kb_drafts.json`，标“AI 建议（待确认）”）；
+  - `POST/DELETE /api/kb/drafts/<id>`（用户手动修改草稿 / 删除草稿）；
+  - `POST /api/kb/drafts/<id>/confirm`（用户确认后写入正式知识库并移除草稿）。
+- 前端新增“知识库”页面：统计与类别筛选、导入区（粘贴文字或选择 `.md/.txt`）、可编辑草稿卡片、“新增/修改知识”表单、现有知识搜索/编辑/删除列表。
+- 问题与修复：自检模拟模型原来只返回“连接正常”，无法测试知识卡片解析 → 模拟服务读取请求内容，遇到“知识卡片 + JSON”提示时返回合法 JSON 数组；通过。
+- 验证：`python -m studio.selftest` 通过 55 项（新增知识库导入、草稿标签、手动修改、确认前不入库、确认入库、保留修改内容与类别、已有知识修改/删除等 9 项）；真实 GLM 5.3 对一段江南文化建筑要点整理出 4 张待确认草稿（类型策略 2、材料构造 2），模型标注、摘要与要点质量良好；页面截图检查统计、导入区、草稿编辑表单与按钮显示正常。

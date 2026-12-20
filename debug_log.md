@@ -219,3 +219,14 @@
 - 前端工作台项目详情下方新增“参考图 / 草图解读卡”卡片：图片类型/名称/补充说明、图片选择与生成按钮、卡片缩略图与五组可编辑字段、“保存我的修改”“确认采用这张卡”“删除”；已确认卡片标绿并提示已作为参考依据。
 - 问题：无新增语法/接口问题；DOM 检查确认工作台已渲染解读卡区域、真实卡片、成果“编辑 / 覆盖”按钮和“确认采用这张卡”按钮。
 - 验证：`python -m studio.selftest` 通过 75 项（新增读取接口、生成 AI 解读卡、手动修改、确认入库标签、上下文带入、删除 5 项）；真实 Qwen4 对主创上传的黄昏幕墙参考图生成解读卡：准确识别高层塔楼并放入“避免”（超 36m 限高、违背主创约束），可借鉴裙房玻璃界面/竖向分格、蓝调黄昏与室内暖光、屋顶绿化平台，并给出结合 36m/1.8 容积率的应用建议与 2 个待确认问题；状态为“AI 建议（待确认）”。
+
+### 30. 阶段 4：图纸模板拆解与重排复用
+- 新增 `studio/templates.py`：
+  - 模板草案存 `settings/template_drafts.json`（不进 Git），已确认模板存 `custom_templates/templates.json`；
+  - `analyze_template` 用看图模型把上传图纸/展板拆为 JSON（名称、版式结构 five archetypes、标题样式 band/minimal、疏密、四色调色板、版式规则、复用提醒），做颜色/选项白名单校验；
+  - 模板草案可改字段/调色板/规则，确认后入模板库，可删除；
+  - `list_visual_assets` 扫描项目里可用图纸/效果图；`apply_template` 用 Pillow 按已确认模板真实合成 1600×1130 排版展板（自适应主图区域、圆角裁剪、中文自动换行、色带/留白标题、规则与复用提醒、页脚标识），输出到项目 `studio/template_apps/`，记录存 `studio/template_apps.json`，标“AI 建议（待确认）”，可确认（转“已确认（用户）”）或删除。
+- 接口：`GET /api/templates`、`POST /api/templates/analyze`、`POST/DELETE /api/templates/drafts/<id>`、`POST /api/templates/drafts/<id>/confirm`、`DELETE /api/templates/confirmed/<id>`、`GET /api/projects/<pid>/visual-assets`、`GET/POST /api/projects/<pid>/template-apps`、`POST/DELETE /api/projects/<pid>/template-apps/<id>`。
+- 前端工作台新增“图纸模板拆解与重排复用”卡片：上传参考图生成草稿、可编辑字段与颜色、确认入模板库、选择模板+项目图片+标题副标题生成重排排版图、缩略图预览/看大图/确认采用/删除。
+- 问题与修复：自检项目一开始没有 ≥2KB 的图片导致“可列出项目可重排的图片”为 0 → 自检中通过 `/vision` 上传一张 480×360 噪声图作为重排素材，通过；QA 脚本直接 `python .tmp_test/xxx.py` 时模块搜索路径不含工作区根导致 `No module named 'studio'` → 脚本里补充 `sys.path.insert(0, 工作区根)`。
+- 验证：`python -m studio.selftest` 通过 83 项（新增模板生成/修改/确认入库、列出可重排图片、按模板重排生成标 AI 建议、排版图可打开、确认生效、删除 8 项）；真实 Qwen4 对项目总平面图 A3 图纸拆解出 `left-main`、72/28 分区、指标/图例/结构/标题栏四段说明栏、强调色只用于细线与序号等规则（状态“AI 建议（待确认）”，待主创确认）；用 QA 模板对方案 A 入口效果图实际合成展板并人工查看：标题色带清晰、主图无变形、右侧规则与复用提醒完整、无文字溢出或重叠。

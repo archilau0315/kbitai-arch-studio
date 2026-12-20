@@ -88,6 +88,17 @@ class _MockLLM(BaseHTTPRequestHandler):
                     "apply": ["用于低层院落式方案的立面与屋顶设计"],
                     "questions": ["入口材质是否采用木格栅？"],
                 }, ensure_ascii=False)
+            elif "archetype" in prompt and "palette" in prompt and "JSON" in prompt:
+                content = json.dumps({
+                    "name": "自检：左图右文展板",
+                    "kind": "展板版式",
+                    "archetype": "left-main",
+                    "palette": {"bg": "#F7F3EC", "ink": "#222222", "accent": "#A95B3B", "panel": "#FFFFFF"},
+                    "header_style": "band",
+                    "density": "balanced",
+                    "rules": ["主图占左侧约 2/3", "右侧放说明与要点", "顶部色带标题"],
+                    "reuse_notes": ["用项目效果图替换主图", "文字区可放设计策略要点"],
+                }, ensure_ascii=False)
             body = {
                 "id": "mock-1",
                 "model": "mock-model",
@@ -176,6 +187,8 @@ def run() -> int:
     added_vision_model_id = ""
     added_kb_entry_id = ""
     added_custom_skill_id = ""
+    added_template_id = ""
+    added_tpl_app_id = ""
 
     try:
         print("1. 基础页面与技能清单")
@@ -311,6 +324,48 @@ def run() -> int:
             check("已确认解读卡自动带入 AI 上下文", "主创已确认的参考解读" in ctx3 and "黄昏院落参考" in ctx3, ctx3[-100:])
             code, rcd = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/refcards/{rcid}")
             check("解读卡可删除", code == 200 and all(x.get("id") != rcid for x in rcd.get("items", [])), "")
+
+        print("3d. 图纸模板拆解与重排复用：AI 草案可编辑，确认后套用生成排版图")
+        code, tpa = _req(base, "POST", "/api/templates/analyze", {
+            "image_data": img_url, "filename": "参考展板.jpg", "name": "自检：左图右文展板",
+        })
+        tpl_drafts = tpa.get("drafts") or []
+        tdraft = next((x for x in tpl_drafts if str(x.get("name", "")).startswith("自检")), None)
+        check("可上传图纸/展板生成模板草案", code == 200 and tdraft is not None and tdraft.get("label") == "AI 建议（待确认）" and tdraft.get("archetype") == "left-main", str(tpa)[:100])
+        tpid = tdraft.get("id", "") if tdraft else ""
+        if tpid:
+            code, tpu = _req(base, "POST", f"/api/templates/drafts/{tpid}", {"name": "自检：左图右文展板（已改）", "rules": "左图占三分之二\n右侧为说明区"})
+            d2 = next((x for x in tpu.get("drafts", []) if x.get("id") == tpid), {})
+            check("模板草案可手动修改", code == 200 and "已改" in d2.get("name", "") and len(d2.get("rules") or []) == 2, str(d2)[:90])
+            code, tpc = _req(base, "POST", f"/api/templates/drafts/{tpid}/confirm", {"name": "自检：左图右文展板（已改）"})
+            new_tpl = tpc.get("template") or {}
+            added_template_id = new_tpl.get("id", "")
+            check("确认后模板进入模板库并移除草案", code == 200 and new_tpl.get("label") == "已确认（用户）" and not any(x.get("id") == tpid for x in tpc.get("drafts", [])), str(new_tpl)[:100])
+            vbuf = io.BytesIO()
+            _Image.effect_noise((480, 360), 64).convert("RGB").save(vbuf, format="JPEG", quality=85)
+            vurl = "data:image/jpeg;base64," + base64.b64encode(vbuf.getvalue()).decode("ascii")
+            _req(base, "POST", f"/api/projects/{TEST_PROJECT}/vision", {
+                "role_id": "assistant", "image_data": vurl, "filename": "重排素材.jpg", "question": "描述这张图",
+            })
+            code, assets_res = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/visual-assets")
+            assets = assets_res.get("items") or []
+            check("可列出项目可重排的图片", code == 200 and len(assets) >= 1, str(len(assets)))
+            if assets and added_template_id:
+                code, applied = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/template-apps", {
+                    "template_id": added_template_id, "source_rel": assets[0]["rel"], "title": "自检重排", "subtitle": "版式复用测试",
+                })
+                aitem = applied.get("item") or {}
+                added_tpl_app_id = aitem.get("id", "")
+                check("可按模板重排生成排版图（标 AI 建议）", code == 200 and added_tpl_app_id and aitem.get("label") == "AI 建议（待确认）", str(aitem)[:100])
+                if added_tpl_app_id:
+                    code, img_check = _req(base, "GET", aitem.get("image_url", ""))
+                    check("重排排版图可打开", code == 200 and len(img_check.get("_raw", "")) > 5000, str(code))
+                    code, appc = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/template-apps/{added_tpl_app_id}", {})
+                    citem = appc.get("item") or {}
+                    check("重排排版图确认后生效", code == 200 and citem.get("status") == "confirmed" and citem.get("label") == "已确认（用户）", str(citem)[:90])
+                    code, appd = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/template-apps/{added_tpl_app_id}")
+                    added_tpl_app_id = ""
+                    check("重排排版图可删除", code == 200 and all(x.get("id") != aitem.get("id") for x in appd.get("items", [])), "")
 
         print("4. AI 员工角色卡与对话（只提建议，并自动带项目上下文）")
         code, roles_data = _req(base, "GET", "/api/roles")
@@ -480,6 +535,17 @@ def run() -> int:
             for s in sf_cur.get("custom", []):
                 if "自检" in str(s.get("name", "")):
                     _req(base, "DELETE", f"/api/skill-factory/custom/{s['id']}")
+            if added_template_id:
+                _req(base, "DELETE", f"/api/templates/confirmed/{added_template_id}")
+            if added_tpl_app_id:
+                _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/template-apps/{added_tpl_app_id}")
+            tpl_cur = _req(base, "GET", "/api/templates")[1]
+            for d in tpl_cur.get("drafts", []):
+                if "自检" in str(d.get("name", "")):
+                    _req(base, "DELETE", f"/api/templates/drafts/{d['id']}")
+            for c in tpl_cur.get("confirmed", []):
+                if "自检" in str(c.get("name", "")):
+                    _req(base, "DELETE", f"/api/templates/confirmed/{c['id']}")
         except Exception:
             pass
         server.shutdown()

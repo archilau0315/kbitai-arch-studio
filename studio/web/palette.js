@@ -49,11 +49,11 @@ function build() {
   });
   cmds.push({
     label: "新建项目", hint: "动作",
-    run: async () => { S.showNew = true; S.wbTab = "projects"; await goPage("workbench"); },
+    run: async () => { S.showNew = true; await goPage("workbench"); },
   });
   cmds.push({
     label: "看 AI 的成果", hint: "动作",
-    run: async () => { S.wbTab = "output"; await goPage("workbench"); },
+    run: async () => { S.wsDeliv = true; await goPage("workbench"); },
   });
   cmds.push({ label: "处理下一个待确认", hint: "动作", run: nextConfirm });
   cmds.push({ label: "打开待我确认抽屉", hint: "动作", run: () => openInbox() });

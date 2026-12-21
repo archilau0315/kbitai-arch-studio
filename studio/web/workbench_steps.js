@@ -1,9 +1,14 @@
-// 工作台 9 步状态卡：等待确认的那一步直接在卡片里给出“确认 / 否决”，不用再滚到任务面板。
+// 步骤内的“内联确认”块：确认 / 否决就在这一步里完成，不用再滚到别处。
 
-import { S, STEP_LABEL_CLASS, esc } from "./core.js";
+import { esc } from "./core.js";
 
 function labelClassFor(status) {
-  return STEP_LABEL_CLASS[status] || "lb-not_started";
+  const map = {
+    pending: "lb-pending", awaiting: "lb-awaiting", done: "lb-done", running: "lb-running",
+    confirmed: "lb-confirmed", not_started: "lb-not_started", rejected: "lb-rejected",
+    failed: "lb-failed", cancelled: "lb-cancelled",
+  };
+  return map[status] || "lb-not_started";
 }
 
 function renderInlineConfirm(notes, prefill) {
@@ -23,25 +28,4 @@ function renderInlineConfirm(notes, prefill) {
   </div>`;
 }
 
-function renderSteps(project) {
-  return `<div class="steps">` + project.steps.map((s) => {
-    const activeCls = ["running", "awaiting_confirmation", "done", "confirmed", "rejected", "failed"].includes(s.status)
-      ? (s.status === "awaiting_confirmation" ? "awaiting" : s.status) : "";
-    const notes = (S.stepNotes || {})[s.id] || [];
-    const awaiting = !!S.task && S.task.status === "awaiting_confirmation" && S.task.pending_step === s.id;
-    const prefill = notes.map((n) => n.text).join("；");
-    return `<div class="step ${activeCls}" data-step="${esc(s.id)}">
-      <div class="step-top">
-        <span class="step-num">${String(s.order).padStart(2, "0")}</span>
-        <span class="step-label ${labelClassFor(s.status)}">${esc(s.label)}</span>
-      </div>
-      <div class="step-name">${esc(s.name)} ${s.gate ? '<span title="关键确认点" style="color:#c2571a">◆</span>' : ""}</div>
-      <div class="step-desc">${esc(s.desc)}</div>
-      ${s.comment ? `<div class="step-desc" style="color:#7a4a26">您的意见：${esc(s.comment)}</div>` : ""}
-      ${notes.length ? `<div class="step-notes"><b>来自画布的意见 ${notes.length} 条</b>${notes.map((n) => `<div>· ${esc(n.text)}${n.ref_title ? `<i>（关联：${esc(n.ref_title)}）</i>` : ""}</div>`).join("")}</div>` : ""}
-      ${awaiting ? renderInlineConfirm(notes, prefill) : ""}
-    </div>`;
-  }).join("") + `</div>`;
-}
-
-export { labelClassFor, renderSteps };
+export { labelClassFor, renderInlineConfirm };

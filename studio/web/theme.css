@@ -139,7 +139,6 @@
 [data-theme="dark"] .btn.primary:hover { background: #f7a163; }
 [data-theme="dark"] .btn.dark { background: #e8eff6; border-color: #e8eff6; color: #101820; }
 [data-theme="dark"] .btn.danger { background: var(--panel); border-color: #6e332c; }
-[data-theme="dark"] .wb-tab.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 [data-theme="dark"] .palette-row.active,
 [data-theme="dark"] .palette-row:hover { background: #23303b; }
 [data-theme="dark"] .local-badge { background: #16281d; border-color: #2f5c44; color: var(--green); }
@@ -264,8 +263,7 @@
 [data-theme="contrast"] .kb-folder-chip.active { background: #fff; color: #000; border-color: #000; }
 
 [data-theme="contrast"] .btn.primary,
-[data-theme="contrast"] .btn.dark,
-[data-theme="contrast"] .wb-tab.active { background: #000; border-color: #000; color: #fff; }
+[data-theme="contrast"] .btn.dark { background: #000; border-color: #000; color: #fff; }
 [data-theme="contrast"] .btn:hover { background: #ececec; }
 [data-theme="contrast"] .proj-del:hover { background: #ffe8df; color: #8c2b12; border-color: #8c2b12; }
 [data-theme="contrast"] .btn.primary:hover { background: #222; }
@@ -288,3 +286,36 @@
 [data-theme="contrast"] .bcard-dispatch,
 [data-theme="contrast"] .bcard-more { background: #fff; border-color: #000; color: #000; }
 [data-theme="contrast"] .board-empty { background: #fff; border-color: #000; color: #000; }
+
+/* ---------- 统一工作空间（深色） ---------- */
+[data-theme="dark"] .ws-insp-head,
+[data-theme="dark"] .ws-prog,
+[data-theme="dark"] .ws-fold,
+[data-theme="dark"] .ws-insp-empty { background: var(--panel); border-color: var(--line); color: var(--ink); }
+[data-theme="dark"] .ws-fold > summary { background: var(--soft); color: var(--ink-2); }
+[data-theme="dark"] .ws-nm,
+[data-theme="dark"] .ws-track-h,
+[data-theme="dark"] .ws-desc { color: var(--ink-2); }
+[data-theme="dark"] .ws-own { color: var(--warm-ink); }
+[data-theme="dark"] .ws-step:hover > summary,
+[data-theme="dark"] .ws-track li:hover { background: #1e2a34; }
+[data-theme="dark"] .ws-step.awaiting { background: var(--warm-bg); border-color: var(--warm-line); }
+[data-theme="dark"] .ws-gate,
+[data-theme="dark"] .ws-track li.gate .no::after { color: var(--amber); }
+[data-theme="dark"] .ws-track,
+[data-theme="dark"] .ws-track-mini { background: rgba(24, 34, 44, 0.95); border-color: var(--line); color: var(--ink-2); }
+[data-theme="dark"] .ws-track li { color: var(--ink-2); }
+[data-theme="dark"] .ws-track li .st { background: #3a4650; }
+[data-theme="dark"] .ws-step.flash { box-shadow: 0 0 0 3px rgba(239, 139, 71, 0.3); }
+
+/* ---------- 统一工作空间（高对比） ---------- */
+[data-theme="contrast"] .ws-insp-head,
+[data-theme="contrast"] .ws-prog,
+[data-theme="contrast"] .ws-fold,
+[data-theme="contrast"] .ws-track,
+[data-theme="contrast"] .ws-track-mini { border-width: 2px; border-color: #000; box-shadow: none; }
+[data-theme="contrast"] .ws-fold > summary { background: #fff; color: #000; border-bottom: 2px solid #000; }
+[data-theme="contrast"] .ws-step.awaiting { border-color: #000; background: #fff; }
+[data-theme="contrast"] .ws-nm,
+[data-theme="contrast"] .ws-desc,
+[data-theme="contrast"] .ws-track li { color: #000; }

@@ -1,7 +1,7 @@
-// AI 生图（试用）：填提示词出图，存进项目，标“AI 建议（待确认）”。
+﻿// AI 生图（试用）：填提示词出图，存进项目，标“AI 建议（待确认）”。
 
 import { $, S, api, esc, toast } from "./core.js";
-import { renderWorkbench } from "./workbench.js";
+import { renderWorkspace } from "./workspace.js";
 
 const SIZE_LABEL = [
   ["1024x1024", "方形 1024×1024"],
@@ -71,18 +71,18 @@ function bindAigen() {
     const size = (($("#ai-size") || {}).value || "1024x1024");
     if (!prompt) return toast("请先写清楚要画什么（提示词）", "bad");
     S.aiBusy = true;
-    renderWorkbench();
+    renderWorkspace();
     try {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/ai-images`, {
         method: "POST", body: { prompt, note, size },
       });
       S.aiimgs = data.items || [];
       S.aiBusy = false;
-      renderWorkbench();
+      renderWorkspace();
       toast("已生成图片（AI 建议，待您确认）", "ok");
     } catch (e) {
       S.aiBusy = false;
-      renderWorkbench();
+      renderWorkspace();
       toast(e.message, "bad");
     }
   });
@@ -90,7 +90,7 @@ function bindAigen() {
     try {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/ai-images/${encodeURIComponent(b.dataset.aiOk)}/confirm`, { method: "POST", body: {} });
       S.aiimgs = data.items || [];
-      renderWorkbench();
+      renderWorkspace();
       toast("已确认采用这张图", "ok");
     } catch (e) { toast(e.message, "bad"); }
   }));
@@ -99,7 +99,7 @@ function bindAigen() {
     try {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/ai-images/${encodeURIComponent(b.dataset.aiDel)}`, { method: "DELETE" });
       S.aiimgs = data.items || [];
-      renderWorkbench();
+      renderWorkspace();
       toast("图片已删除", "ok");
     } catch (e) { toast(e.message, "bad"); }
   }));

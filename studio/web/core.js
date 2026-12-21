@@ -9,8 +9,9 @@ const S = {
   project: null,
   task: null,
   showNew: false,
-  wbTab: "todo",
   toolOpen: false,
+  wsDeliv: false,
+  wsTrack: true,
   inbox: { confirms: [], opinions: [], drafts: {}, total: 0 },
   inboxOpen: false,
   models: [],
@@ -81,9 +82,8 @@ const S = {
 };
 
 const PAGE_META = {
-  workbench: ["工作台", "AI 提建议、做执行；您来确认、修改与拍板。"],
+  workbench: ["工作空间", "画布上写意见、铺成果；右侧检查器负责确认与拍板。"],
   team: ["AI 员工", "和 AI 员工讨论方案：它们只提建议，最终由您拍板。"],
-  collab: ["协作画布", "在画布任意位置写下意见，AI 员工按您的指令回应；您可随时改、确认或删除。"],
   models: ["模型设置", "用您自己的模型账号；密钥只在本机加密保存。"],
   kb: ["知识库", "随时增删改查设计知识；导入资料由 AI 整理为建议卡片，您确认后才入库。"],
   skills: ["技能清单", "把大流程拆成 9 个小步骤，可单独执行、单独确认。"],

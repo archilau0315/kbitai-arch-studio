@@ -61,6 +61,8 @@ const S = {
   boardFlow: null,
   boardFlowOpen: true,
   boardSel: "",
+  boardPick: [],
+  boardSelect: false,
   boardRef: null,
   boardRefOpen: false,
   boardTools: false,

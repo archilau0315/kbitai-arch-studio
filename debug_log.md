@@ -690,3 +690,20 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   2. 390×780 实测：节点带高 91px、节点单行横向滚动；检查器在窄屏改为贴视口底部的浮层（宽 374px，`--ask-h` 实测输入条高度 +10 作为底部偏移），完整浮在固定输入条上方，页面无横向溢出（scrollWidth 390）。
   3. `python -X utf8 -m studio.selftest` 162/162 通过；控制台无报错。
 - 备注：修掉一处样式冲突——节点按钮原来用 `class="step"`，与工作台步骤卡的 `.step{flex-direction:column}` 撞名，节点被拉成竖排，改名 `stp` / `outp`。本轮是 M1 第一增量，框选、分组、缩略图导航留到下一增量。
+
+### 70. 画布框选与分组（v0.36.0）
+- 时间：2026-12-21 22:45
+- 模块：`studio/board_groups.py`（新增）、`studio/board.py`、`studio/server.py`、`studio/web/board_group.js`（新增）、`board.js`、`core.js`、`styles.css`、`theme.css`、`i18n_dict_board.js`、`i18n_dict_ask.js`、`index.html`、`studio/__init__.py`、`readme.md`
+- 变更：
+  1. **框选**：`board_group.js` 在 `document` 捕获阶段接管 `pointerdown`，`Shift + 拖动`（或工具栏“框选”常开模式）在空白画布拉框，按屏幕矩形与卡片相交选出多张；选中卡片加 `.picked` 描边，画布底部浮出“已选 N 张卡片 / 建分组 / 取消选择”操作条。
+  2. **分组数据**：新增 `board_groups.py`，分组本身是一张 `type: "group"` 卡片，只存 `title / members / x / y / w / h / collapsed`；路由为 `POST /board/groups`、`POST /board/groups/{gid}`（收起）与 `DELETE /board/groups/{gid}`（解散，卡片不动）。
+  3. **整组拖动**：按住分组标题条时同时移动组框与成员卡片，松手复用 `POST /board/positions` 一次性存坐标，不新增接口。
+  4. **边界处理**：一张卡片只属于一个分组（再次归组会先退出旧组）；`board.delete_card` 调用 `prune_members` 把卡片从分组摘掉、成员不足两张时分组自动消失；`_result` 计算分区时排除分组框，避免“综合”分区多算一张；一键整理会清掉手动分组框（卡片照常重排）。
+  5. **样式与词条**：新增 `.bgroup` / `.bbatch` / `.bmarq` / `.bcard.picked` 样式与深色、高对比规则；补 15 条中英词条与“已选 N 张卡片”“N 张”“分组 N”三条句式；版本升至 `0.36.0`，README 新增“当前阶段”、v0.35 降为“上一阶段”、v0.34 归入“更早”。
+- 验证：
+  1. Playwright（1440×900，Shift 拖框）：选中 2 张 → 底部操作条显示“已选 2 张卡片” → 建分组得到“分组 1 / 2 张 / 收起 / 解散”。
+  2. 收起后 2 张成员卡片 `display:none`；展开恢复；英文下显示“Group 1 / 2 cards / Collapse / Ungroup”。
+  3. 整组拖动后首张成员卡片由 `416px,122px` 变为 `486px,172px`（+70/+50，与拖动距离一致）；解散后分组框数量归零。
+  4. 模块级校验：分组 `members` 正确收录两张卡片；分区统计不含分组；`prune_members` 依次摘除成员并在只剩 1 张时丢弃分组；传 0 或 1 个 id 均被拒绝（“请先框选两张以上卡片，再建分组”）。
+  5. `python -X utf8 -m studio.selftest` 162/162 通过；浏览器控制台无报错。
+- 备注：第一版路由把 `parts` 长度写多了一层（`/api` 已剥掉），导致建组 404，已改为 `len(parts)==4/5`。M1 至此只剩“缩略图导航”未做。

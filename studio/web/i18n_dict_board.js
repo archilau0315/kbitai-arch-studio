@@ -155,6 +155,19 @@ const exact = {
   "定位相关意见": "Locate related opinions",
   "已否决（用户）": "Rejected (user)",
   "执行失败（未完成）": "Failed (not finished)",
+
+  // ---------- 框选与分组 ----------
+  "框选": "Marquee",
+  "框选：开": "Marquee: on",
+  "建分组": "Group them",
+  "取消选择": "Clear selection",
+  "解散": "Ungroup",
+  "已建分组": "Group created",
+  "已解散分组": "Group removed",
+  "请先框选两张以上卡片": "Select at least two cards first",
+  "按住这里可整组拖动": "Drag to move the whole group",
+  "Shift + 拖动可框选，点空白处取消": "Shift + drag to marquee, click empty space to clear",
+  "打开后可直接在空白处拖动框选卡片，Shift + 拖动随时可框选": "When on, drag on empty canvas to marquee; Shift + drag always works",
 };
 
 const patterns = [
@@ -185,6 +198,9 @@ const patterns = [
   [/^第 (\d+) 步 · 关键确认节点$/, "Step $1 · key confirmation point"],
   [/^挂在画布上的意见（(\d+)）$/, "Opinions on the canvas ($1)"],
   [/^定位：([\s\S]+)…$/, "Locate: $1…"],
+  [/^已选 (\d+) 张卡片$/, "$1 cards selected"],
+  [/^(\d+) 张$/, "$1 cards"],
+  [/^分组 (\d+)$/, "Group $1"],
 ];
 
 export default { exact, patterns };

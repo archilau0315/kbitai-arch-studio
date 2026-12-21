@@ -4,11 +4,25 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：画布流程节点 + 统一节点检查器（v0.35.0，2026-12-21）
+## 当前阶段：画布框选与分组（v0.36.0，2026-12-21）
+
+> **English brief** — Drag with **Shift** (or turn on the “Marquee” button) on empty canvas to rubber-band select several cards; a bottom bar shows how many are picked and offers **Group them** / **Clear selection**. A group is a dashed box with a title bar that holds its members: press the title bar to move the whole group, **Collapse** to hide the members and leave only the header, **Ungroup** to remove the box without touching the cards. Groups never change card content or coordinates, and the board keeps working in Chinese/English and in light / dark / high-contrast themes.
+
+本轮（v0.36.0）让画布能“成批”操作卡片：
+
+- **框选**：按住 `Shift` 在空白处拖动即可拉框；也可以点工具栏“框选”打开常开模式。框中的卡片描一圈琥珀色边框，画布底部浮出“已选 N 张卡片”操作条。
+- **建分组**：一次点击把选中的卡片收进一个虚线分组框，标题自动编号（分组 1、分组 2…），框上显示成员数量。
+- **整组拖动**：按住分组标题条拖动，组框和组内卡片一起走，松手一次性存坐标。
+- **收起 / 展开**：收起后组框只留标题条，成员卡片隐藏，画布更干净；展开恢复原样（收起状态存在项目里，刷新仍保持）。
+- **解散**：只删掉分组框，卡片原样保留。
+- **边界处理**：一张卡片只属于一个分组（再次建组会自动退出旧组）；卡片被删除时自动从分组里摘掉，成员不足两张时分组自动消失；一键整理会清掉手动分组框（卡片照常重排）。
+- **只读保护**：分组只存位置、尺寸和成员 id，不碰卡片内容；卡片坐标仍由卡片自己保存。
+
+## 上一阶段：画布流程节点 + 统一节点检查器（v0.35.0，2026-12-21）
 
 > **English brief** — The canvas now projects the nine workbench steps and every finished deliverable as **read-only nodes** in a slim flow rail above the canvas, plus a **unified node inspector** on the right. Clicking a step or output node shows its type, source, status, confirmation record, the files that step actually produced and the opinion cards attached to it, with one-click jumps to the workbench or to the relevant canvas card. The rail can be collapsed to a single “Flow 0/9” chip; both panels work in Chinese/English, in light / dark / high-contrast themes and at 390px width. The projection only reads project files — nothing is written, and card coordinates are never touched, so existing boards keep their layout.
 
-本轮（v0.35.0）把“工作台步骤 + 已出成果”搬上画布，并统一了节点详情：
+上一轮（v0.35.0）把“工作台步骤 + 已出成果”搬上画布，并统一了节点详情：
 
 - **流程节点带**：画布顶部一条可收起的节点带，上排 9 个步骤节点（`01 解读任务书` …），下排是已经存在的成果节点（HTML 成果页 / 汇报 PPTX / 无限画布 …）；节点颜色跟状态走（已确认绿、待确认琥珀、否决/失败红、未开始灰），有成果的步骤带一个绿点。
 - **只读投影**：后端新增 `studio/board_nodes.py`，只读项目文件算出节点（步骤状态、真实产出文件、成果链接），随 `/board` 接口的 `flow` 字段下发；不写项目文件、不改卡片坐标，已有画布布局不受影响。
@@ -17,7 +31,7 @@
 - **不再重复**：左侧“项目步骤进度”只保留进度条与统计，步骤明细交给画布节点带，一屏内不重复两遍。
 - **适配**：三套主题、中英文词条、390px 窄屏（节点带横向滚动、检查器改到底部上方）均实测通过，控制台无报错。
 
-## 上一阶段：自定义侧栏 Logo（v0.34.0，2026-12-21）
+## 更早：自定义侧栏 Logo（v0.34.0，2026-12-21）
 
 > **English brief** — The sidebar logo is now user-customisable: click the brand mark to pick any image, it is downscaled to 128px in the browser and stored on this machine at `settings/brand/` (not in the repo, `settings/` is git-ignored), so it survives reloads and browser restarts. Right-click the mark to restore the default “K”. The picker accepts PNG/JPG/WebP, rejects non-images and files whose decoded size exceeds 512KB, and the tooltip plus screen-reader label follow the UI language. Collapsed mode keeps the same 40px square, so the icon-only rail stays tidy.
 

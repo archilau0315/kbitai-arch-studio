@@ -36,8 +36,12 @@ def _save(root: Path, cards: list[dict]) -> None:
 
 
 def _result(cards: list[dict], **extra) -> dict:
-    """统一返回：卡片列表 + 方案分区框（前端据此画出 A/B/C 分区）。"""
-    return {"cards": cards, "zones": board_layout.zone_rects(cards), **extra}
+    """统一返回：卡片列表 + 方案分区框（前端据此画出 A/B/C 分区）。
+
+    分组框不算卡片内容，不参与分区统计，否则“综合”分区会多出一张。
+    """
+    plain = [c for c in cards if c.get("type") != "group"]
+    return {"cards": cards, "zones": board_layout.zone_rects(plain), **extra}
 
 
 def _check_ref(root: Path, ref_rel: str, ref_title: str = "") -> tuple[str, str]:
@@ -347,10 +351,13 @@ def save_positions(project_id: str, positions: dict) -> dict:
 
 
 def delete_card(project_id: str, card_id: str) -> dict:
+    from . import board_groups  # 延迟导入：分组要复用本模块的读写，避免循环引用
+
     root = _root(project_id)
     with _LOCK:
         cards = _load(root)
         cards = [c for c in cards if c.get("id") != card_id and c.get("parent_id") != card_id]
+        cards = board_groups.prune_members(cards, card_id)
         _save(root, cards)
         data = _notes_load(root)
         if data.get("notes"):
@@ -372,7 +379,10 @@ def board_view(project_id: str) -> dict:
 
 
 def layout_now(project_id: str) -> dict:
-    """一键整理：按方案 A/B/C 分区打组重排，并写入分区标记。"""
+    """一键整理：按方案 A/B/C 分区打组重排，并写入分区标记。
+
+    手动建的分组框会失效，这里一并清掉（卡片本身照常重排，不会丢内容）。
+    """
     root = _root(project_id)
     if not root.exists():
         raise ValueError("项目不存在")
@@ -380,6 +390,7 @@ def layout_now(project_id: str) -> dict:
         cards = _load(root)
         if not cards:
             return _result(cards)
+        cards = [c for c in cards if c.get("type") != "group"]
         board_layout.arrange(cards)
         _save(root, cards)
     return _result(cards)

@@ -182,6 +182,11 @@
 [data-theme="dark"] .binsp-sec + .binsp-sec { border-color: var(--line); }
 [data-theme="dark"] .binsp-kv { color: var(--ink-2); }
 [data-theme="dark"] .binsp-file { background: #1b2631; border-color: #33424f; color: var(--ink-2); }
+[data-theme="dark"] .bgroup { border-color: #43525f; background: rgba(255, 255, 255, 0.03); }
+[data-theme="dark"] .bgroup-head { color: var(--ink-2); }
+[data-theme="dark"] .bgroup-btn,
+[data-theme="dark"] .bbatch { background: var(--panel); border-color: var(--line); color: var(--ink-2); }
+[data-theme="dark"] .bbatch b { color: var(--ink-2); }
 
 /* ---------- 高对比：白底黑线，去掉阴影，字重加强 ---------- */
 [data-theme="contrast"] {
@@ -300,3 +305,8 @@
 [data-theme="contrast"] .binsp-file { background: #fff; border-color: #000; color: #000; box-shadow: none; }
 [data-theme="contrast"] .bflow-node.sel { outline: 2px solid #000; }
 [data-theme="contrast"] .bflow-nodes > .bflow-node + .bflow-node::before { background: #000; }
+[data-theme="contrast"] .bgroup { border-color: #000; background: rgba(0, 0, 0, 0.05); }
+[data-theme="contrast"] .bgroup-head { color: #000; }
+[data-theme="contrast"] .bgroup-btn,
+[data-theme="contrast"] .bbatch { background: #fff; border-color: #000; color: #000; }
+[data-theme="contrast"] .bbatch b { color: #000; }

@@ -593,6 +593,23 @@ html.nav-collapsed .sidebar-foot { display: none; }
 .step-notes i { font-style: normal; color: var(--muted); }
 .board-empty { position: absolute; z-index: 2; pointer-events: none; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(520px, 86%); padding: 18px 20px; border: 1px dashed #dcc8b0; border-radius: 14px; background: rgba(255, 253, 248, 0.92); text-align: center; color: #7a6a58; font-size: 13px; line-height: 1.85; cursor: default; }
 
+/* ===== 画布分组框与框选 ===== */
+.board-groups { position: absolute; inset: 0; pointer-events: none; }
+.bgroup { position: absolute; border: 1px dashed #cbb08c; border-radius: 14px; background: rgba(201, 167, 134, 0.07); pointer-events: auto; }
+.bgroup.collapsed { background: rgba(201, 167, 134, 0.13); }
+.bgroup-head { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; cursor: grab; color: #7a6a58; font-size: 12px; font-weight: 700; }
+.bgroup-head:active { cursor: grabbing; }
+.bgroup-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bgroup-head em { font-style: normal; font-weight: 600; font-size: 11px; color: var(--muted); }
+.bgroup-head em + .bgroup-btn { margin-left: auto; }
+.bgroup-btn { padding: 2px 7px; font-size: 11px; border: 1px solid #e0d0bb; border-radius: 7px; background: #fffdf8; color: #6b5b4a; cursor: pointer; }
+.bgroup-btn:hover { border-color: #c9a786; }
+.bbatch { position: absolute; z-index: 8; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid #e0d0bb; border-radius: 12px; background: rgba(255, 253, 249, 0.97); box-shadow: 0 8px 22px rgba(34, 28, 20, 0.14); font-size: 12px; }
+.bbatch b { font-size: 12px; color: #5c5147; }
+.bbatch .hint { font-size: 10.5px; }
+.bmarq { position: absolute; z-index: 9; border: 1px solid #a8763f; background: rgba(168, 118, 63, 0.12); border-radius: 4px; pointer-events: none; }
+.bcard.picked { box-shadow: 0 0 0 2px #a8763f, 0 6px 18px rgba(34, 28, 20, 0.12); }
+
 /* ===== 画布流程节点带（步骤 / 成果只读投影） ===== */
 .bflow { position: absolute; z-index: 6; left: 10px; top: 10px; right: 10px; display: flex; align-items: flex-start; gap: 8px; pointer-events: none; }
 .bflow-tab { pointer-events: auto; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 10px; border: 1px solid #dcc9af; background: rgba(255, 253, 249, 0.96); color: #6b5b4a; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(34, 28, 20, 0.08); }

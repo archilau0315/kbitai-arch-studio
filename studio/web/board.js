@@ -5,6 +5,7 @@ import { tx } from "./i18n.js";
 import { bindCollab } from "./board_bind.js";
 import { renderBoardCard } from "./board_card.js";
 import { bindFlow, boardFlowHtml, boardInspHtml } from "./board_flow.js";
+import { bindGroups, boardBatchHtml, groupLayerHtml } from "./board_group.js";
 import { boardSideHtml, renderZones } from "./board_zone.js";
 import { selectProject } from "./data.js";
 import { createAndStart, renderNewProjectForm, sampleRun } from "./workbench.js";
@@ -126,7 +127,8 @@ function renderCollab() {
   }
   const project = S.projects.find((p) => p.id === S.currentId) || S.projects[0];
   const cards = S.board || [];
-  const cardsHtml = cards.length ? cards.map(renderBoardCard).join("") : "";
+  const plain = cards.filter((c) => c.type !== "group");
+  const cardsHtml = plain.map(renderBoardCard).join("");
   const assets = S.boardAssets || [];
   const refRel = (S.boardRef || {}).rel || "";
   const refTitle = (S.boardRef || {}).title || refRel;
@@ -136,20 +138,21 @@ function renderCollab() {
   const refChip = refRel
     ? `<span class="chip blue">已关联：${esc(refTitle)}</span><button class="btn" data-bd-ref-clear="1">取消关联</button>`
     : "";
-  const emptyHtml = cards.length ? "" : `<div class="board-empty">画布还是空的，在上方统一输入第一条意见。</div>`;
+  const emptyHtml = plain.length ? "" : `<div class="board-empty">画布还是空的，在上方统一输入第一条意见。</div>`;
   view.innerHTML = tx(`
     ${projectEntryHtml(project)}
     ${S.showNew ? renderNewProjectForm() : ""}
     <div class="board-toolbar">
       <div class="card-head" style="margin:0;flex:1">
         <div>
-          <h3 class="card-title">创作画布（${cards.length}）</h3>
+          <h3 class="card-title">创作画布（${plain.length}）</h3>
           <div class="board-context"><span>选中图片可关联修改对象</span><i>·</i><span>专业默认自动匹配，也可在上方手动指定</span></div>
         </div>
       </div>
       <div class="btn-row">
         ${refRel ? refChip : `<button class="btn ghost" id="btn-bd-ref-toggle">${S.boardRefOpen ? "收起关联" : "关联图纸 / 成果（可选）"}</button>`}
         <button class="btn" id="btn-bd-tools">${S.boardTools ? "收起画布工具" : "画布工具"}</button>
+        <button class="btn" id="btn-bd-select" title="打开后可直接在空白处拖动框选卡片，Shift + 拖动随时可框选">${S.boardSelect ? "框选：开" : "框选"}</button>
         <button class="btn" id="btn-bd-pro" title="打开后每张卡片显示全部按钮">${S.boardPro ? "进阶模式：开" : "进阶模式"}</button>
       </div>
     </div>
@@ -195,12 +198,14 @@ function renderCollab() {
       <div class="board-stage" id="board-stage">
         <div class="board-world" id="board-world">
           <div class="board-zones" id="board-zones"></div>
+          <div class="board-groups" id="board-groups">${groupLayerHtml()}</div>
           <svg class="board-lines" id="board-lines" width="8000" height="8000"></svg>
           ${cardsHtml}
         </div>
         ${emptyHtml}
         ${boardFlowHtml()}
         ${boardInspHtml()}
+        ${boardBatchHtml()}
       </div>
     </div>`);
   applyBoardView();
@@ -209,6 +214,7 @@ function renderCollab() {
   bindProjectEntry();
   bindCollab();
   bindFlow(renderCollab);
+  bindGroups(renderCollab);
 }
 
 async function askBoardCard(cid) {

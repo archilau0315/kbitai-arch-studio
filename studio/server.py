@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, aigen, backup, board, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, tasks, templates, vision, webimport
+from . import __version__, aigen, backup, board, board_groups, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, tasks, templates, vision, webimport
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 # Windows 的注册表常把 .js 认成 text/plain，浏览器会拒绝加载 ES 模块，这里显式指定
@@ -224,6 +224,15 @@ class StudioHandler(BaseHTTPRequestHandler):
                 parts[1], body.get("source_rels") or [], str(body.get("title") or ""))})
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "positions" and method == "POST":
             return self._json({"ok": True, **board.save_positions(parts[1], self._body().get("positions") or {})})
+        if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "groups" and method == "POST":
+            body = self._body()
+            return self._json({"ok": True, **board_groups.create_group(
+                parts[1], body.get("ids") or [], str(body.get("title") or ""), body.get("box") or {})})
+        if len(parts) == 5 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "groups" and method == "POST":
+            return self._json({"ok": True, **board_groups.set_collapsed(
+                parts[1], parts[4], bool(self._body().get("collapsed")))})
+        if len(parts) == 5 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "groups" and method == "DELETE":
+            return self._json({"ok": True, **board_groups.delete_group(parts[1], parts[4])})
         if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and parts[5] == "ask" and method == "POST":
             return self._json({"ok": True, **board.ask_ai(parts[1], parts[4])})
         if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and parts[5] == "dispatch" and method == "POST":

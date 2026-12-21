@@ -7,7 +7,7 @@ from __future__ import annotations
 import threading
 from pathlib import Path
 
-from . import board, projects
+from . import board, board_links, projects
 from .skills import SKILL_MAP
 from .store import now_text, read_json, write_json
 
@@ -162,6 +162,47 @@ def finish(project_id: str, step_id: str, status: str = "done") -> dict:
         data["steps"][step_id] = record
         _save(root, data)
     return public(record)
+
+
+def stale(project_id: str) -> dict:
+    """哪些步骤的成果已经落后上游：上游最近一次成功完成晚于本步，就标“待更新”。
+
+    只读推导，不写任何文件，也不会自动触发重跑；没跑过的步骤不标（那是“还没做”，不是“过期”）。
+    返回 {步骤号: {"since": 本步完成时间, "reasons": [上游步骤名, ...]}}。
+    """
+    root = projects.project_root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    with _LOCK:
+        records = _load(root).get("steps", {})
+    done_at = {sid: str(rec.get("finished_at") or "") for sid, rec in records.items()
+               if rec.get("status") == "done" and rec.get("finished_at")}
+    if not done_at:
+        return {}
+    data = board_links.graph(project_id)
+    titles = {n["ref"]: n["title"] for n in data["nodes"]}
+    order = {n["ref"]: n["order"] for n in data["nodes"]}
+    upstream: dict[str, list[str]] = {}
+    for link in data["links"]:
+        upstream.setdefault(link["to"], []).append(link["from"])
+    out = {}
+    for sid, finished in done_at.items():
+        # 反向沿连线找全部上游，任何一个比本步新，本步就算过期
+        seen, stack = set(), list(upstream.get(f"step:{sid}", []))
+        reasons = []
+        while stack:
+            cur = stack.pop()
+            if cur in seen:
+                continue
+            seen.add(cur)
+            up = cur[5:] if cur.startswith("step:") else cur
+            if done_at.get(up, "") > finished:
+                reasons.append(up)
+            stack.extend(upstream.get(cur, []))
+        if reasons:
+            reasons.sort(key=lambda s: order.get(s, 99))
+            out[sid] = {"since": finished, "reasons": [titles.get(s, s) for s in reasons]}
+    return out
 
 
 def summaries(project_id: str) -> dict:

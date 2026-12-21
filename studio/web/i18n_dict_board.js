@@ -165,6 +165,8 @@ const exact = {
   "已加上这条依赖": "Dependency added",
   "已断开这条依赖": "Dependency disconnected",
   "从这一步往下跑": "Run downstream from here",
+  "待更新": "Needs update",
+  "上游 {names} 在这之后又有新版本。旧成果保留、不会被覆盖；要跟上就点下方「从这一步往下跑」。": "Upstream {names} has a newer version. Old outputs are kept and never overwritten; use “Run downstream from here” below to catch up.",
   "正在往下跑…": "Running downstream…",
   "已开始往下跑，确认点会停下来等您": "Downstream run started; it pauses at each confirmation point",
   "将从「{first}」往下跑 {n} 步：{names}。\n每到一个确认点会停下来等您确认。要开始吗？": "Run {n} steps from \"{first}\": {names}.\nIt pauses at each confirmation point. Start?",

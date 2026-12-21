@@ -79,6 +79,7 @@ const S = {
   boardLayoutBusy: false,
   stepNotes: {},
   stepRuns: {},
+  stepStale: {},
   boardAsk: {},
   boardEditing: {},
   boardView: { tx: 40, ty: 40, z: 1 },

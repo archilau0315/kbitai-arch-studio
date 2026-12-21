@@ -875,3 +875,15 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   2. Playwright（演示项目，只验证不真跑）：`演示视频` 初始提示“共 1 步”；在「汇报文件」加 `演示视频 → 汇报文件` 后回到 `演示视频` 提示“共 4 步”；确认框为“将从「演示视频」往下跑 4 步：演示视频 → 汇报文件 → 无限画布成果 → 交付完整性检查。每到一个确认点会停下来等您确认。要开始吗？”，取消后无新任务 toast；英文为 “Run 4 steps from "Presentation video": Presentation video → Presentation package → Infinite canvas → Delivery completeness check.”；随后断开依赖徽标归零，390px 无溢出，控制台无报错。
   3. 演示项目 `studio/links.json` 已删除、8795 已停止、临时脚本已清理。
 - 备注：本轮**没有**做“只跑变化的部分”——范围内每一步都会真跑，成本控制靠确认框与确认门；失败恢复（从失败那步接着跑）与“上游变更标待更新”是后续两件事。`start_task` 内部会按九步既定顺序重排 steps，因此自加连线即便指向前面的步骤，也不会打乱执行先后，只影响“哪些步被纳入范围”。
+### 81. 上游一变，下游标待更新（v0.47.0，M3 第六步）
+- 时间：2026-12-22 00:10
+- 模块：`studio/step_run.py`、`studio/server.py`、`studio/web/{data.js,core.js,board_flow.js,styles.css,i18n_dict_board.js,i18n_dict_ask.js,index.html}`、`studio/selftest.py`、`studio/selftest_cases_collab.py`、`studio/__init__.py`、`readme.md`
+- 变更：
+  1. **推导式待更新**：`step_run.stale(project_id)` 取各步“最近一次成功完成时间”，沿连图（含自加依赖）反向找全部上游，任一上游比本步新就返回 `{sid: {since, reasons}}`。不写文件、不触发执行，没跑过的步骤不参与。
+  2. **接口**：`/step-runs` 的返回加 `stale` 字段，前端 `loadStepRuns()` 一并写入 `S.stepStale`，画布与工作台共用。
+  3. **界面**：`stepChip` 命中时加 `stale` 类（琥珀描边 + 光晕）与左下 `待更新` 徽标；检查器 `staleHtml` 用模板 + `t()` 渲染原因（英文下原因步名也翻译），并明示“旧成果保留、不会被覆盖”。
+  4. **自检**：新增 `part_stale` 5 项，直接在自检项目里写 `step_runs.json` 固定时间戳（不跑真实脚本，结果确定）：无连线时 film 更新不影响 present；加 `film → present` 后 present 标且理由为“演示视频”；把 parse 改晚后 strategy/design/present/film 齐标、parse 自身不标；canvas/check 没跑过不标。
+- 验证：
+  1. `python -X utf8 -m studio.selftest` → **219/219 通过**。过程中一条断言最初漏算“film 也是 parse 的下游”，按正确预期修正（是被标，不是不标）。
+  2. Playwright（对账接口 mock，不写演示数据）：2 个节点带徽标、design 有 film 无、`stale` 类节点数为 2；检查器提示“上游 解读任务书 在这之后又有新版本。旧成果保留、不会被覆盖…”；英文徽标 “Needs update”、提示 “Upstream Read the brief has a newer version. Old outputs are kept and never overwritten…”；390px 无溢出，控制台无报错。
+- 备注：这里刻意用“读时推导”而不是“写时打标”——重跑、加连线、删连线都不需要额外维护一份状态，也不会出现标记与实际不符。代价是只认“成功完成时间”，手动改成果文件（不走执行器）不会被感知；如后续要覆盖这种情形，再在成果保存处补写一条运行记录即可。

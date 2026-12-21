@@ -268,7 +268,7 @@ class StudioHandler(BaseHTTPRequestHandler):
         if len(parts) == 3 and parts[0] == "projects" and parts[2] == "step-notes" and method == "GET":
             return self._json({"ok": True, "notes": board.step_notes(parts[1])})
         if len(parts) == 3 and parts[0] == "projects" and parts[2] == "step-runs" and method == "GET":
-            return self._json({"ok": True, "runs": step_run.summaries(parts[1])})
+            return self._json({"ok": True, "runs": step_run.summaries(parts[1]), "stale": step_run.stale(parts[1])})
         if len(parts) == 3 and parts[0] == "projects" and parts[2] == "links" and method == "POST":
             body = self._body()
             return self._json({"ok": True, **board_links.add_link(

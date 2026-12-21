@@ -77,11 +77,21 @@ function cardsOfStep(stepId) {
 
 function stepChip(n) {
   const ord = String(n.order || 0).padStart(2, "0");
-  const tone = STEP_TONE[n.status] || "idle";
+  const stale = (S.stepStale || {})[n.ref];
+  const tone = (STEP_TONE[n.status] || "idle") + (stale ? " stale" : "");
   const sel = S.boardSel === n.id ? " sel" : "";
   return `<button class="bflow-node stp ${tone}${sel}" data-bf-node="${esc(n.id)}" title="${esc(n.status_label || n.title)}">
-    ${runBadge(n)}${extraBadge(n)}<b class="bf-ord">${ord}</b><span class="bf-nm">${esc(n.title)}</span>${n.has_output ? `<i class="bf-out"></i>` : ""}
+    ${runBadge(n)}${extraBadge(n)}${stale ? `<i class="bf-stale">待更新</i>` : ""}<b class="bf-ord">${ord}</b><span class="bf-nm">${esc(n.title)}</span>${n.has_output ? `<i class="bf-out"></i>` : ""}
   </button>`;
+}
+
+// 上游有更新时只提示、不覆盖：旧成果仍在，由用户决定要不要往下跑
+function staleHtml(n) {
+  const s = (S.stepStale || {})[n.ref];
+  if (!s) return "";
+  const tpl = t("上游 {names} 在这之后又有新版本。旧成果保留、不会被覆盖；要跟上就点下方「从这一步往下跑」。");
+  const msg = tpl.replace("{names}", (s.reasons || []).map(t).join("、"));
+  return `<div class="binsp-stale"><b>${esc(t("待更新"))}</b><p>${esc(msg)}</p></div>`;
 }
 
 function outChip(n) {
@@ -197,6 +207,7 @@ function stepInsp(n) {
     ${n.desc ? `<div class="binsp-sec"><div class="binsp-h">这一步做什么</div><p class="hint">${esc(n.desc)}</p></div>` : ""}
     ${portsHtml(n)}
     ${depsHtml(n)}
+    ${staleHtml(n)}
     ${runHtml(n)}
     ${filesHtml(n)}
     ${cardsHtml(rel)}

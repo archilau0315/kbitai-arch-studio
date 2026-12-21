@@ -4,7 +4,20 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：下游范围执行（v0.46.0，2026-12-21）
+## 当前阶段：上游一变，下游标待更新（v0.47.0，2026-12-21）
+
+> **English brief** — Staleness is now visible without anything being re-run. A step is marked *Needs update* when any upstream step (following built-in flow links **and** the dependencies you added) finished successfully **after** it did. The mark is derived on read from the existing run records, so no extra state file is written and no downstream generation is ever triggered automatically. Affected nodes get an amber badge, and the inspector explains which upstream changed and that old outputs are kept, never overwritten — catching up is one click on *Run downstream from here*.
+
+本轮（v0.47.0）解决“上游改了，下游还不知道”：只标记，不擅自重跑，旧成果一律保留。
+
+- **怎么判定**：某步的上游（含传递上游）最近一次成功完成时间晚于本步，就标“待更新”。数据全部来自已有的 `studio/step_runs.json`，**没有新增状态文件**，读的时候现算。
+- **自己加的依赖同样算数**：给「演示视频 → 汇报文件」加一条依赖后，演示视频一旦更新，汇报文件立刻被标；没这条线时它再新也不影响别人。
+- **不冤枉没跑过的步骤**：从没跑过的步骤是“还没做”，不会被标成“过期”。
+- **界面上怎么看**：受影响的步骤节点描成琥珀色并挂「待更新」小徽标；检查器里写清“上游 解读任务书 在这之后又有新版本。旧成果保留、不会被覆盖；要跟上就点下方「从这一步往下跑」。”中英文都已配。
+- **接口**：`GET /api/projects/{pid}/step-runs` 的返回多了 `stale` 字段（`{步骤号: {since, reasons}}`），前端 `S.stepStale` 与对账记录一起刷新。
+- **验证**：自检 **219/219 通过**，新增 `part_stale` 5 项（无连线不影响、加连线后标待更新且理由正确、上游重跑后多个下游齐标、自身不标、没跑过不标）；Playwright 用 mock 对账接口实测徽标数量与位置、检查器提示、英文 “Needs update / Upstream … never overwritten”、390px 无溢出、控制台无报错。
+
+## 上一阶段：下游范围执行（v0.46.0，2026-12-21）
 
 > **English brief** — You can now run **a scope, not just a step**. Each step node has *Run downstream from here*: the scope is computed from the dependency graph (built-in flow links plus the ones you added), shown before anything runs, and confirmed in a dialog that lists the exact steps. Execution reuses the existing task queue, so confirmation gates still pause, opinions dispatched on the canvas are still carried into each step, and every step writes its own reconciliation record. While a task is running or waiting for confirmation, starting another scope is refused with a plain reason.
 
@@ -17,7 +30,7 @@
 - **接口**：`POST /api/projects/{pid}/steps/{sid}/downstream`；范围算法在 `board_links.downstream()`（含本步，沿连线取可达节点，按流程顺序返回）。
 - **验证**：自检 **214/214 通过**，新增 `part_downstream` 7 项（九步全覆盖、确认点停下、等确认时拒起、无下游只跑自己、加连线后范围变大、未知步骤被拒、项目可清理）；Playwright 实测范围提示 1 步 → 4 步、中文与英文确认框文案、取消后不产生任务、390px 无溢出、控制台无报错。
 
-## 上一阶段：连线有类型（v0.45.0，2026-12-21）
+## 更早阶段：连线有类型（v0.45.0，2026-12-21）
 
 > **English brief** — Connections on the canvas are now **typed**. Every step node declares what it accepts and what it produces (task brief, brief analysis, strategy, direction, scheme comparison, drawings, film, report, canvas). The inspector shows those ports and the step's upstream dependencies: the ten built-in flow links are marked *Built-in* and cannot be removed, while the ones you add can be disconnected at will. A new dependency is checked on the server first — wrong type, self-link, duplicate, or a link that would loop the flow back are all refused **with a plain-language reason**, and nothing is written when it fails. Extra dependencies show as a small `＋n` badge on the node.
 

@@ -2,15 +2,18 @@
 """角色卡、主创约束、协作画布、纪要与看图（自检用例分区，由 selftest.py 统一调度）。"""
 from __future__ import annotations
 
+import json
 import os
 
 from PIL import Image
 
+from .paths import PROJECTS_DIR
 from .selftest_support import Ctx, req as _req, wait as _wait, TEST_PROJECT, TINY_PNG_DATAURL
 
 RERUN_PROJECT = "selftest-rerun"
 LINKS_PROJECT = "selftest-links"
 DOWN_PROJECT = "selftest-downstream"
+STALE_PROJECT = "selftest-stale"
 
 
 def part_step_rerun(ctx: Ctx) -> None:
@@ -142,6 +145,50 @@ def part_downstream(ctx: Ctx) -> None:
     code, unknown = _req(base, "POST", f"/api/projects/{DOWN_PROJECT}/steps/nope/downstream", {})
     check("不存在的步骤不能起下游范围", code != 200, str(unknown)[:100])
     _req(base, "DELETE", f"/api/projects/{DOWN_PROJECT}")
+
+
+def part_stale(ctx: Ctx) -> None:
+    """上游变更新：只把受影响的下游标成“待更新”，不重跑、不改成果；自加的连线也算数。"""
+    base = ctx.base
+    check = ctx.check
+    print("3f. 上游变更：下游标待更新")
+    _req(base, "DELETE", f"/api/projects/{STALE_PROJECT}")
+    code, created = _req(base, "POST", "/api/projects",
+                         {"name": "自检待更新", "use_sample": True, "folder": STALE_PROJECT})
+    check("可创建待更新用项目",
+          code == 200 and (created.get("project") or {}).get("id") == STALE_PROJECT, str(created)[:100])
+    runs_path = PROJECTS_DIR / STALE_PROJECT / "studio" / "step_runs.json"
+    times = {"parse": "2026-12-21 10:00:00", "strategy": "2026-12-21 10:05:00",
+             "design": "2026-12-21 10:10:00", "present": "2026-12-21 10:12:00",
+             "film": "2026-12-21 10:30:00"}
+
+    def _write_runs() -> None:
+        steps = {sid: {"step_id": sid, "step_name": sid, "task_id": "t_stale", "status": "done",
+                       "started_at": at, "finished_at": at, "requirement_count": 0,
+                       "requirements": [], "added": 0, "updated": 0, "changed": []}
+                 for sid, at in times.items()}
+        runs_path.write_text(json.dumps({"steps": steps}, ensure_ascii=False), encoding="utf-8")
+
+    _write_runs()
+    code, first = _req(base, "GET", f"/api/projects/{STALE_PROJECT}/step-runs")
+    check("没连线的上游再新也不影响别人", code == 200 and first.get("stale") == {}, str(first.get("stale"))[:120])
+    # 自加「演示视频 → 汇报文件」：演示视频更新更晚，汇报文件就该标待更新
+    _req(base, "POST", f"/api/projects/{STALE_PROJECT}/links", {"from": "step:film", "to": "step:present"})
+    code, linked = _req(base, "GET", f"/api/projects/{STALE_PROJECT}/step-runs")
+    stale_linked = linked.get("stale") or {}
+    check("自加连线的上游更新也会标待更新",
+          "演示视频" in (stale_linked.get("present") or {}).get("reasons", []) and "strategy" not in stale_linked,
+          str(stale_linked)[:150])
+    # 重跑了解读任务书：它后面跑过的几步都要标，它自己与没跑过的步骤不标
+    times["parse"] = "2026-12-21 10:40:00"
+    _write_runs()
+    code, after = _req(base, "GET", f"/api/projects/{STALE_PROJECT}/step-runs")
+    stale_after = after.get("stale") or {}
+    check("上游重跑后受影响的下游都标待更新",
+          {"strategy", "design", "present", "film"} <= set(stale_after)
+          and "parse" not in stale_after, str(stale_after)[:160])
+    check("没跑过的步骤不标待更新", "canvas" not in stale_after and "check" not in stale_after, str(stale_after)[:120])
+    _req(base, "DELETE", f"/api/projects/{STALE_PROJECT}")
 
 
 def part_roles(ctx: Ctx) -> None:

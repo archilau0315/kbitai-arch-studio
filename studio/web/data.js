@@ -147,11 +147,12 @@ async function loadStepNotes() {
 }
 
 async function loadStepRuns() {
-  if (!S.currentId) { S.stepRuns = {}; return; }
+  if (!S.currentId) { S.stepRuns = {}; S.stepStale = {}; return; }
   try {
     const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/step-runs`);
     S.stepRuns = data.runs || {};
-  } catch (e) { S.stepRuns = {}; }
+    S.stepStale = data.stale || {};
+  } catch (e) { S.stepRuns = {}; S.stepStale = {}; }
 }
 
 async function loadIntents() {

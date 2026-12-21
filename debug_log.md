@@ -324,3 +324,10 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
 - 变更：原单文件把基础设施、18 段用例与收尾清理混在一起。现按职责切开：`selftest_support.py` 放模拟模型服务、`req`/`wait` 请求工具、`jpeg_dataurl()` 与 `Ctx` 数据类；四个 `selftest_cases_*.py` 按业务域放用例函数（基础与闸门 / 解读卡与模板 / 角色画布纪要 / 知识库技能插件）；`selftest.py` 只负责起服务、按 `PART_ORDER` 顺序调度、汇总通过与失败、收尾清理。用例代码按原文切片搬移，仅把跨段共享的临时编号（模型、知识、技能、模板、重排图）收进 `ctx`，把只在 7 与 7b 共用的导入样例提为模块常量 `SAMPLE`。
 - 验证：`python -m studio.selftest` 通过 134 项、失败 0 项，与拆分前完全一致；`compileall` 全包编译通过。
 - 备注：新增用例只需在对应分区模块里追加 `part_xxx(ctx)`，再登记到 `selftest.py` 的 `PART_ORDER`；分区顺序不能随意调整（后面的分区依赖前面上传的素材）。
+
+### 42. 拆分 brief_parser.py（848 行）为读取 / 抽取 / 推演 / 编排四层
+- 时间：2026-12-21 09:35
+- 模块：`scripts/brief_parser.py`(245) → `brief_reader.py`(88) + `brief_extract.py`(413) + `brief_derive.py`(196) + `brief_parser.py`(245)
+- 变更：原文件一个 `parse_brief` 就占 568 行，读文件、抽数、推演、算指标、写 Markdown、CLI 全挤在一起。现按职责拆开：`brief_reader.py` 只负责把 md/txt/docx/json 读成纯文本；`brief_extract.py` 放文本小工具与六段抽取（项目名、硬指标原值、类型判定、目标/场地/功能分段、场地与气候、功能项）；`brief_derive.py` 放指标推演与功能归一化，并持有 `GROUND_H/UPPER_H/PARAPET_H` 常量；`brief_parser.py` 只剩编排 `parse_brief`、Markdown 输出与命令行入口。函数体按原文切片搬移，跨段变量改为显式参数与返回值，`assumptions/sources/derived/conflicts` 仍按原顺序就地追加，保证假设列表文字与顺序不变。
+- 验证：4 组文本（示例项目任务书、模板、最小任务书、自造高指标任务书）新旧 `parse_brief` 结果逐键比对全部一致；`arch.py parse` 跑通，生成 JSON 与仓库内 `projects/riverfront-creative-center/analysis/brief_analysis.json` 除 `parsed_at`/`input_file` 外完全一致；`compileall` 通过。
+- 备注：新增抽取规则加到 `brief_extract.py`，新增指标换算加到 `brief_derive.py`；`brief_parser.parse_brief` 的签名与返回结构未变，下游无需改动。

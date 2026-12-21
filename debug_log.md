@@ -360,3 +360,10 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
 - 变更：通过工作台接口 `POST /api/models` 保存 4 个来源并逐个 `POST /api/models/<id>/test`：`OpenRouter · DeepSeek V4.1 Flash`（文本默认）、`Agnes · 3.0 Pro`（文本备用）、`OpenRouter · Qwen4 识图`（看图默认）、`OpenRouter · Nemotron Super VL 识图`（免费看图备用）。密钥由 Windows DPAPI 加密后只存本机，接口只回尾号。README 的模型来源说明同步更新。
 - 验证：4 个来源测试均 `ok=True`、回复“连接正常”；另用真实图片（蓝底矩形 + 红圆）直连 `qwen/qwen4-35b-a3b` 实测，正确答出“蓝色矩形中包含一个红色圆形”，看图链路可用；`python -m studio.selftest` 134 项全过，模型来源未被自检覆盖。
 - 备注：文件里的 Google 密钥（`AQ.Ab8…`）在本地区不可用——直连 `generativelanguage.googleapis.com` 返回 HTTP 400 `User location is not supported for the API use`，Google 系模型经 OpenRouter 也返回 403 区域限制（`google/gemini-helium` 已删除），故未接入。`apiforkbitai.txt` 含明文密钥，已在 `.gitignore` 中忽略，但仍存在于本地历史提交 `59a25eb`，推送前需更换密钥或重写历史。
+
+### 47. 接入 AI 生图（Agnes）并登记生视频模型
+- 时间：2026-12-21 12:20
+- 模块：新增 `studio/aigen.py`(158)、`studio/web/aigen.js`(105)；改动 `studio/gateway.py`（新增 `generate_image`）、`studio/server.py`（3 组路由 + 导入）、`studio/web/workbench.js`、`studio/web/data.js`、`studio/selftest.py`、`studio/selftest_support.py`、`studio/selftest_cases_assets.py`
+- 变更：`gateway.generate_image` 调 OpenAI 兼容的 `/images/generations`，返回图片直链或 base64；`aigen.py` 负责按默认优先挑选“生成图片”模型、下载图片、按文件头定后缀、存进项目 `studio/ai_images/`、条目写 `studio/ai_images.json`，并提供列表/确认/删除；前端新增“AI 生图（试用）”卡片（画幅、补充说明、提示词、看大图、确认采用、删除），挂在工作台项目详情下方。全部沿用“AI 建议（待确认）→ 用户确认后已确认（用户）”的既有规则，不自动改动正式成果。
+- 验证：真实模型端到端（临时项目）：出图 200、PNG 1.6MB 落盘、`/files/` 直链 200、确认后变“已确认（用户）”、删除后条目与文件同时清理，临时项目已删除；浏览器点检工作台，「AI 生图（试用）」卡片渲染正常、控制台 0 报错；`python -m studio.selftest` 140 项全过（新增 6 项：生图模型来源可保存、出图标 AI 建议、图片落盘、直链可访问、确认变已确认、删除清理）。
+- 备注：Agnes 生图实测不扣额度；`agnes-video-2.5-flash`（720P）已登记但接口持续返回 503 `video queue is full`，2.5/3.0 预览版分别要 0.2/0.4 美元额度（余额 0.099），故视频只登记来源、不做界面。密钥仍只存本机 DPAPI 加密文件。

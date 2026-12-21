@@ -21,6 +21,7 @@ TEST_PROJECT = "_selftest-studio"
 TEST_SECRET = "sk-selftest-secret-please-do-not-store"
 MOCK_MODEL = "__selftest_mock__"
 MOCK_VISION_MODEL = "__selftest_mock_vision__"
+MOCK_IMAGE_MODEL = "__selftest_mock_image__"
 
 
 def tiny_png_dataurl() -> str:
@@ -40,6 +41,17 @@ class MockLLM(BaseHTTPRequestHandler):
     def do_POST(self):
         n = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(n).decode("utf-8", errors="replace")
+        if self.path.endswith("/images/generations") and self.headers.get("Authorization") == f"Bearer {TEST_SECRET}":
+            body = {"created": 0, "data": [{
+                "b64_json": TINY_PNG_DATAURL.split(",", 1)[1], "url": "", "revised_prompt": "自检用占位图",
+            }]}
+            data = json.dumps(body).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if self.path.endswith("/chat/completions") and self.headers.get("Authorization") == f"Bearer {TEST_SECRET}":
             content = "连接正常"
             prompt = raw

@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, board, chat, doctor, intents, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, skillfactory, skills, tasks, templates, vision
+from . import __version__, aigen, board, chat, doctor, intents, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, skillfactory, skills, tasks, templates, vision
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 # Windows 的注册表常把 .js 认成 text/plain，浏览器会拒绝加载 ES 模块，这里显式指定
@@ -222,6 +222,18 @@ class StudioHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, **refcards.delete_card(pid, cid)})
         if len(parts) == 5 and parts[0] == "projects" and parts[2] == "refcards" and parts[4] == "confirm" and method == "POST":
             return self._json({"ok": True, **refcards.confirm_card(parts[1], parts[3], self._body())})
+        if len(parts) == 3 and parts[0] == "projects" and parts[2] == "ai-images":
+            if method == "GET":
+                return self._json({"ok": True, "items": aigen.list_images(parts[1])})
+            if method == "POST":
+                body = self._body()
+                return self._json({"ok": True, **aigen.generate(
+                    parts[1], str(body.get("prompt") or ""), str(body.get("size") or "1024x1024"),
+                    str(body.get("note") or ""))})
+        if len(parts) == 5 and parts[0] == "projects" and parts[2] == "ai-images" and parts[4] == "confirm" and method == "POST":
+            return self._json({"ok": True, **aigen.confirm_image(parts[1], parts[3])})
+        if len(parts) == 4 and parts[0] == "projects" and parts[2] == "ai-images" and method == "DELETE":
+            return self._json({"ok": True, **aigen.delete_image(parts[1], parts[3])})
         if len(parts) == 3 and parts[0] == "projects" and parts[2] == "overrides" and method == "GET":
             return self._json({"ok": True, "items": overrides.list_items(parts[1])})
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "overrides":

@@ -4,6 +4,7 @@ import { $, $$, S, STEP_LABEL_CLASS, TASK_STATUS, api, esc, toast } from "./core
 import { loadProjects, refreshProject, schedulePoll, selectProject } from "./data.js";
 import { bindTemplates, renderTemplatesCard } from "./templates.js";
 import { bindRefcards, renderRefcardsCard } from "./refcards.js";
+import { bindAigen, renderAigenCard } from "./aigen.js";
 
 // ---------- 工作台视图 ----------
 function renderWorkbench() {
@@ -27,6 +28,7 @@ function renderWorkbench() {
         ${detailHtml}
         ${S.project ? renderRefcardsCard() : ""}
         ${S.project ? renderTemplatesCard() : ""}
+        ${S.project ? renderAigenCard() : ""}
       </div>
     </div>`;
   bindWorkbenchEvents();
@@ -379,6 +381,7 @@ function bindWorkbenchEvents() {
   });
   bindRefcards();
   bindTemplates();
+  bindAigen();
 }
 
 function scrollLog() {

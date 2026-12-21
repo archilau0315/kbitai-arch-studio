@@ -80,6 +80,48 @@ def chat_completion(
     }
 
 
+def generate_image(cfg: dict, prompt: str, size: str = "1024x1024", n: int = 1,
+                   timeout: float | None = None) -> dict:
+    """调用 OpenAI 兼容的 /images/generations，返回图片直链或 base64。"""
+    base_url = cfg.get("base_url", "")
+    api_key = cfg.get("api_key", "")
+    model = cfg.get("model", "")
+    if not model:
+        raise ValueError("模型名称不能为空")
+    payload = {
+        "model": model,
+        "prompt": prompt,
+        "n": max(1, min(int(n or 1), 4)),
+        "size": size or "1024x1024",
+    }
+    req = urllib.request.Request(
+        _endpoint(base_url, "/images/generations"),
+        data=json.dumps(payload).encode("utf-8"),
+        method="POST",
+        headers=_headers(api_key, base_url),
+    )
+    started = time.time()
+    to = timeout or float(cfg.get("timeout") or 180)
+    with urllib.request.urlopen(req, timeout=to) as resp:
+        data = json.loads(resp.read().decode("utf-8", errors="replace"))
+    items = []
+    for row in data.get("data") or []:
+        if not isinstance(row, dict):
+            continue
+        items.append({
+            "url": str(row.get("url") or ""),
+            "b64_json": str(row.get("b64_json") or ""),
+            "revised_prompt": str(row.get("revised_prompt") or ""),
+        })
+    if not items:
+        raise ValueError("模型没有返回图片，请换个提示词或稍后重试")
+    return {
+        "images": items,
+        "latency_ms": int((time.time() - started) * 1000),
+        "model": data.get("model") or model,
+    }
+
+
 def _list_models_ok(cfg: dict) -> dict:
     base_url = cfg.get("base_url", "")
     api_key = cfg.get("api_key", "")

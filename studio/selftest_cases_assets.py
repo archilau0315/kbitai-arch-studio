@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import base64
 import io
+import urllib.request
 
-from .selftest_support import (Ctx, req as _req, TEST_PROJECT, jpeg_dataurl)
+from .selftest_support import (Ctx, req as _req, MOCK_IMAGE_MODEL, TEST_PROJECT, TEST_SECRET, jpeg_dataurl)
 
 
 def part_refcards(ctx: Ctx) -> None:
@@ -35,6 +36,49 @@ def part_refcards(ctx: Ctx) -> None:
         check("已确认解读卡自动带入 AI 上下文", "主创已确认的参考解读" in ctx3 and "黄昏院落参考" in ctx3, ctx3[-100:])
         code, rcd = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/refcards/{rcid}")
         check("解读卡可删除", code == 200 and all(x.get("id") != rcid for x in rcd.get("items", [])), "")
+
+
+def part_aigen(ctx: Ctx) -> None:
+    base = ctx.base
+    check = ctx.check
+    print("3e. AI 生图（试用）：出图存进项目、标 AI 建议，确认后才变已确认")
+    code, cur = _req(base, "GET", "/api/models")
+    for m in cur.get("models", []):
+        if m.get("name") == MOCK_IMAGE_MODEL:
+            _req(base, "DELETE", f"/api/models/{m['id']}")
+    code, created = _req(base, "POST", "/api/models", {
+        "name": MOCK_IMAGE_MODEL, "kind": "image",
+        "base_url": f"http://127.0.0.1:{ctx.mock_port}/v1",
+        "model": "mock-image", "api_key": TEST_SECRET, "timeout": 20, "is_default": True,
+    })
+    model_id = (created.get("model") or {}).get("id", "")
+    check("可保存“生成图片”模型来源", code == 200 and bool(model_id), str(created)[:120])
+    if not model_id:
+        return
+    code, gen = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/ai-images", {
+        "prompt": "自检：江南院落建筑效果图", "size": "1024x1024", "note": "自检用",
+    })
+    items = gen.get("items") or []
+    item = items[0] if items else {}
+    check("可用生图模型出图并标“AI 建议（待确认）”",
+          code == 200 and bool(item) and item.get("label") == "AI 建议（待确认）" and item.get("status") == "pending",
+          str(gen)[:120])
+    iid = item.get("id", "")
+    disk = ctx.project_dir / "studio" / "ai_images" / str(item.get("file") or "")
+    check("生成图片已存进项目目录", bool(iid) and disk.exists() and disk.stat().st_size > 0, str(disk))
+    fetched = b""
+    if item.get("image_url"):
+        with urllib.request.urlopen(base + item["image_url"], timeout=20) as resp:
+            fetched = resp.read(64)
+    check("生成图片可通过项目文件地址访问", fetched[:8] == b"\x89PNG\r\n\x1a\n", fetched[:8])
+    if iid:
+        code, conf = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/ai-images/{iid}/confirm", {})
+        c2 = next((x for x in conf.get("items", []) if x.get("id") == iid), {})
+        check("确认后图片标为“已确认（用户）”", code == 200 and c2.get("status") == "confirmed" and c2.get("label") == "已确认（用户）", str(c2)[:90])
+        code, dele = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/ai-images/{iid}")
+        check("删除后条目与图片文件一并清理", code == 200 and all(x.get("id") != iid for x in dele.get("items", [])) and not disk.exists(), "")
+    if model_id:
+        _req(base, "DELETE", f"/api/models/{model_id}")
 
 
 def part_templates(ctx: Ctx) -> None:

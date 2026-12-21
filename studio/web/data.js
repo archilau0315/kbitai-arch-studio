@@ -4,6 +4,7 @@ import { $, S, api, esc, toast } from "./core.js";
 import { renderWorkbench } from "./workbench.js";
 import { loadTemplateExtras } from "./templates.js";
 import { loadRefcards } from "./refcards.js";
+import { loadAigen } from "./aigen.js";
 import { renderDoctor } from "./plugins.js";
 
 // ---------- 数据加载 ----------
@@ -26,6 +27,7 @@ async function selectProject(id) {
     S.task = S.project.active_task || null;
     S.showNew = false;
     await loadRefcards();
+    await loadAigen();
     await loadTemplateExtras();
     renderWorkbench();
     if (S.task && ["queued", "running"].includes(S.task.status)) schedulePoll();
@@ -41,6 +43,7 @@ async function refreshProject(keepTask) {
     S.project = data.project;
     if (!keepTask && data.project.active_task) S.task = data.project.active_task;
     await loadRefcards();
+    await loadAigen();
     await loadTemplateExtras();
   } catch (e) { toast(e.message, "bad"); }
 }

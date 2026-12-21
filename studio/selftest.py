@@ -11,7 +11,7 @@ import threading
 from http.server import ThreadingHTTPServer
 
 from .paths import PROJECTS_DIR
-from .selftest_cases_assets import part_refcards, part_templates
+from .selftest_cases_assets import part_aigen, part_refcards, part_templates
 from .selftest_cases_collab import part_board, part_intents, part_minutes, part_roles, part_vision
 from .selftest_cases_core import part_basic, part_gates, part_models, part_overrides
 from .selftest_cases_kb import (
@@ -23,7 +23,7 @@ from .selftest_cases_kb import (
     part_plugins,
     part_skill_factory,
 )
-from .selftest_support import MOCK_MODEL, MOCK_VISION_MODEL, TEST_PROJECT, Ctx, MockLLM, req
+from .selftest_support import MOCK_IMAGE_MODEL, MOCK_MODEL, MOCK_VISION_MODEL, TEST_PROJECT, Ctx, MockLLM, req
 from .server import create_server
 
 # 用例执行顺序：前面的分区会为后面的分区准备素材（如模板重排依赖已上传图片）
@@ -33,6 +33,7 @@ PART_ORDER = (
     part_gates,
     part_overrides,
     part_refcards,
+    part_aigen,
     part_templates,
     part_roles,
     part_intents,
@@ -102,7 +103,7 @@ def _cleanup(ctx: Ctx, server, mock) -> None:
             req(base, "DELETE", f"/api/models/{ctx.vision_model_id}")
         cur_models = req(base, "GET", "/api/models")[1].get("models", [])
         for m in cur_models:
-            if m.get("name") in (MOCK_MODEL, MOCK_VISION_MODEL):
+            if m.get("name") in (MOCK_MODEL, MOCK_VISION_MODEL, MOCK_IMAGE_MODEL):
                 req(base, "DELETE", f"/api/models/{m['id']}")
         if ctx.kb_entry_id:
             req(base, "DELETE", f"/api/kb/entries/{ctx.kb_entry_id}")

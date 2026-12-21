@@ -316,3 +316,20 @@ def cancel_task(task_id: str) -> dict:
             task["updated_at"] = now_text()
     _append(task, "用户已停止任务。", "warn")
     return get_task(task_id) or _public(task)
+
+
+def purge_project(project_id: str) -> int:
+    """删除项目前清理：停止并移除该项目的全部任务记录，返回清理条数。"""
+    with _LOCK:
+        ids = [tid for tid, t in _TASKS.items() if t.get("project_id") == project_id]
+    for tid in ids:
+        try:
+            cancel_task(tid)
+        except Exception:
+            pass
+    with _LOCK:
+        for tid in ids:
+            _TASKS.pop(tid, None)
+            _CANCEL.pop(tid, None)
+            _PROCS.pop(tid, None)
+    return len(ids)

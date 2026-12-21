@@ -32,6 +32,7 @@
 
 /* 面：白底组件 → 面板色 */
 [data-theme="dark"] .btn,
+[data-theme="dark"] .proj-del,
 [data-theme="dark"] .project-item,
 [data-theme="dark"] .deliv,
 [data-theme="dark"] .model-item,
@@ -46,6 +47,7 @@
 [data-theme="dark"] .minutes-link:hover,
 [data-theme="dark"] .inbox-item:hover,
 [data-theme="dark"] .role-card:hover { background: var(--soft); border-color: var(--line-2); }
+[data-theme="dark"] .proj-del:hover { background: var(--red-soft); color: var(--red); border-color: var(--red); }
 
 /* 面：浅灰/米色底组件 → 次级面 */
 [data-theme="dark"] .step,
@@ -214,6 +216,7 @@
 /* 所有可交互/容器统一黑框 */
 [data-theme="contrast"] .card,
 [data-theme="contrast"] .btn,
+[data-theme="contrast"] .proj-del,
 [data-theme="contrast"] .step,
 [data-theme="contrast"] .project-item,
 [data-theme="contrast"] .deliv,
@@ -264,6 +267,7 @@
 [data-theme="contrast"] .btn.dark,
 [data-theme="contrast"] .wb-tab.active { background: #000; border-color: #000; color: #fff; }
 [data-theme="contrast"] .btn:hover { background: #ececec; }
+[data-theme="contrast"] .proj-del:hover { background: #ffe8df; color: #8c2b12; border-color: #8c2b12; }
 [data-theme="contrast"] .btn.primary:hover { background: #222; }
 [data-theme="contrast"] .chip,
 [data-theme="contrast"] .ai-badge,

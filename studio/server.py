@@ -126,8 +126,10 @@ class StudioHandler(BaseHTTPRequestHandler):
             if method == "POST":
                 return self._json({"ok": True, "project": projects.create_project(self._body())})
 
-        if len(parts) == 2 and parts[0] == "projects" and method == "GET":
+        if len(parts) == 2 and parts[0] == "projects" and method in ("GET", "DELETE"):
             pid = parts[1]
+            if method == "DELETE":
+                return self._json({"ok": True, **projects.delete_project(pid)})
             detail = projects.get_project(pid)
             detail["active_task"] = tasks.active_task_for_project(pid)
             return self._json({"ok": True, "project": detail})

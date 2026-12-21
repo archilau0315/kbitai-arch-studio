@@ -166,6 +166,28 @@ def deliverables(project_id: str) -> list[dict]:
     return out
 
 
+def delete_project(project_id: str) -> dict:
+    """删除整个项目：先停掉该项目在跑的任务，再移除项目目录（不可恢复）。"""
+    root = project_root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在，可能已经被删除")
+    name = _detect_name(root, project_id)
+    from . import tasks as tasks_mod  # 避免与 tasks 循环导入
+
+    stopped = tasks_mod.purge_project(project_id)
+    try:
+        shutil.rmtree(root)
+    except OSError as exc:
+        raise ValueError(f"删除失败，可能有文件正被占用：{exc}") from exc
+    return {
+        "deleted": True,
+        "id": project_id,
+        "name": name,
+        "stopped_tasks": stopped,
+        "projects": list_projects(),
+    }
+
+
 def confirm_final(project_id: str) -> dict:
     root = project_root(project_id)
     name = _detect_name(root, project_id)

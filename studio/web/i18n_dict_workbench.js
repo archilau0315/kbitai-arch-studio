@@ -10,6 +10,10 @@ const exact = {
   "项目里的每一步关键结论都会标为“AI 建议（待确认）”，需要您确认后才继续。": "Every key conclusion inside a project is labeled “AI suggestion (pending)” and waits for your confirmation.",
   "还没有项目，点击“新建”开始第一个方案。": "No projects yet. Click “New” to start your first scheme.",
 
+  // ---------- 删除项目 ----------
+  "删除项目": "Delete project",
+  "删除这个项目": "Delete this project",
+
   // ---------- 新建项目 ----------
   "新建项目": "New project",
   "粘贴任务书，或先用“滨江创意文化中心”示例任务书试用。任务书会保存在项目目录 inputs/brief.md。": "Paste a brief, or start from the “Riverside Creative Culture Center” sample. The brief is saved to inputs/brief.md in the project folder.",
@@ -278,6 +282,9 @@ const patterns = [
   [/^AI 模板草案，确认后才可复用 · 模型 ([\s\S]+)$/, "AI template draft; usable after confirmation · model $1"],
   [/^AI 模板草案，确认后才可复用$/, "AI template draft; usable after confirmation"],
   [/^版本回看（共 (\d+) 个旧版本，点一下载入编辑框，确认无误再保存）：$/, "Version history ($1 older versions; click one to load it into the editor, then save):"],
+  [/^确认删除项目「([\s\S]+)」吗？项目目录、图纸、汇报、对话与画布记录会一起删除，无法恢复；如要留底，请先到「更多 → 环境自检 → 数据备份与恢复」备份一份。$/, "Delete project “$1”? Its folder, drawings, reports, chat and canvas records are removed too and cannot be recovered. To keep a copy, use “More → Environment check → Data backup & restore” first."],
+  [/^已删除项目「([\s\S]+)」$/, "Project “$1” deleted"],
+  [/^已删除项目「([\s\S]+)」(，并停止了 (\d+) 个进行中的任务)$/, "Project “$1” deleted (stopped $2 running task(s))"],
 ];
 
 export default { exact, patterns };

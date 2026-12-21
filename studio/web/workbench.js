@@ -88,6 +88,7 @@ function renderTodoTab(p) {
       <div class="btn-row">
         <span class="chip ${p.final_confirmed ? "green" : "amber"}">${esc(p.final_label)}</span>
         <button class="btn" id="btn-refresh-project">刷新</button>
+        <button class="btn danger" id="btn-del-project">删除项目</button>
       </div>
     </div>
     ${renderSteps(p)}
@@ -106,6 +107,7 @@ function renderProjectsTab() {
         <p class="card-desc">换项目点左侧列表；新建一次点击就能开跑。</p>
       </div>
       <button class="btn" id="btn-refresh-project">刷新</button>
+      <button class="btn danger" id="btn-del-project">删除项目</button>
     </div>
     <div class="chips">
       <span class="chip ${p.final_confirmed ? "green" : "amber"}">${esc(p.final_label)}</span>
@@ -150,13 +152,14 @@ function renderProjectList() {
   if (!S.projects.length) return `<div class="empty">还没有项目，点击“新建”开始第一个方案。</div>`;
   return `<div class="project-list">` + S.projects.map((p) => {
     const active = p.id === S.currentId ? " active" : "";
-    return `<button class="project-item${active}" data-pid="${esc(p.id)}">
+    return `<div class="project-item${active}" data-pid="${esc(p.id)}" role="button" tabindex="0">
+      <button class="proj-del" data-del-pid="${esc(p.id)}" data-del-name="${esc(p.name)}" title="删除这个项目">删除</button>
       <div class="name">${esc(p.name)}</div>
       <div class="project-meta">
         <span>${p.steps_with_output} / ${p.total_steps} 步有成果</span>
         <span class="chip ${p.final_confirmed ? "green" : "amber"}" style="padding:2px 7px;font-size:10px">${p.final_confirmed ? "已确认" : "AI 建议"}</span>
       </div>
-    </button>`;
+    </div>`;
   }).join("") + `</div>`;
 }
 
@@ -263,8 +266,36 @@ async function cancelTask() {
   } catch (e) { toast(e.message, "bad"); }
 }
 
+async function deleteProject(pid, name, btn) {
+  if (!pid) return;
+  const tip = `确认删除项目「${name || pid}」吗？项目目录、图纸、汇报、对话与画布记录会一起删除，无法恢复；如要留底，请先到「更多 → 环境自检 → 数据备份与恢复」备份一份。`;
+  if (!window.confirm(tip)) return;
+  if (btn) btn.disabled = true;
+  try {
+    const data = await api(`/api/projects/${encodeURIComponent(pid)}`, { method: "DELETE" });
+    S.projects = data.projects || [];
+    if (S.currentId === pid) { S.currentId = null; S.project = null; S.task = null; }
+    S.showNew = false;
+    renderWorkbench();
+    const stopped = data.stopped_tasks ? `，并停止了 ${data.stopped_tasks} 个进行中的任务` : "";
+    toast(`已删除项目「${data.name || name}」${stopped}`, "ok");
+    loadInbox();
+  } catch (e) {
+    if (btn) btn.disabled = false;
+    toast(e.message, "bad");
+  }
+}
+
 function bindWorkbenchEvents() {
   $$(".project-item").forEach((el) => el.addEventListener("click", () => selectProject(el.dataset.pid)));
+  $$("[data-del-pid]").forEach((el) => el.addEventListener("click", (e) => {
+    e.stopPropagation();
+    deleteProject(el.dataset.delPid, el.dataset.delName, el);
+  }));
+  const btnDelProject = $("#btn-del-project");
+  if (btnDelProject && S.project) {
+    btnDelProject.addEventListener("click", () => deleteProject(S.project.id, S.project.name, btnDelProject));
+  }
   $$("[data-wbtab]").forEach((el) => el.addEventListener("click", () => {
     S.wbTab = el.dataset.wbtab; S.showNew = false; renderWorkbench();
   }));

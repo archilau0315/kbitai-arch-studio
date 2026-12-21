@@ -527,7 +527,7 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
 - 备注：主题只作用于界面外观，不改任何数据与流程；`theme.css` 全部用 `[data-theme=...]` 前缀，不带前缀时自然回落 `styles.css` 的浅色，所以旧浏览器或禁用 JS 时仍是原来的浅色界面。以后新增组件若用了硬编码浅色，在 `theme.css` 对应分组里补一条即可，不必改原样式表。
 
 ### 59. 阶段 7 全链路验收：补齐 PDF/网址导入、技能进上下文、备份恢复与版本回看（v0.30.0）
-- 时间：2026-12-21 18:40
+- 时间：2026-12-21 12:20
 - 模块：`studio/backup.py`（新增）、`studio/webimport.py`（新增）、`studio/kbdedupe.py`（新增）、`studio/overrides.py`、`studio/knowledge.py`、`studio/kb_auto.py`、`studio/skillfactory.py`、`studio/chat.py`、`studio/server.py`、`studio/selftest_cases_kb.py`、`studio/web/plugins.js`、`studio/web/workbench_output.js`、`studio/web/nav.js`、`studio/web/core.js`、`studio/web/kb.js`、`studio/web/kb_bind.js`、三个词典、`studio/__init__.py`、`.gitignore`、`readme.md`、`docs/v1-acceptance-report.html`（新增）
 - 变更：
   1. **备份与恢复（第 12 项）**：新增 `studio/backup.py`，把 `projects / settings / custom_skills / custom_templates / plugins` 与知识库两个 json 打成一个 zip，图片/视频/PPT/PDF 用 STORED、文本用 DEFLATE（613 MB 包实测数十秒完成）；`restore()` 只覆盖不删除、路径经 `_safe_join` 限制在工作区内、恢复前自动 create 一份安全备份；保留最近 10 份。接口 `GET/POST /api/backups`、`POST /api/backups/<name>/restore`、`DELETE /api/backups/<name>`；界面在“环境自检”页新增备份卡（列表 + 立即备份 + 恢复到这一份 + 删除），`backups/` 已加入 `.gitignore`。
@@ -548,3 +548,22 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   9. `python -m studio.selftest` 162 项全部通过（新增 `kbdedupe.forget()`，避免自检资料被上次运行的重复记录误伤）。
   10. 清理：删除联调项目目录两个、`backups/` 两份共约 1.2 GB、临时插件 `plugins/demo-deliverables`；`kb.json`、`kb_folders.json`、`custom_skills.json`、`custom_templates.json` 已 `git checkout --` 还原，`settings/` 下草稿与导入日志已清空。
 - 备注：备份为整包快照（无增量、无定时），600 MB 级项目约占同等磁盘；项目删除仍无界面入口；语言切换后个别页面加载时直接绑定的按钮需刷新一次——两条已写入验收报告的“已知限制”。
+
+### 60. 项目删除入口：列表行内 + 项目详情按钮，删除前先停任务（v0.30.1）
+- 时间：2026-12-21 12:36
+- 模块：`studio/projects.py`、`studio/tasks.py`、`studio/server.py`、`studio/web/workbench.js`、`studio/web/styles.css`、`studio/web/theme.css`、`studio/web/i18n_dict_workbench.js`、`studio/web/index.html`、`studio/web/i18n_dict_ux.js`、`studio/__init__.py`、`readme.md`、`docs/v1-acceptance-report.html`
+- 变更：
+  1. **后端删除能力**：`projects.delete_project()` 先取项目名、再调 `tasks.purge_project()` 停掉并移除该项目全部任务记录，最后 `shutil.rmtree` 删目录；目录不存在报“项目不存在，可能已经被删除”，文件被占用报“删除失败，可能有文件正被占用”，两种情况都不返回半删状态。
+  2. **任务清理**：`tasks.purge_project()` 按 `project_id` 找出任务，逐个 `cancel_task` 后从 `_TASKS / _CANCEL / _PROCS` 移除，返回清理条数，避免删完项目后任务列表里还留着幽灵记录。
+  3. **接口**：`studio/server.py` 把 `/api/projects/<pid>` 的 GET 与 DELETE 合并成一条分支；`DELETE` 返回 `{ok, deleted, id, name, stopped_tasks, projects}`，其中 `projects` 是最新列表，前端直接替换不用再请求。
+  4. **前端两处入口**：项目列表卡片由 `<button>` 改为 `div[role=button]` 并在右上角放 `.proj-del`“删除”按钮（悬停或键盘聚焦才显示，点击 `stopPropagation` 不触发选中）；任务页签与项目页签头部各加一个 `#btn-del-project`（两页签独立渲染，同 id 不会共存）。
+  5. **确认与刷新**：`deleteProject()` 先弹确认框，写清“目录、图纸、汇报、对话与画布记录一起删除、无法恢复”，并指路“更多 → 环境自检 → 数据备份与恢复”；成功后替换 `S.projects`、清空当前项目、重绘工作台、toast 带停掉的任务数，并刷新收件箱。
+  6. **样式与主题**：`.project-item` 加 `position: relative`、`.name` 留出右侧 42px，`.proj-del` 绝对定位右上；深色与高对比各补一条悬停配色，避免深色下白块。
+  7. **双语**：新增 `"删除项目" / "删除这个项目"` 词条，确认框与两条 toast 收进动态句式（含“并停止了 N 个任务”的变体）。
+  8. 版本 `0.30.1`；侧栏版本行与对应英文词条同步；README 补删除入口说明与下一步表述；验收报告“已知限制”中“删除仍需手工”改为已支持并写明风险与备份建议。
+- 验证：
+  1. `python -X utf8 -m py_compile`（projects/tasks/server）与 `node --check`（`workbench.js`、`i18n_dict_workbench.js` 复制为 `.mjs`）全部通过。
+  2. **接口级**：新建临时项目 → 起任务 → `DELETE /api/projects/<pid>` 返回 `ok=True, name=删除入口测试, stopped_tasks=1`；目录已删除、列表已移除、`GET /api/tasks/<tid>` 变失败（任务已清）、`GET /api/projects/<pid>` 报“项目不存在”；删不存在的项目返回 `ok=False` + 中文错误，进程不崩。
+  3. **界面级**（Playwright + 本机 Edge）：任务页签与项目页签都能看到“删除项目”；行内“删除”悬停显示、深色主题下悬停不透明度 1；确认框文案完整；删除后 `projects/<id>` 目录消失、列表即时刷新、toast 为“已删除项目「待删B」”，控制台无报错。
+  4. 清理测试残留：用新接口删掉本轮产生的 4 个空项目，`projects/` 只剩 `riverfront-creative-center`。
+- 备注：删除不可恢复，界面上已把“先备份”写进确认文案；动手时两次 Edit 误删相邻语句（`confirm_final` 的 `root = ...`、`server.py` 的 GET 分支），已补回并复测。中文项目名经 `safe_slug` 可能只剩 `1`、`2`、`a` 这类极短 id，容易撞名，属既有问题、本轮未改。

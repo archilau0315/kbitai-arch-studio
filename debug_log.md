@@ -353,3 +353,10 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
 - 附带修复：1）`studio/server.py` 静态服务新增 `STATIC_CTYPES`，显式把 `.js` 声明为 `text/javascript`（Windows 注册表把它认成 `text/plain`，浏览器会拒绝加载 ES 模块）；2）`studio/selftest_cases_core.py` 的前端检查从 `/static/app.js` 改为 `/static/workbench.js`（断言数量不变，仍 134 项）。
 - 验证：`node --check` 15 个模块语法全过；浏览器逐页点检 8 个页面全部正常渲染、控制台 0 报错；复检“环境自检”页（修复前报 `runDoctor is not defined`）现已无报错且“重新检查”可用；知识库分类筛选/文件夹增删/卡片编辑取消、画布缩放复位等交互均正常且无报错；`python -m studio.selftest` 134 项全过，`arch.py doctor` 通过。
 - 备注：前端新增页面按“一个页面一个模块”拆，公共能力只放 `core.js`；不要再用内联 `onclick` 字符串（模块作用域不外泄），统一 `addEventListener`。ES 模块之间有函数级循环引用时不影响运行（调用都发生在交互时）。
+
+### 46. 用 apiforkbitai.txt 里的密钥配置模型来源
+- 时间：2026-12-21 11:40
+- 模块：`settings/models.json`（本机密钥库，不进 Git）、`README.md`
+- 变更：通过工作台接口 `POST /api/models` 保存 4 个来源并逐个 `POST /api/models/<id>/test`：`OpenRouter · DeepSeek V4.1 Flash`（文本默认）、`Agnes · 3.0 Pro`（文本备用）、`OpenRouter · Qwen4 识图`（看图默认）、`OpenRouter · Nemotron Super VL 识图`（免费看图备用）。密钥由 Windows DPAPI 加密后只存本机，接口只回尾号。README 的模型来源说明同步更新。
+- 验证：4 个来源测试均 `ok=True`、回复“连接正常”；另用真实图片（蓝底矩形 + 红圆）直连 `qwen/qwen4-35b-a3b` 实测，正确答出“蓝色矩形中包含一个红色圆形”，看图链路可用；`python -m studio.selftest` 134 项全过，模型来源未被自检覆盖。
+- 备注：文件里的 Google 密钥（`AQ.Ab8…`）在本地区不可用——直连 `generativelanguage.googleapis.com` 返回 HTTP 400 `User location is not supported for the API use`，Google 系模型经 OpenRouter 也返回 403 区域限制（`google/gemini-helium` 已删除），故未接入。`apiforkbitai.txt` 含明文密钥，已在 `.gitignore` 中忽略，但仍存在于本地历史提交 `59a25eb`，推送前需更换密钥或重写历史。

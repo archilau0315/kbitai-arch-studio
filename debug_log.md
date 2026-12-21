@@ -840,3 +840,18 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   2. Playwright（1440×900，演示项目 + 手工 `step_runs.json`）：检查器里就 1 个按钮、文案“把本次变化放到画布”，切英文为 “Put these changes on the canvas”；点击只发出 `POST /api/projects/riverfront-creative-center/steps/design/to-canvas` 一个请求，toast “已把这次变化放到画布上”，画布新增 1 张卡，卡片文本含“运行对账（系统记录）…本次要求 2 条；产出新增 1 个、更新 1 个文件。”；390px 无横向溢出，控制台无报错。
   3. 演示用 `step_runs.json` 已删除、验证服务已停止，演示项目其它文件未改动。
 - 备注：变化卡刻意不做成“跑完自动贴一张”——投影层保持只读、只有用户点一下才写 `board.json`，避免每次重跑都往画布堆系统卡；也不引用新卡片类型，复用 `plugin` 渲染路径 + 自定义 `label` 是最小改动。已知取舍：`parse` 重跑若输出文件未改写，卡片会如实写“产出未见变化”。
+### 79. 连线有类型：端口、连接校验与循环检测（v0.45.0，M3 第四步）
+- 时间：2026-12-21 22:40
+- 模块：`studio/board_links.py`（新建）、`studio/board.py`、`studio/server.py`、`studio/web/{board.js,core.js,board_flow.js,styles.css,i18n_dict_board.js,i18n_dict_ask.js,index.html}`、`studio/selftest.py`、`studio/selftest_cases_collab.py`、`studio/__init__.py`、`readme.md`
+- 变更：
+  1. **端口类型表**：`board_links.py` 定 9 类成果（任务书 / 任务解读 / 设计策略 / 设计方向 / 方案比选 / 图纸成果 / 演示视频 / 汇报文件 / 画布成果），每步声明 `in`（能接哪几类）与 `out`（产出哪一类）；报错、检查器、自检共用这一份，避免多处各写一套。
+  2. **流程自带依赖**：`BASE_LINKS` 写死 10 条主线依赖，只读、界面上标“流程自带”、删除时被拒（“这是九步流程自带的依赖，不能断”）。用户额外加的存 `studio/links.json`。
+  3. **四种校验 + 环检测**：节点不存在 / 自连 / 类型不相容 / 重复各有可读提示；再加连线前用 DFS 判断“目的节点能否走回源节点”，会成环就拒绝并给出环路示意。
+  4. **接口**：`POST /api/projects/{pid}/links`、`DELETE /api/projects/{pid}/links/{id}`；`/board` 的返回里多一段 `links`（节点端口 + 全部连线 + 类型字典），前端不再多发一次请求。
+  5. **前端**：检查器新增“接口（端口）”与“上游依赖（N）”两段（自加的可“断开”，自带只标记）；`data-bf-link-add` 把后端拒绝原话直接 toast；节点左上角 `＋n` 徽标显示额外依赖数；`S.boardLinks` 与画布数据同步。
+  6. **自检**：新增 `part_links`（9 项：带端口与自带依赖、类型不符被挡、自连被挡、重复被挡、合法可加、成环被挡、可断开、自带不可删、项目可清理）。
+- 验证：
+  1. 后端逐条实测（直连 `add_link` 与 HTTP 各一次）：「解读任务书 → 方案体量、指标与比选」得 400 与“接不上：…需要的是「设计方向、方案比选」”；自连得“不能把一步连到它自己”；重复得“这两步之间已经有这条连线了”；`演示视频 → 汇报文件` 成功且 `fixed=false`；`方案 → 讨论` 得“连不了：接上之后会形成循环依赖…”；删自带得“流程自带的依赖不能断”；四条不合法的情况都没有写 `links.json`。
+  2. 界面实测（Playwright，演示项目）：检查器出现“接口（端口）”“可以接 设计方向、方案比选”“上游依赖”；加/删依赖的两次点击因浏览器报 `net::ERR_NO_BUFFER_SPACE`（本机套接字缓冲耗尽）未完成，属环境问题，非代码缺陷。
+  3. 全量自检本轮未能跑完：`WinError 10048 / 10055 / 10060` 随机出现，定位为系统套接字被占满——`Get-NetTCPConnection` 统计约 2 万条 `Bound` + 1.5 万条 `CloseWait`，其中 QQ（PID 11928）约 2 万条、EngineManager（PID 38492）约 1.1 万条，属这两个进程长期未关连接；本项目自检请求为裸 socket 且已 `close()`。需要在关闭/重启 QQ 后重跑 `python -X utf8 -m studio.selftest`，预期 207/207。
+- 备注：本轮只解决“连得上、连不上”的判定与说明，**没有**让连线参与执行顺序（工作台仍按九步顺序跑）；下一步“下游范围执行”直接读这张图即可。类型表里给 `design`、`workshop` 多留了一类“方案比选”输入，是给“拿上一版再来一遍”用的，也让环检测有真实用例可测。

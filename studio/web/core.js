@@ -62,6 +62,7 @@ const S = {
   boardProject: null,
   boardFlow: null,
   boardFlowOpen: true,
+  boardLinks: null,
   boardSel: "",
   boardCtx: "",
   boardDragMoved: 0,

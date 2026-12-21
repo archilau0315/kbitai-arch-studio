@@ -19,6 +19,25 @@ function runBadge(n) {
   return `<i class="bf-run">${req}/${chg}</i>`;
 }
 
+// ---------- 依赖连线（类型化端口） ----------
+function linkData() {
+  const d = S.boardLinks || {};
+  return { nodes: d.nodes || [], links: d.links || [], types: d.types || {} };
+}
+
+function portsOf(nodeId) {
+  return (linkData().nodes.find((n) => n.id === nodeId) || {}).ports || null;
+}
+
+function upstreamOf(nodeId) {
+  return linkData().links.filter((l) => l.to === nodeId);
+}
+
+function extraBadge(n) {
+  const extra = (linkData().nodes.find((x) => x.id === n.id) || {}).extra || 0;
+  return extra ? `<i class="bf-dep" title="您额外加的依赖">＋${extra}</i>` : "";
+}
+
 function nodes() {
   return ((S.boardFlow || {}).nodes) || [];
 }
@@ -45,7 +64,7 @@ function stepChip(n) {
   const tone = STEP_TONE[n.status] || "idle";
   const sel = S.boardSel === n.id ? " sel" : "";
   return `<button class="bflow-node stp ${tone}${sel}" data-bf-node="${esc(n.id)}" title="${esc(n.status_label || n.title)}">
-    ${runBadge(n)}<b class="bf-ord">${ord}</b><span class="bf-nm">${esc(n.title)}</span>${n.has_output ? `<i class="bf-out"></i>` : ""}
+    ${runBadge(n)}${extraBadge(n)}<b class="bf-ord">${ord}</b><span class="bf-nm">${esc(n.title)}</span>${n.has_output ? `<i class="bf-out"></i>` : ""}
   </button>`;
 }
 
@@ -116,6 +135,37 @@ function runHtml(n) {
     </div>`;
 }
 
+function portsHtml(n) {
+  const p = portsOf(n.id);
+  if (!p) return "";
+  const ins = (p.in || []).map((t) => esc(t.label)).join("、") || "（不接受上游成果）";
+  return `<div class="binsp-sec"><div class="binsp-h">接口（端口）</div>
+      ${kv("可以接", ins)}
+      ${kv("产出", p.out ? esc(p.out.label) : "没有成果往下传")}
+    </div>`;
+}
+
+function depsHtml(n) {
+  const ups = upstreamOf(n.id);
+  const all = linkData().nodes;
+  const titleOf = (id) => (all.find((x) => x.id === id) || {}).title || id;
+  const rows = ups.map((l) => `<div class="binsp-link">
+      <span>${esc(titleOf(l.from))}</span><em>${esc(l.type_label || "")}</em>
+      ${l.fixed ? `<b class="chip gray">流程自带</b>` : `<button class="btn ghost" data-bf-unlink="${esc(l.id)}">断开</button>`}
+    </div>`).join("");
+  const taken = new Set(ups.map((l) => l.from));
+  const opts = all.filter((x) => x.id !== n.id && !taken.has(x.id))
+    .map((x) => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join("");
+  const add = opts ? `<div class="binsp-add">
+      <select class="select" aria-label="选择要依赖的步骤">${opts}</select>
+      <button class="btn" data-bf-link-add="${esc(n.id)}">加一条依赖</button></div>` : "";
+  return `<div class="binsp-sec"><div class="binsp-h">上游依赖（${ups.length}）</div>
+      ${rows ? `<div class="binsp-links">${rows}</div>` : `<p class="hint">还没有上游。</p>`}
+      ${add}
+      <p class="hint">只接类型对得上的成果；会让流程绕回去的连接会被直接挡下。</p>
+    </div>`;
+}
+
 function stepInsp(n) {
   const rel = cardsOfStep(n.ref);
   const origin = n.gate ? `第 ${n.order} 步 · 关键确认节点` : `第 ${n.order} 步`;
@@ -129,6 +179,8 @@ function stepInsp(n) {
       ${n.comment ? kv("确认备注", esc(n.comment)) : ""}
     </div>
     ${n.desc ? `<div class="binsp-sec"><div class="binsp-h">这一步做什么</div><p class="hint">${esc(n.desc)}</p></div>` : ""}
+    ${portsHtml(n)}
+    ${depsHtml(n)}
     ${runHtml(n)}
     ${filesHtml(n)}
     ${cardsHtml(rel)}
@@ -238,6 +290,36 @@ function bindFlow(onChange) {
       toast("已把这次变化放到画布上", "ok");
       repaint();
       if (data.card) setTimeout(() => focusCard(data.card.id), 80);
+    } catch (e) {
+      toast(e.message, "bad");
+      repaint();
+    }
+  }));
+  // 加一条依赖：先交给后端校验类型与环，不合法就把原因原话提示出来
+  $$("[data-bf-link-add]").forEach((b) => b.addEventListener("click", async () => {
+    const sel = b.parentElement.querySelector("select");
+    if (!sel || !sel.value) return;
+    b.disabled = true;
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId || "")}/links`,
+        { method: "POST", body: { from: sel.value, to: b.dataset.bfLinkAdd } });
+      S.boardLinks = { nodes: data.nodes || [], links: data.links || [], types: data.types || {} };
+      toast("已加上这条依赖", "ok");
+      repaint();
+    } catch (e) {
+      toast(e.message, "bad");
+      repaint();
+    }
+  }));
+  // 断开自己加的依赖（流程自带的会被后端拒绝）
+  $$("[data-bf-unlink]").forEach((b) => b.addEventListener("click", async () => {
+    b.disabled = true;
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId || "")}/links/${encodeURIComponent(b.dataset.bfUnlink)}`,
+        { method: "DELETE" });
+      S.boardLinks = { nodes: data.nodes || [], links: data.links || [], types: data.types || {} };
+      toast("已断开这条依赖", "ok");
+      repaint();
     } catch (e) {
       toast(e.message, "bad");
       repaint();

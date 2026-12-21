@@ -4,7 +4,21 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：变化卡（v0.44.0，2026-12-21）
+## 当前阶段：连线有类型（v0.45.0，2026-12-21）
+
+> **English brief** — Connections on the canvas are now **typed**. Every step node declares what it accepts and what it produces (task brief, brief analysis, strategy, direction, scheme comparison, drawings, film, report, canvas). The inspector shows those ports and the step's upstream dependencies: the ten built-in flow links are marked *Built-in* and cannot be removed, while the ones you add can be disconnected at will. A new dependency is checked on the server first — wrong type, self-link, duplicate, or a link that would loop the flow back are all refused **with a plain-language reason**, and nothing is written when it fails. Extra dependencies show as a small `＋n` badge on the node.
+
+本轮（v0.45.0）给连线装上类型：接得上才能连，接不上会告诉你为什么。
+
+- **先说清楚端口**：检查器多了“接口（端口）”——这一步能接什么（如“设计方向、方案比选”）、产出什么（如“方案比选”）；九步的端口表与报错文案共用一份数据，不会两处各写一套。
+- **依赖看得见**：检查器“上游依赖”列出这一步的上游。流程自带的 10 条标“流程自带”、不能删；你自己加的显示成果类型，旁边就是“断开”。
+- **四种情况直接挡下，并说明原因**：类型对不上（“接不上：「解读任务书」产出的是「任务解读」，「方案体量、指标与比选」需要的是「设计方向、方案比选」”）、自己连自己、两处已有连线、会形成循环（“连不了：接上之后会形成循环依赖……请先断开旧的连线”）。
+- **不会偷偷写文件**：校验不通过时接口返回 400 原话，`studio/links.json` 一个字节都不写；只有通过才落库。
+- **节点上有徽标**：额外依赖数显示为节点左上角 `＋n`，一眼看出哪一步除了流程还多接了东西。
+- **接口**：`POST /api/projects/{pid}/links`（`{from, to}`）、`DELETE /api/projects/{pid}/links/{id}`；画布数据 `/board` 一并返回 `links`（节点端口 + 全部连线）。
+- **验证**：离线逐条实测五种情况（类型不符 / 自连 / 重复 / 成环 / 自带不可删）提示与预期一致；界面实测检查器渲染“接口（端口）”与“上游依赖”两段、端口文案为“设计方向、方案比选”。自检新增分区 `part_links`（9 项）——全量自检本轮被本机套接字资源占满挡住，详见 debug_log 第 79 节。
+
+## 上一阶段：变化卡（v0.44.0，2026-12-21）
 
 > **English brief** — Reconciliation can now be **kept on the canvas**. The step inspector has a *Put these changes on the canvas* button: it writes one record card (chip: run reconciliation / system record) listing how many canvas requirements the run carried, when it ran, the requirement texts, and every file added or updated. The card is an ordinary canvas card — draggable, editable, deletable — and the view jumps to it. Nothing is auto-generated: it only happens when you click, so the projection layer stays read-only by default and the canvas is never flooded. A step that has never run is refused with a plain message.
 

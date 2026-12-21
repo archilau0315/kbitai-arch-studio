@@ -9,6 +9,7 @@ from PIL import Image
 from .selftest_support import Ctx, req as _req, wait as _wait, TEST_PROJECT, TINY_PNG_DATAURL
 
 RERUN_PROJECT = "selftest-rerun"
+LINKS_PROJECT = "selftest-links"
 
 
 def part_step_rerun(ctx: Ctx) -> None:
@@ -55,6 +56,47 @@ def part_step_rerun(ctx: Ctx) -> None:
     check("没跑过的步骤不能放变化卡", code != 200, str(blocked2)[:90])
     _req(base, "POST", f"/api/tasks/{rid}/reject", {"comment": "自检结束"})
     _req(base, "DELETE", f"/api/projects/{RERUN_PROJECT}")
+
+
+def part_links(ctx: Ctx) -> None:
+    """依赖连线：类型对不上、重复、自连、成环都要挡下；额外依赖可加可删，流程自带不能删。"""
+    base = ctx.base
+    check = ctx.check
+    print("3d. 依赖连线：类型化端口、连接校验与循环检测")
+    _req(base, "DELETE", f"/api/projects/{LINKS_PROJECT}")
+    code, created = _req(base, "POST", "/api/projects",
+                         {"name": "自检依赖连线", "use_sample": True, "folder": LINKS_PROJECT})
+    check("可创建依赖连线用项目",
+          code == 200 and (created.get("project") or {}).get("id") == LINKS_PROJECT, str(created)[:100])
+    code, view = _req(base, "GET", f"/api/projects/{LINKS_PROJECT}/board")
+    data = view.get("links") or {}
+    design = next((n for n in data.get("nodes") or [] if n.get("ref") == "design"), {})
+    check("画布带上端口与流程自带依赖",
+          code == 200 and (design.get("ports") or {}).get("out", {}).get("id") == "scheme"
+          and any(l.get("fixed") for l in data.get("links") or []), str(design)[:120])
+    code, bad = _req(base, "POST", f"/api/projects/{LINKS_PROJECT}/links",
+                     {"from": "step:parse", "to": "step:design"})
+    check("类型对不上的连接被挡下", code != 200 and "接不上" in str(bad), str(bad)[:120])
+    code, same = _req(base, "POST", f"/api/projects/{LINKS_PROJECT}/links",
+                      {"from": "step:design", "to": "step:design"})
+    check("不能把一步连到它自己", code != 200 and "自己" in str(same), str(same)[:110])
+    code, dup = _req(base, "POST", f"/api/projects/{LINKS_PROJECT}/links",
+                     {"from": "step:design", "to": "step:draw"})
+    check("重复的连接被挡下", code != 200 and "已经" in str(dup), str(dup)[:110])
+    code, good = _req(base, "POST", f"/api/projects/{LINKS_PROJECT}/links",
+                      {"from": "step:film", "to": "step:present"})
+    link = good.get("link") or {}
+    check("类型对得上的连接可以加上",
+          code == 200 and link.get("type") == "film" and link.get("fixed") is False, str(good)[:120])
+    code, cyc = _req(base, "POST", f"/api/projects/{LINKS_PROJECT}/links",
+                     {"from": "step:design", "to": "step:workshop"})
+    check("会造成循环的连接被挡下", code != 200 and "循环" in str(cyc), str(cyc)[:120])
+    code, cut = _req(base, "DELETE", f"/api/projects/{LINKS_PROJECT}/links/{link.get('id')}")
+    extra = [l for l in cut.get("links") or [] if not l.get("fixed")]
+    check("自己加的依赖可以断开", code == 200 and not extra, str(extra)[:110])
+    code, fixed = _req(base, "DELETE", f"/api/projects/{LINKS_PROJECT}/links/flow:design-draw")
+    check("流程自带的依赖不能删", code != 200 and "自带" in str(fixed), str(fixed)[:110])
+    _req(base, "DELETE", f"/api/projects/{LINKS_PROJECT}")
 
 
 def part_roles(ctx: Ctx) -> None:

@@ -5,7 +5,7 @@ import threading
 import uuid
 from pathlib import Path
 
-from . import board_layout, board_nodes, chat, gateway, intents, models, projects, roles, templates
+from . import board_layout, board_links, board_nodes, chat, gateway, intents, models, projects, roles, templates
 from .store import now_text, read_json, write_json
 
 _LOCK = threading.RLock()
@@ -407,6 +407,7 @@ def board_view(project_id: str) -> dict:
         cards = _load(root)
     data = _result(cards)
     data["flow"] = board_nodes.project_nodes(project_id)
+    data["links"] = board_links.graph(project_id)
     return data
 
 

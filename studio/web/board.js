@@ -18,11 +18,12 @@ function applyBoard(data) {
   if (Array.isArray(d.cards)) S.board = d.cards;
   if (Array.isArray(d.zones)) S.boardZones = d.zones;
   if (d.flow && Array.isArray(d.flow.nodes)) S.boardFlow = d.flow;
+  if (d.links && Array.isArray(d.links.links)) S.boardLinks = d.links;
   if (d.step_notes && typeof d.step_notes === "object") S.stepNotes = d.step_notes;
 }
 
 async function loadBoard() {
-  if (!S.currentId) { S.board = []; S.boardZones = []; return; }
+  if (!S.currentId) { S.board = []; S.boardZones = []; S.boardLinks = { nodes: [], links: [], types: {} }; return; }
   try {
     applyBoard(await api(`/api/projects/${encodeURIComponent(S.currentId)}/board`));
   } catch (e) { S.board = []; S.boardZones = []; toast(e.message, "bad"); }

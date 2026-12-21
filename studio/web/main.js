@@ -3,11 +3,13 @@ import { bindBoardPointer } from "./board.js";
 import { PAGE_META, S } from "./core.js";
 import { applyShell } from "./i18n.js";
 import { bindNav, showPage } from "./nav.js";
+import { bindPalette } from "./palette.js";
 import { maybeStartOnboard } from "./onboard.js";
 
 async function init() {
   applyShell();
   bindNav();
+  bindPalette();
   bindBoardPointer();
   const page = location.hash.replace(/^#\/?/, "");
   S.page = PAGE_META[page] ? page : "workbench";

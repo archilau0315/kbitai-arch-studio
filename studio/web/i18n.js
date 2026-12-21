@@ -33,8 +33,13 @@ function t(text, vars) {
       else {
         for (let i = 0; i < PATTERNS.length; i += 1) {
           const [re, en] = PATTERNS[i];
-          if (re.test(core)) {
-            out = s.replace(core, typeof en === "function" ? (...a) => en(...a) : en);
+          // 用正则自身的捕获组替换：$1 形式与函数形式都拿得到分组，不会退化成 offset。
+          const m = core.match(re);
+          if (m) {
+            const rep = typeof en === "function"
+              ? en(m[0], ...m.slice(1))
+              : String(en).replace(/\$(\d)/g, (x, d) => (m[Number(d)] == null ? "" : m[Number(d)]));
+            out = s.replace(core, rep);
             break;
           }
         }

@@ -456,3 +456,20 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
 - 备注：交办 API 仍只接受“用户意见卡”（`board.py` 限制），因此“确认采用并交给该步”放在意见卡上，AI 回应卡本身仍只“确认采用/编辑/删除”；`board.js` 的 `renderBoardCard` 改为从 `board_card.js` 复用导出，其他模块引用路径不变。
 
 - 补充（同日 13:20）：复核时发现“先落在画布、再切到工作台”的用户看不到引导（首屏只在 `init()` 调一次）——改为 `showPage()` 渲染工作台后也调用 `maybeStartOnboard()`（已看过则立即返回）。第二轮 Playwright 8 项补测全过：画布页不弹引导 / 工作台弹引导 / 切语言不刷新 / 引导随语言英文化 / 可重看 / 结束关闭 / 切回中文 / 无 JS 报错；首轮 26 项回归仍全过。
+
+### 55. S4 命令面板 Ctrl/Cmd+K + 修复动态句式词条丢失捕获组
+- 时间：2026-12-21 14:10
+- 模块：`studio/web/palette.js`（新增 162 行）、`studio/web/index.html`、`studio/web/main.js`、`studio/web/inbox.js`、`studio/web/i18n.js`、`studio/web/i18n_dict_ux.js`、`studio/web/styles.css`、`studio/__init__.py`、`README.md`
+- 变更：
+  1. 新增 `palette.js`：Ctrl / ⌘ + K 打开命令面板，候选由现有数据实时生成——8 个页面（`PAGE_META`）、全部项目（`S.projects`）、6 个动作（新建项目 / 看 AI 的成果 / 处理下一个待确认 / 打开待我确认抽屉 / 重看新手引导 / 切换语言）；输入框按空格分词过滤（同时匹配中文标签与英文译文），↑↓ 循环选中、Enter 执行、Esc 关闭，点遮罩或顶栏 `⌘K` 按钮同样可开。
+  2. “处理下一个待确认”复用收件箱聚合：先取工作台待确认步骤 → 画布未解决意见 → 知识库/模板/技能草稿，调 `gotoInbox()` 直接跳到对应位置；`inbox.js` 为此导出 `gotoInbox()`，与铃铛共用同一套跳转。
+  3. 顶部栏新增 `⌘K` 入口按钮（`.kbd-btn`），命令面板样式 `.palette-mask / .palette-box / .palette-row` 走既有配色变量，不与画布、收件箱抽屉层级冲突（z-index 130）。
+  4. **修 bug（i18n.js）**：动态句式原先 `s.replace(core, en)` 用字符串做匹配，拿不到正则捕获组——`$1` 会当字面量输出、函数式词条第二个参数变成 offset。改为 `core.match(re)` 后按 `m[0..n]` 替换（字符串词条的 `$1` 与函数词条统一拿分组）。影响面：`工作台等待确认（N）`、`画布未解决意见（N 条）`、`知识库草稿 N 条`、`已交办：X`、`已确认采用，并交给工作台：X` 等句式在英文下恢复正常。
+  5. 版本 `0.26.0`；补齐命令面板中英词条与 `/^打开：(.+)$/`、`/^切换到项目：(.+)$/` 两条句式。
+- 验证：
+  1. `node --check` 31 个前端模块通过；新增 `palette.js` 162 行、`i18n.js` 145 行，均 < 500。
+  2. Playwright（本机 Edge）10 项：Ctrl+K 打开（15 条候选，含页面 + 项目 + 动作）、输入“技能”过滤为 1 条、Enter 直达技能清单且面板关闭、`⌘K` 按钮打开、输入“新建项目”回车直达新建卡、↑↓ 选中 0→1、Esc 关闭、英文模式占位与候选（`Open: Workbench` / `Open: AI Team`）、无 JS 报错。
+  3. i18n 句式回归：`已交办：方案一` → `Sent: 方案一`、`工作台等待确认（2）` → `Awaiting your confirmation (2)`、`画布未解决意见（3 条）` → `Unresolved canvas opinions (3)`、`已确认采用，并交给工作台：总平面` → `Confirmed and sent to workbench: 总平面`（项目专名不翻译，符合预期）。
+  4. 上一轮 26 项回归全过（导航 5 项、旧 hash、引导、画布抽屉/⋯/进阶模式、切语言不刷新、无报错）。后端零改动，`python -m studio.selftest` 157 项结论沿用。
+  5. 首轮测试失败两处均定位为自身缺陷并修掉：面板重开时 `query` 残留导致只剩一条候选（改为打开时清空）；上面第 4 条 i18n 捕获组问题。
+- 备注：面板只做导航与动作触发，不复制业务逻辑；需要新增一类“直达”时只需在 `build()` 里加一条 `{label, hint, run}`。验收口径（常用动作键盘 2 次按键完成）已满足：Ctrl+K → 输入首字 → Enter。

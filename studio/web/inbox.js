@@ -8,6 +8,9 @@ let keyBound = false;
 
 function setInboxGoto(fn) { goto = fn; }
 
+// 供命令面板等外部入口复用同一套跳转逻辑。
+function gotoInbox(item) { return goto(item || {}); }
+
 async function loadInbox() {
   try {
     const data = await api("/api/inbox");
@@ -118,4 +121,4 @@ function bindInbox() {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.inboxOpen) closeInbox(); });
 }
 
-export { bindInbox, closeInbox, loadInbox, openInbox, renderInboxBadge, setInboxGoto };
+export { bindInbox, closeInbox, gotoInbox, loadInbox, openInbox, renderInboxBadge, setInboxGoto };

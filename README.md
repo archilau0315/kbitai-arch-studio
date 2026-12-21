@@ -4,18 +4,21 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：交互瘦身 P1 落地（v0.25.0，2026-12-21）
+## 当前阶段：交互瘦身 P1 完成（v0.26.0，2026-12-21）
 
-> **English brief** — P1 of the UX report is now shipped. The sidebar is down to five primary entries (low-frequency settings live under “More”, old links such as `#skills` still work), the collaboration canvas has a review mode where each card shows one primary action plus a “⋯” for the rest and “confirm & send to a step” is a single click, a skippable 3-step tour introduces the product on first run, and switching EN / 中文 no longer reloads the page. Everything stays local-first.
+> **English brief** — P1 of the UX report is complete. The sidebar is down to five primary entries (low-frequency settings live under “More”, old links such as `#skills` still work), Ctrl/Cmd + K opens a command palette that jumps straight to any page, project or action (new project, next confirmation, AI output, replay the tour), the collaboration canvas has a review mode where each card shows one primary action plus a “⋯” for the rest and “confirm & send to a step” is a single click, a skippable 3-step tour introduces the product on first run, and switching EN / 中文 no longer reloads the page. Everything stays local-first.
 
-本轮把 P1 四项落地（S6 导航瘦身 → S7 画布分层 → S8 新手引导 → U9 切语言不刷新），路径变化：
+本轮把 P1 五项落地（S6 导航瘦身 → S7 画布分层 → S8 新手引导 → U9 切语言不刷新 → S4 命令面板），路径变化：
 
 - **导航 8 项 → 5 项**：一级只留工作台 / AI 员工 / 协作画布 / 知识库 / 更多；模型设置、技能清单、插件、环境自检收进“更多”二级，停在二级页面时自动展开；旧链接 `#models` / `#skills` / `#plugins` / `#doctor` 仍可直接打开。
+- **Ctrl / ⌘ + K 一步直达**：命令面板汇总 8 个页面、所有项目与 6 个常用动作（新建项目、看 AI 的成果、处理下一个待确认、打开收件箱、重看引导、切换语言）；输入关键词 → ↑↓ 选择 → Enter 执行，Esc 关闭，顶栏留 `⌘K` 入口按钮。
 - **画布卡片 8~9 步 → 5 步**：默认“点评模式”每张卡只留一个主操作（请 AI 回应 / 确认采用 / 就这张图提意见），编辑、删除、标为已解决、加为主创约束、交给某步都收进“⋯”；“确认采用并交给该步”把原来的“确认 → 选步骤 → 交办”合成一次点击；铺图、插件、一键整理、缩放收进右侧“画布工具”抽屉；需要全部按钮时打开“进阶模式”。
 - **新手 30 秒上手**：首屏 3 步气泡（下一步条 → 画布提意见 → 铃铛收件箱），可跳过、记住选择，侧栏“新手引导（3 步）”可随时重看；侧栏原则卡长文案折叠成一句 + “为什么？”，顶栏“AI 建议”徽标加悬停术语说明。
 - **切语言不刷新页面**：切换 EN / 中文时还原外壳后按新语言重译，并重绘当前页；正在进行的任务、画布视图与新手引导状态都不丢。
 
-新增模块：`studio/web/onboard.js`（3 步引导）、`studio/web/board_card.js`（画布卡片分层渲染，从 `board.js` 拆出）。自检 157 项全部通过。
+新增模块：`studio/web/palette.js`（命令面板）、`studio/web/onboard.js`（3 步引导）、`studio/web/board_card.js`（画布卡片分层渲染，从 `board.js` 拆出）。
+
+顺带修掉一个词典老问题：动态句式原先用字符串替换、拿不到正则捕获组（`$1` 会变成字面量、函数式词条会拿到 offset），改为按匹配分组替换；`工作台等待确认（N）`、`已交办：X` 等句式因此恢复正确英文。自检 157 项仍全部通过（本轮未改后端）。
 
 上一阶段（v0.24.0）交互瘦身 P0：新建一次点击即开跑（名称自动取任务书首行）、步骤卡内联确认、待我确认收件箱、工作台三分区与首屏“下一步”条。
 
@@ -49,8 +52,8 @@ python -m studio.selftest   # 当前自检 157 项，全部通过
 - **模型设置**：支持 OpenAI 兼容接口（OpenRouter、主流厂商兼容地址、本地 Ollama 等）；API Key 用 Windows 系统加密（DPAPI）保存在本机 `settings/`（不进 Git），界面只显示尾号；支持测试连接、设为默认、删除。断网或无模型时仍可用 V1 离线引擎出图。
 - **环境自检页**：检查 Python、Pillow、浏览器、ffmpeg、知识库、本机加密与模型配置状态。
 - **模块拆分**：`studio/` 下按路径、存储、加密、模型网关、项目、会话、技能、任务、服务、自检拆成小模块；入口为 `studio.py`。
-- **前端模块化（2026-12-21）**：`studio/web/` 由单个 2749 行 `app.js` 拆成 17 个 ES 模块，`index.html` 只加载 `main.js`：`core.js`（状态与公共工具）、`nav.js`（导航与页面切换）、`data.js`（数据加载）、`workbench.js` / `templates.js` / `refcards.js` / `aigen.js`（工作台、模板重排、解读卡、AI 生图）、`team.js`（AI 员工与纪要）、`kb.js` + `kb_bind.js`（知识库视图与交互）、`skills.js`、`plugins.js`、`models.js`、`board.js` + `board_bind.js` + `board_zone.js` + `board_card.js`（协作画布视图、交互、分区与侧栏、卡片分层渲染）、`onboard.js`（3 步新手引导）、`main.js`（入口）。单文件均 ≤392 行；静态服务已显式声明 `text/javascript`，确保浏览器能加载 ES 模块。
-- **界面中英双语（2026-12-21，v0.23.0）**：右上角“EN / 中文”一键切换，选择记在 `localStorage`，刷新后保持。新增 `studio/web/i18n.js`（`t()` 文本翻译、`tx()` 整段模板翻译、`applyShell()` 外壳翻译）与 5 个词典（`i18n_dict_shell.js` / `_workbench.js` / `_board.js` / `_team.js` / `_kb.js`）；词典以中文原文为键，缺词条时自动回落中文，不会出现空白。服务端下发的中文（步骤名、角色卡、成果标签、预置版式）同样收录，AI 回答、用户内容与运行日志保持原语言。
+- **前端模块化（2026-12-21）**：`studio/web/` 由单个 2749 行 `app.js` 拆成 17 个 ES 模块，`index.html` 只加载 `main.js`：`core.js`（状态与公共工具）、`nav.js`（导航与页面切换）、`data.js`（数据加载）、`workbench.js` / `templates.js` / `refcards.js` / `aigen.js`（工作台、模板重排、解读卡、AI 生图）、`team.js`（AI 员工与纪要）、`kb.js` + `kb_bind.js`（知识库视图与交互）、`skills.js`、`plugins.js`、`models.js`、`board.js` + `board_bind.js` + `board_zone.js` + `board_card.js`（协作画布视图、交互、分区与侧栏、卡片分层渲染）、`palette.js`（命令面板）、`onboard.js`（3 步新手引导）、`main.js`（入口）。单文件均 ≤392 行；静态服务已显式声明 `text/javascript`，确保浏览器能加载 ES 模块。
+- **界面中英双语（2026-12-21，v0.23.0）**：右上角“EN / 中文”一键切换，选择记在 `localStorage`，刷新后保持。新增 `studio/web/i18n.js`（`t()` 文本翻译、`tx()` 整段模板翻译、`applyShell()` 外壳翻译）与 6 个词典（`i18n_dict_shell.js` / `_workbench.js` / `_board.js` / `_team.js` / `_kb.js` / `_ux.js`）；词典以中文原文为键，缺词条时自动回落中文，不会出现空白。服务端下发的中文（步骤名、角色卡、成果标签、预置版式）同样收录，AI 回答、用户内容与运行日志保持原语言。
 - **端到端实测（2026-12-20）**：通过工作室接口从示例任务书跑完 9 步，5 个确认闸门（解读任务书 / 策略 / 主创讨论 / 方案与比选 / 汇报文件）逐一停下并确认，最终通过“交付完整性检查”：48 张图纸、15 张效果图、3 个视频、41 页 PPTX（70 个媒体）、HTML 成果页、7 泳道 56 卡片无限画布；实测后已清理临时测试项目。
 - **阶段 2 首批 · AI 员工**：新增“AI 员工”页面，内置 9 个岗位角色卡（主创助理、知识管理员、策划与运营、总图与城市设计、功能与空间、形态与立面、景观与生态、结构与成本、表达与汇报），每张卡写明职责、强项与“不替用户拍板”的边界；可选择项目与 AI 员工对话，自动带入任务书要点、成果与确认状态作为上下文；每条 AI 回复统一标“AI 建议（待确认）”并留痕在 `studio/chat.json`，不会自动改动任何成果。
 - **模型来源已接入本机（2026-12-21 更新）**：已通过“模型设置”保存 6 个来源，均实测连接成功——`OpenRouter · DeepSeek V4.1 Flash`（文本默认，`deepseek/deepseek-v4.1-flash-1214`）、`Agnes · 3.0 Pro`（文本备用，`https://apihub.agnes-ai.com/v1`）、`OpenRouter · Qwen4 识图`（看图默认，`qwen/qwen4-35b-a3b`，已用真实图片实测能正确描述画面）、`OpenRouter · Nemotron Super VL 识图`（免费看图备用）、`Agnes · 2.5 Flash 生图`（生成图片，`agnes-image-2.5-flash`，实测出图约十几秒）、`Agnes · 2.5 Flash 生视频`（生成视频，`agnes-video-2.5-flash`，720P；目前视频队列常满，接口只登记未做界面入口）。Google 直连 key 在本地区返回 HTTP 400 `User location is not supported for the API use`，Google 系模型经 OpenRouter 也返回 403 区域限制，故未接入；密钥只在本机用 Windows 系统加密保存在 `settings/models.json`（该目录不进 Git），界面仅显示尾号。默认模型上游限流时会自动切换备用模型（文本模型优先于看图备用模型）。已用真实模型实测“主创助理”对话，回复正常标注“AI 建议（待确认）”。

@@ -58,6 +58,7 @@ const exact = {
   "确认 / 否决按钮就在上面那一步的卡片里；这里可以看日志、或直接停止任务。": "Confirm / reject sit in the step card above; here you can read the log or stop the task.",
   "首屏“下一步”条 + 三分区 + 待我确认收件箱 · v0.24.0": "Next-step bar + three sections + confirmation inbox · v0.24.0",
   "导航 5 项 + 画布分层 + 3 步引导 · v0.25.0": "Five nav items + layered canvas + 3-step tour · v0.25.0",
+  "命令面板 Ctrl+K + 画布分层 + 3 步引导 · v0.26.0": "Command palette Ctrl+K + layered canvas + 3-step tour · v0.26.0",
 
   // ---------- 项目页签与零碎文案 ----------
   "已有任务书": "Brief attached",
@@ -89,9 +90,27 @@ const exact = {
   "点铃铛能看到所有等您确认的事，点一条直接跳到对应位置，不用自己找。": "The bell lists everything waiting for you; click one to jump straight there.",
   "为什么？": "Why?",
   "AI 给出的结论；只有您点“确认”之后才会生效": "An AI conclusion; it only takes effect after you confirm",
+
+  // ---------- 命令面板（Ctrl / ⌘ + K） ----------
+  "命令面板（Ctrl / ⌘ + K）": "Command palette (Ctrl / ⌘ + K)",
+  "输入页面名、项目名或动作，例如：工作台 / 新建 / 待确认": "Type a page, project or action — e.g. workbench / new / confirm",
+  "↑↓ 选择 · Enter 执行 · Esc 关闭": "↑↓ to move · Enter to run · Esc to close",
+  "没有匹配项；试试“工作台”“新建”“待确认”。": "No match. Try “workbench”, “new” or “confirm”.",
+  "页面": "Page",
+  "项目": "Project",
+  "动作": "Action",
+  "新建项目": "New project",
+  "看 AI 的成果": "Open AI output",
+  "处理下一个待确认": "Handle next confirmation",
+  "打开待我确认抽屉": "Open the confirmation inbox",
+  "重看新手引导": "Replay the quick tour",
+  "切换到中文界面": "Switch to 中文",
+  "现在没有等您确认的事": "Nothing is waiting for your confirmation now",
 };
 
 const patterns = [
+  [/^打开：([\s\S]+)$/, (m, n) => `Open: ${t(n)}`],
+  [/^切换到项目：([\s\S]+)$/, (m, n) => `Switch to project: ${t(n)}`],
   [/^工作台等待确认（(\d+)）$/, "Awaiting your confirmation ($1)"],
   [/^画布未解决意见（(\d+) 条）$/, "Unresolved canvas opinions ($1)"],
   [/^知识库草稿 (\d+) 条$/, "Knowledge drafts: $1"],

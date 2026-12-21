@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, aigen, backup, board, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, tasks, templates, vision, webimport
+from . import __version__, aigen, backup, board, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, tasks, templates, vision, webimport
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 # Windows 的注册表常把 .js 认成 text/plain，浏览器会拒绝加载 ES 模块，这里显式指定
@@ -88,6 +88,11 @@ class StudioHandler(BaseHTTPRequestHandler):
                 if not img_path:
                     return self._err("图片不存在", 404)
                 return self._send(200, img_path.read_bytes(), "image/jpeg", {"Cache-Control": "max-age=3600"})
+            if parts == ["brand", "logo"] and method == "GET":
+                logo = brand.logo_path()
+                if not logo:
+                    return self._err("尚未设置自定义 Logo", 404)
+                return self._send(200, logo.read_bytes(), brand.mime_of(logo), {"Cache-Control": "max-age=300"})
             if parts[:1] == ["api"]:
                 return self._api(method, parts[1:])
             return self._err("页面不存在", 404)
@@ -127,6 +132,14 @@ class StudioHandler(BaseHTTPRequestHandler):
             if len(text) > 1500:
                 raise ValueError("单次输入请控制在 1500 字以内")
             return self._json({"ok": True, "route": router.route(text, bool(body.get("pending")))})
+
+        if parts == ["brand"] and method == "GET":
+            return self._json({"ok": True, **brand.get_state()})
+        if parts == ["brand", "logo"]:
+            if method == "POST":
+                return self._json({"ok": True, **brand.save_logo(self._body().get("data"))})
+            if method == "DELETE":
+                return self._json({"ok": True, **brand.reset_logo()})
 
         if parts == ["projects"]:
             if method == "GET":

@@ -10,6 +10,7 @@ import { loadSkillFactory, renderSkills } from "./skills.js";
 import { loadBackups, loadPlugins, renderDoctor, renderPlugins } from "./plugins.js";
 import { loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, renderCollab } from "./board.js";
 import { bindInbox, closeInbox, loadInbox, setInboxGoto } from "./inbox.js";
+import { mountBrand } from "./brand.js";
 import { setLangRerender, t } from "./i18n.js";
 
 let winBound = false;
@@ -56,6 +57,7 @@ function bindNav() {
   const toggle = $("#nav-toggle");
   if (toggle) toggle.addEventListener("click", () => setNavCollapsed(!navCollapsed()));
   syncNavToggle();
+  mountBrand();
   if (!winBound) {
     winBound = true;
     window.addEventListener("hashchange", () => {

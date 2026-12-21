@@ -27,6 +27,12 @@ const exact = {
   "更多": "More",
   "收起导航": "Collapse sidebar",
   "展开导航": "Expand sidebar",
+  "更换 Logo": "Change logo",
+  "点击更换 Logo，右键恢复默认": "Click to change logo, right-click to reset",
+  "自定义 Logo": "Custom logo",
+  "已更换 Logo": "Logo updated",
+  "已恢复默认 Logo": "Logo reset to default",
+  "请选择图片文件": "Please choose an image file",
   "AI 员工": "AI Team",
   "协作画布": "Collab Canvas",
   "模型设置": "Model Settings",
@@ -99,6 +105,7 @@ const patterns = [
   [/^模板：([\s\S]+)$/, "Template: $1"],
   [/^ · 模型 ([\s\S]+)$/, " · model $1"],
   [/^ · 含手动修改$/, " · manually edited"],
+  [/^Logo 保存失败：([\s\S]*)$/, "Failed to save logo: $1"],
 ];
 
 export default { exact, patterns };

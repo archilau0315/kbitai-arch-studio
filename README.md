@@ -4,7 +4,19 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：侧栏可收起 + 底部固定输入条（v0.33.0，2026-12-21）
+## 当前阶段：自定义侧栏 Logo（v0.34.0，2026-12-21）
+
+> **English brief** — The sidebar logo is now user-customisable: click the brand mark to pick any image, it is downscaled to 128px in the browser and stored on this machine at `settings/brand/` (not in the repo, `settings/` is git-ignored), so it survives reloads and browser restarts. Right-click the mark to restore the default “K”. The picker accepts PNG/JPG/WebP, rejects non-images and files whose decoded size exceeds 512KB, and the tooltip plus screen-reader label follow the UI language. Collapsed mode keeps the same 40px square, so the icon-only rail stays tidy.
+
+本轮（v0.34.0）**品牌标识可自定义**：
+
+- **入口**：侧栏左上角 Logo 就是一个按钮——单击选图、右键恢复默认、Tab 聚焦后回车同样可以更换，提示文案随中英文切换。
+- **处理**：选中的图片在浏览器内等比缩到最长边 128px 再存 PNG（测试图从 640px 压到 2.8KB），避免大图拖慢加载。
+- **存储**：后端新增 `studio/brand.py` 与 `/api/brand`、`/brand/logo`，图片落在本机 `settings/brand/logo.*`（该目录已在 `.gitignore`）；刷新、换浏览器都还在，重装或清空 `settings/` 才回到默认。
+- **校验**：只接受 PNG / JPG / WebP 的 `data:image` 数据，解码后 ≤512KB，非法数据返回 400；恢复默认会清空文件。
+- **形态**：展开与收起状态都用同一个 40×40 圆角方块铺满（`object-fit: cover`），收起后图标栏仍然整齐。
+
+## 上一阶段：侧栏可收起 + 底部固定输入条（v0.33.0，2026-12-21）
 
 > **English brief** — The sidebar can now collapse to an icon-only rail (76px wide, icons centred, animated) and the global AI input is a floating bar pinned to the bottom of the viewport, above page content and unaffected by scrolling. The collapsed/expanded choice is remembered in `localStorage` (`kbitai.nav`) and restored before first paint, so reloads keep the user’s layout. Both behaviours adapt to narrow screens: below 820px the sidebar becomes a top bar where collapsing only hides labels, and the dock spans the full width. Chinese/English labels, tooltips and `aria` attributes switch with the UI language.
 

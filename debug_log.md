@@ -661,3 +661,17 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   3. 1920 宽屏实测：画布阶段展开 1324px → 收起 1496px（+172px），修正前收起态仅 992px、右侧空白约 500px。
   4. 390×844 下画布与输入条左右边距均为 16px，无横向溢出；四种视口控制台无错误、无脚本异常。
 - 备注：沿用 `0.33.0` 版本号，属同一轮布局改造的修订，不重复升版。
+
+### 68. 侧栏 Logo 支持用户自定义（v0.34.0）
+- 时间：2026-12-21 20:10
+- 模块：`studio/brand.py`（新增）、`studio/server.py`、`studio/web/brand.js`（新增）、`nav.js`、`styles.css`、`i18n_dict_shell.js`、`i18n_dict_ask.js`、`studio/__init__.py`、`readme.md`
+- 变更：
+  1. **后端**：新增 `brand.py`，把用户图存到 `settings/brand/logo.png|jpg|webp`（`settings/` 已被 `.gitignore` 忽略，不进仓库）；`get_state()` 返回 `has_logo` 与带 mtime 版本号的 `logo_url`。接口 `GET /api/brand`、`POST /api/brand/logo`（`data:image/png|jpeg|webp;base64,...`，解码后 ≤512KB）、`DELETE /api/brand/logo`，图片本身走 `GET /brand/logo`。
+  2. **前端**：新增 `brand.js`，点击 `.brand-mark` 打开文件选择，浏览器内等比缩到最长边 128px 再转 PNG 上传，成功后替换为图片；右键恢复默认；`title` / `aria-label` 随语言切换；`role=button` + `tabindex=0` + 回车/空格可用。`mountBrand()` 挂在 `bindNav()` 里，切语言重画外壳后自动重新绑定。
+  3. **样式**：`.brand-mark` 加 `cursor: pointer`、`overflow: hidden`、hover 提亮与 `:focus-visible` 描边；自定义图 `object-fit: cover` 铺满，`.has-logo` 用 `font-size: 0` 隐掉原来的“K”。
+  4. **文案与版本**：新增“更换 Logo / 点击更换 Logo，右键恢复默认 / 已更换 Logo / 已恢复默认 Logo / 请选择图片文件”等中英词条，并给“Logo 保存失败：…”加句式翻译；版本升至 `0.34.0`（页脚与词典同步）。
+- 验证：
+  1. 独立 Playwright（1440×900，端口 8793 新进程）16 项全过：初始为默认“K”；收起态上传 640×640 测试图后接口返回 `has_logo: true` 与 `/brand/logo?v=…`；侧栏显示图片且 `naturalWidth` 为 128、`object-fit: cover`；服务端返回 200 与 PNG 头；刷新后保留；展开态同样显示；右键恢复为“K”且接口清空；英文提示为 “Click to change logo, right-click to reset”；非法数据返回 400；控制台无错误。
+  2. 本机生成文件确认：测试图压缩后仅 2844 字节；恢复默认后 `settings/brand/` 为空；`settings/` 未被 Git 跟踪。
+  3. 旧进程（8791/8792）没有 `/api/brand`，前端按“加载失败即保持默认 K”处理，不会报错、不影响启动。
+- 备注：本轮改了服务端（新增模块与接口），需要重启工作台进程才会生效；只改前端文件的部分刷新即生效。

@@ -134,12 +134,33 @@ def part_candidates(ctx: Ctx) -> None:
           and diff.get("only_a") == 0 and diff.get("only_b") == 0, str(cmp1.get("error", "")))
     code, cmp_bad = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/compare", {"ids": [src]})
     check("比较至少需要两张卡", code == 400, str(cmp_bad.get("error", "")))
+    code, pj = _req(base, "GET", f"/api/projects/{TEST_PROJECT}")
+    pj = pj.get("project") or pj
+    open_steps = [s for s in (pj.get("steps") or []) if s.get("status") != "confirmed"]
+    step_id = open_steps[-1]["id"] if open_steps else ""
+    code, early = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/candidates/{cid}/apply", {"step_id": step_id})
+    check("未采纳的候选不能交给工作台", code == 400, str(early.get("error", "")))
     code, adopt = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/candidates/{cid}/adopt", {})
     cards = {c.get("id"): c for c in (adopt.get("cards") or [])}
     check("采纳候选：候选打标 + 原件只标注不改文字",
           code == 200 and cards.get(cid, {}).get("status") == "adopted"
           and cards.get(src, {}).get("superseded_by") == cid
           and cards.get(src, {}).get("text") == src_text, str(adopt.get("error", "")))
+    code, applied = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/candidates/{cid}/apply",
+                         {"step_id": step_id}) if step_id else (0, {})
+    notes = (applied.get("step_notes") or {}).get(step_id) or [] if step_id else []
+    note = next((n for n in notes if n.get("card_id") == cid), {})
+    check("采纳后可把这一版交给某一步（写入该步执行要求）",
+          code == 200 and note.get("from_candidate") is True and note.get("text") == src_text
+          and (applied.get("card") or {}).get("applied_step") == step_id, str(applied.get("error", "")))
+    code, twice = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/candidates/{cid}/apply",
+                       {"step_id": step_id}) if step_id else (0, {})
+    check("同一版不能重复交给同一步", code == 400, str(twice.get("error", "")))
+    code, undone = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{cid}/undispatch", {})
+    undone_card = {c.get("id"): c for c in (undone.get("cards") or [])}.get(cid, {})
+    check("撤回交办会清掉该步要求与候选标记",
+          code == 200 and not undone_card.get("applied_step")
+          and not ((undone.get("step_notes") or {}).get(step_id)), str(undone.get("error", "")))
     code, cand2 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{src}/candidates", {})
     card2 = cand2.get("card") or {}
     cid2 = card2.get("id", "")

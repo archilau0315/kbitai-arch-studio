@@ -477,7 +477,8 @@ def undispatch_note(project_id: str, card_id: str) -> dict:
         data = _notes_load(root)
         _notes_drop(data, card_id)
         _notes_save(root, data)
-        for key in ("dispatch_step", "dispatch_step_name", "dispatched_at"):
+        for key in ("dispatch_step", "dispatch_step_name", "dispatched_at",
+                    "applied_step", "applied_step_name", "applied_at"):
             target.pop(key, None)
         target["updated_at"] = now_text()
         _save(root, cards)

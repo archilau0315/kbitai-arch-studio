@@ -244,6 +244,9 @@ class StudioHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, **board_candidate.adopt(parts[1], parts[4])})
             if parts[5] == "drop":
                 return self._json({"ok": True, **board_candidate.drop(parts[1], parts[4])})
+            if parts[5] == "apply":
+                return self._json({"ok": True, **board_candidate.apply_to_step(
+                    parts[1], parts[4], str(self._body().get("step_id") or ""))})
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "compare" and method == "POST":
             return self._json({"ok": True, **board_candidate.compare(parts[1], self._body().get("ids") or [])})
         if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and parts[5] == "dispatch" and method == "POST":

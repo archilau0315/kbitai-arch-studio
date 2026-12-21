@@ -4,7 +4,22 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：候选版本与并排比较（v0.39.0，2026-12-21）
+## 当前阶段：候选落地到工作台（v0.40.0，2026-12-21）
+
+> **English brief** — An adopted candidate can now be **sent to a workbench step**. Pick a step in the candidate card and press *Send this version to the step*: the board writes that version into the step's **requirement list** (the notes the workbench shows before running it), marks the candidate as “sent”, and keeps everything reversible — *Withdraw* removes the requirement and the mark. Nothing generated is overwritten: no drawing, no PPTX, no HTML is touched, and no model is called. Steps already confirmed are refused with a plain-language reason, so the confirmation gate stays intact. Works in Chinese/English, three themes and 390px.
+
+本轮（v0.40.0）把上一轮的“采纳”接到工作台，让候选真的能落地：
+
+- **采纳才可交办**：候选卡采纳后多出“步骤下拉 + `用这一版交给该步`”，没采纳的候选点不了（后端也会拒绝）。
+- **写的是执行要求**：交办后这一版的文字进入该步骤的**执行要求清单**（工作台里看到的待办要求），卡片打上`已交办：步骤名`，方便对账。
+- **不覆盖任何成果**：图纸、PPTX、HTML 一个字节都不动，也不调用模型；这是“把要求交下去”，不是“重写成果”。
+- **可撤回**：点`撤回`同时清掉该步要求和卡片标记，随时回到未交办状态。
+- **门禁不被绕过**：已确认生效的步骤拒绝交办，提示“如需修改请先在工作台重新执行该步骤”。
+- **复用同一条链路**：与意见卡“交给这个步骤”共用 `step_notes` 与撤回逻辑，工作台确认该步时仍会自动把这些要求标为已解决（闭环）。
+- **后端**：`board_candidate.apply_to_step()` + `POST .../board/candidates/{id}/apply`；`undispatch` 同时清理候选的交办标记。自检新增 4 项，共 184 项全部通过。
+- **适配**：中英词条补齐，三主题、390px 窄屏实测通过，控制台无报错。
+
+## 上一阶段：候选版本与并排比较（v0.39.0，2026-12-21）
 
 > **English brief** — A selected card can now grow a **candidate version** instead of overwriting anything. Press *Change this* with an empty input and the board copies the card into an editable **candidate** placed beside the original (360px to the right, so several versions sit side by side instead of stacking). Edit it in place, press *Compare with original* to open a read-only **side-by-side panel**: discipline, status, word count, linked drawing for each version, plus a line-level diff (*same lines / only on the left / only on the right* with one sample line each). *Adopt this version* only **labels** the candidate as adopted and marks the original as “new version exists (label only)” — the original text is never rewritten, no official output is touched; *Drop* merely marks a candidate discarded and it can still be deleted. Candidates never ask the model, so nothing is billed. Works in Chinese/English, three themes, and at 390px without horizontal overflow.
 

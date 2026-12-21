@@ -116,10 +116,19 @@ function candidateCard(c) {
   const meta = [parent ? `<span>原件：</span>${esc(parent.title || parent.label || "")}` : "",
     c.role_name ? `AI 员工：${esc(c.role_name)}` : "", c.at ? esc(c.at) : ""].filter(Boolean).join(" · ");
   const cmp = `<button class="btn" data-bd-cmp="${esc(c.id)}" data-bd-cmp2="${esc(c.parent_id || "")}">和原件比较</button>`;
+  // 采纳之后才允许“交给工作台某一步”：写成该步执行要求，不改任何已生成成果。
+  const steps = openSteps();
+  const applied = c.applied_step
+    ? `<span class="chip green">已交办：${esc(c.applied_step_name || c.applied_step)}</span><button class="btn" data-bd-undispatch="${esc(c.id)}">撤回</button>`
+    : "";
+  const applyHtml = !adopted || applied || !steps.length ? applied
+    : `<select class="select" data-bd-step-of="${esc(c.id)}">${steps.map((s) =>
+        `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</select>
+       <button class="btn" data-bd-apply="${esc(c.id)}">用这一版交给该步</button>`;
   const acts = dropped
     ? `<span class="chip slate">已丢弃</span><button class="btn" data-bd-del="${esc(c.id)}">删除</button>`
     : adopted
-      ? `<span class="chip green">已采纳（原件未改动）</span>${cmp}`
+      ? `<span class="chip green">已采纳（原件未改动）</span>${cmp}${applyHtml}`
       : `<button class="btn primary" data-bd-adopt="${esc(c.id)}">采纳这一版</button>${cmp}
          <button class="btn" data-bd-drop="${esc(c.id)}">丢弃</button>
          <button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>`;

@@ -94,6 +94,51 @@ def drop(project_id: str, card_id: str) -> dict:
     return board._result(cards, card=card)
 
 
+def apply_to_step(project_id: str, card_id: str, step_id: str) -> dict:
+    """把已采纳的候选交给工作台的某个步骤：写成该步执行要求，不覆盖任何已生成文件。"""
+    from . import projects
+
+    step_id = str(step_id or "").strip()
+    root = board._root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    step = next((s for s in (projects.get_project(project_id).get("steps") or [])
+                 if s.get("id") == step_id), None)
+    if not step:
+        raise ValueError("请选择要交给的工作台步骤")
+    if step.get("status") == "confirmed":
+        raise ValueError("这一步已确认生效，如需修改请先在工作台重新执行该步骤")
+    with _LOCK:
+        cards = board._load(root)
+        card = _find(cards, card_id)
+        if not card or card.get("type") != "candidate":
+            raise ValueError("这不是候选卡")
+        if card.get("status") != "adopted":
+            raise ValueError("请先采纳这一版候选，再交给工作台")
+        if card.get("applied_step") == step_id:
+            raise ValueError("这一版已经交给该步骤了")
+        data = board._notes_load(root)
+        board._notes_drop(data, card_id)
+        data["notes"].setdefault(step_id, []).append({
+            "card_id": card_id,
+            "text": str(card.get("text") or "")[:1500],
+            "ref_rel": str(card.get("ref_rel") or ""),
+            "ref_title": str(card.get("ref_title") or ""),
+            "from_candidate": True,
+            "parent_id": str(card.get("parent_id") or ""),
+            "at": board.now_text(),
+        })
+        board._notes_save(root, data)
+        card["applied_step"] = step_id
+        card["applied_step_name"] = step.get("name") or step_id
+        card["applied_at"] = board.now_text()
+        card["updated_at"] = board.now_text()
+        board._save(root, cards)
+        notes = data["notes"]
+    return board._result(cards, card=card, step_notes=notes,
+                         step={"id": step_id, "name": step.get("name") or step_id})
+
+
 def _lines(card: dict) -> list[str]:
     text = str(card.get("text") or card.get("title") or "")
     return [ln.strip() for ln in text.splitlines() if ln.strip()]

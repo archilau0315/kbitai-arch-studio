@@ -762,3 +762,20 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   4. 英文下比较面板为 “Side by side / Read-only; nothing is changed / Close compare”；深色列底色 `rgb(36,31,26)`、高对比白底；390px 下面板宽 334px、右缘 359px、页面无横向溢出；控制台无报错。
   5. 测试卡片与演示画布数据已还原（`git checkout -- projects/riverfront-creative-center/studio/board.json`）。
 - 备注：初版把多版候选按 y+40 叠放，实测第二版几乎完全盖住第一版（连按钮都点不到），改为按 x+360 依次右排，并在自检里加了一条“多版候选不重叠”防止回退。整条链路全部走本地接口，不触发模型调用、不产生费用。
+
+### 74. 候选落地到工作台（v0.40.0，M2 收尾）
+- 时间：2026-12-21 18:18
+- 模块：`studio/board_candidate.py`、`studio/board.py`、`studio/server.py`、`studio/selftest_cases_collab.py`、`studio/web/board_card.js`、`board_bind.js`、`i18n_dict_ask.js`、`index.html`、`studio/__init__.py`、`readme.md`
+- 变更：
+  1. **新动作**：`board_candidate.apply_to_step(project_id, card_id, step_id)`——只有**已采纳**的候选才能交办；把这一版文字写进该步骤的**执行要求清单**（复用 `board._notes_load/_notes_save/_notes_drop`，条目带 `from_candidate / parent_id`），并给候选打 `applied_step / applied_step_name / applied_at`。
+  2. **门禁不绕过**：步骤不存在或已 `confirmed` 直接拒绝，提示“这一步已确认生效，如需修改请先在工作台重新执行该步骤”；同一版重复交给同一步也拒绝。
+  3. **撤回互通**：`board.undispatch_note()` 清理键扩到 `applied_step / applied_step_name / applied_at`，候选点“撤回”即可清掉该步要求与标记，回到未交办状态。
+  4. **接口**：`POST /api/projects/{pid}/board/candidates/{cid}/apply`（body `{step_id}`），与 adopt / drop 同一段路径分流。
+  5. **前端**：`board_card.js` 候选卡采纳后追加“步骤下拉 + `用这一版交给该步`”，已交办则显示 `已交办：步骤名` 与 `撤回`；`board_bind.js` 新增 `[data-bd-apply]` 处理（先选步骤、二次确认、失败 toast）。
+  6. **词条与版本**：补 7 条中英词条；版本升 `0.40.0`，页脚“候选落地到工作台”，README 新增“当前阶段”、v0.39 降为“上一阶段”。
+- 验证：
+  1. 自检：`python -X utf8 -m studio.selftest` **184/184 通过**（新增 4 项：未采纳不能交办、采纳后交办写入该步要求、同一版不能重复交办、撤回清空要求与标记）。
+  2. Playwright（1440×900）：采纳前无“交给该步”按钮 → 采纳后出现下拉与按钮 → 选“交付完整性检查”交办，卡片显示 `已交办：交付完整性检查`，`GET /step-notes` 里该步出现 `from_candidate: true` 的条目且文字为改后版本 → 英文下按钮与提示已翻译 → 点撤回后卡片不再显示已交办、该步要求清空、步骤下拉重新出现。
+  3. 深色主题下拉底色 `rgb(19,28,36)`；390px 无横向溢出；控制台无报错。
+  4. 测试卡与演示数据已还原（`git checkout -- .../board.json`，并删除测试生成的空 `step_notes.json`）。
+- 备注：交办写的是“要求清单”，不覆盖任何已生成成果（图纸/PPTX/HTML），也不调用模型；这样既满足“候选可落地”，又不动正式交付物。踩到一个自检坑：`GET /api/projects/{id}` 返回的是 `{"project": {...}}` 包了一层，直接取 `steps` 会拿到空列表，已改为先取 `project` 再读步骤，并把返回体补上 `card` 字段供前端定位。

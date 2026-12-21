@@ -33,6 +33,7 @@ const exact = {
   "画布缩略图导航 · v0.37.0": "Canvas mini map · v0.37.0",
   "选中感知命令条 · v0.38.0": "Selection-aware command bar · v0.38.0",
   "候选版本与并排比较 · v0.39.0": "Candidates & side-by-side compare · v0.39.0",
+  "候选落地到工作台 · v0.40.0": "Candidates land in the workbench · v0.40.0",
   // ---- 选中感知命令条 / selection-aware command bar ----
   "已选中：": "Selected: ",
   "问这张": "Ask about this",
@@ -96,6 +97,14 @@ const exact = {
   "请先框选两张以上卡片再比较": "Select two or more cards first.",
   "采纳这一版候选吗？原件内容不会被覆盖，只会标注“已出新版本”。": "Adopt this candidate? The original will not be overwritten, only labelled.",
   "候选卡直接编辑即可，不必再建候选": "Edit the candidate directly; no need for another one.",
+  // 采纳后交给工作台
+  "用这一版交给该步": "Send this version to the step",
+  "请先选择要交给的工作台步骤": "Pick a workbench step first.",
+  "把这一版作为该步骤的执行要求交给工作台吗？只写要求清单，不改任何已生成的成果文件。": "Send this version to the step as a requirement? Only the requirement list is written; no generated file is changed.",
+  "已交给工作台：只写该步执行要求，不改任何成果文件": "Sent to the workbench as that step's requirement. No output file was changed.",
+  "请先采纳这一版候选，再交给工作台": "Adopt this candidate before sending it to a step.",
+  "这一步已确认生效，如需修改请先在工作台重新执行该步骤": "This step is already confirmed. Re-run it in the workbench to change it.",
+  "这一版已经交给该步骤了": "This version is already sent to that step.",
 };
 
 const patterns = [

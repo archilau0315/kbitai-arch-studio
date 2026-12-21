@@ -319,6 +319,21 @@ function bindCollab() {
       toast("已采纳这一版（原件未改动，只做了标注）", "ok");
     } catch (e) { toast(e.message, "bad"); }
   }));
+  $$("[data-bd-apply]").forEach((b) => b.addEventListener("click", async () => {
+    const cid = b.dataset.bdApply;
+    const pick = document.querySelector(`[data-bd-step-of="${cid}"]`);
+    const stepId = (pick && pick.value) || "";
+    if (!stepId) return toast("请先选择要交给的工作台步骤", "bad");
+    if (!window.confirm("把这一版作为该步骤的执行要求交给工作台吗？只写要求清单，不改任何已生成的成果文件。")) return;
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/candidates/${encodeURIComponent(cid)}/apply`, {
+        method: "POST", body: { step_id: stepId },
+      });
+      applyBoard(data);
+      renderCollab();
+      toast("已交给工作台：只写该步执行要求，不改任何成果文件", "ok");
+    } catch (e) { toast(e.message, "bad"); }
+  }));
   $$("[data-bd-drop]").forEach((b) => b.addEventListener("click", async () => {
     try {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/candidates/${encodeURIComponent(b.dataset.bdDrop)}/drop`, { method: "POST", body: {} });

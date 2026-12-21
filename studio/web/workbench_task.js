@@ -26,8 +26,15 @@ function renderTaskPanel(project) {
     </div>`;
   } else if (task.status === "rejected") {
     body = `<div class="hint" style="margin-top:10px;color:#8c2b22">任务已被否决${task.error ? "：" + esc(task.error) : ""}。您可以调整要求后重新开始。</div>`;
-  } else if (task.status === "failed") {
-    body = `<div class="hint" style="margin-top:10px;color:#8c2b22">执行失败：${esc(task.error || "请查看日志")}</div>`;
+  } else if (["failed", "cancelled"].includes(task.status)) {
+    const rest = (task.steps || []).slice(task.step_index || 0);
+    const scope = rest.map((sid) => stepName(project, sid)).join(" → ");
+    const reason = task.status === "failed"
+      ? `<div class="hint" style="margin-top:10px;color:#8c2b22">执行失败：${esc(task.error || "请查看日志")}</div>`
+      : `<div class="hint" style="margin-top:10px">任务已停止，可以从当前断点继续。</div>`;
+    body = `${reason}${rest.length ? `<div class="hint" style="margin-top:8px">剩余 ${rest.length} 步，已完成的步骤不会重跑。</div>
+      <div class="hint" style="margin-top:4px">本次补跑：${esc(scope)}</div>
+      <div class="btn-row" style="margin-top:8px"><button class="btn primary" id="btn-resume-task">从断点接着跑</button></div>` : ""}`;
   }
   return tx(`<div class="card" style="margin-top:16px" id="task-card">
     <div class="card-head">

@@ -34,6 +34,7 @@ const exact = {
   "选中感知命令条 · v0.38.0": "Selection-aware command bar · v0.38.0",
   "候选版本与并排比较 · v0.39.0": "Candidates & side-by-side compare · v0.39.0",
   "上游一变，下游标待更新 · v0.47.0": "Upstream changes mark downstream as needing update · v0.47.0",
+  "失败恢复：从断点接着跑 · v0.48.0": "Failure recovery: resume from breakpoint · v0.48.0",
   // ---- 选中感知命令条 / selection-aware command bar ----
   "已选中：": "Selected: ",
   "问这张": "Ask about this",

@@ -7,6 +7,7 @@ import os
 
 from PIL import Image
 
+from . import tasks
 from .paths import PROJECTS_DIR
 from .selftest_support import Ctx, req as _req, wait as _wait, TEST_PROJECT, TINY_PNG_DATAURL
 
@@ -14,6 +15,7 @@ RERUN_PROJECT = "selftest-rerun"
 LINKS_PROJECT = "selftest-links"
 DOWN_PROJECT = "selftest-downstream"
 STALE_PROJECT = "selftest-stale"
+RESUME_PROJECT = "selftest-resume"
 
 
 def part_step_rerun(ctx: Ctx) -> None:
@@ -189,6 +191,54 @@ def part_stale(ctx: Ctx) -> None:
           and "parse" not in stale_after, str(stale_after)[:160])
     check("没跑过的步骤不标待更新", "canvas" not in stale_after and "check" not in stale_after, str(stale_after)[:120])
     _req(base, "DELETE", f"/api/projects/{STALE_PROJECT}")
+
+
+def part_resume(ctx: Ctx) -> None:
+    """失败恢复：等待确认不能续跑；停止或失败后只补跑断点及后续步骤。"""
+    base = ctx.base
+    check = ctx.check
+    print("3g. 失败恢复：从断点接着跑，已完成步骤不重跑")
+    _req(base, "DELETE", f"/api/projects/{RESUME_PROJECT}")
+    code, created = _req(base, "POST", "/api/projects",
+                         {"name": "自检断点续跑", "use_sample": True, "folder": RESUME_PROJECT})
+    check("可创建断点续跑用项目",
+          code == 200 and (created.get("project") or {}).get("id") == RESUME_PROJECT, str(created)[:100])
+    initial = (_req(base, "POST", f"/api/projects/{RESUME_PROJECT}/start", {"workers": 1})[1] or {}).get("task") or {}
+    tid = initial.get("id", "")
+    waiting = _wait(base, tid, ("awaiting_confirmation", "failed"), 90)
+    code, blocked = _req(base, "POST", f"/api/tasks/{tid}/resume", {})
+    check("等待确认时不能直接续跑",
+          waiting.get("status") == "awaiting_confirmation" and code != 200 and "确认" in str(blocked), str(blocked)[:120])
+    _req(base, "POST", f"/api/tasks/{tid}/cancel", {})
+    code, resumed = _req(base, "POST", f"/api/tasks/{tid}/resume", {})
+    resumed_task = resumed.get("task") or {}
+    rid = resumed_task.get("id", "")
+    check("停止后续跑保留剩余范围并使用新任务号",
+          code == 200 and rid and rid != tid and resumed_task.get("steps") == initial.get("steps"), str(resumed)[:150])
+    if rid:
+        _wait(base, rid, ("awaiting_confirmation", "failed"), 90)
+        _req(base, "POST", f"/api/tasks/{rid}/cancel", {})
+
+    # 固定构造一个中点失败的历史任务，验证范围计算不依赖模型是否再次失败。
+    failed_id = "t_selftest_resume_failed"
+    with tasks._LOCK:
+        tasks._TASKS[failed_id] = {
+            "id": failed_id, "project_id": RESUME_PROJECT, "folder": str(PROJECTS_DIR / RESUME_PROJECT),
+            "status": "failed", "steps": ["design", "strategy", "workshop"], "step_index": 1,
+            "current_step": "strategy", "pending_step": "", "workers": 1,
+            "created_at": "2999-01-01 00:00:00", "updated_at": "2999-01-01 00:00:00",
+            "events": [], "error": "自检：中点失败", "step_results": [],
+        }
+    code, retry = _req(base, "POST", f"/api/tasks/{failed_id}/resume", {})
+    retry_task = retry.get("task") or {}
+    retry_id = retry_task.get("id", "")
+    check("失败后只从断点步骤补跑剩余两步",
+          code == 200 and retry_task.get("steps") == ["strategy", "workshop"]
+          and retry_task.get("step_index") == 0 and retry_id != failed_id, str(retry)[:150])
+    if retry_id:
+        _wait(base, retry_id, ("awaiting_confirmation", "failed"), 90)
+        _req(base, "POST", f"/api/tasks/{retry_id}/cancel", {})
+    _req(base, "DELETE", f"/api/projects/{RESUME_PROJECT}")
 
 
 def part_roles(ctx: Ctx) -> None:

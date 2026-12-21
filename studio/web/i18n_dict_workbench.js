@@ -109,6 +109,10 @@ const exact = {
   "请先写下否决原因，方便后续调整": "Please note why you reject this step, to guide the next round",
   "已否决本步，任务已停止": "Step rejected; the task has stopped",
   "已停止任务": "Task stopped",
+  "任务已停止，可以从当前断点继续。": "Task stopped. You can continue from the current breakpoint.",
+  "从断点接着跑": "Resume from breakpoint",
+  "已从断点接着跑，确认点照常停下": "Resumed from the breakpoint; confirmation gates still apply",
+  "这次任务已经没有剩余步骤了": "This task has no remaining steps",
   "已确认：成果正式生效，状态为“已确认（用户）”": "Confirmed: outputs are now in effect, marked “Confirmed (user)”",
 
   // ---------- 轮询提示 ----------
@@ -280,6 +284,9 @@ const patterns = [
   [/^已把画布上的 (\d+) 条意见预填到下面，您可以修改后再确认。$/, "$1 canvas opinions are pre-filled below; edit them before confirming."],
   [/^任务已被否决：([\s\S]+)$/, "Task rejected: $1"],
   [/^执行失败：([\s\S]+)$/, "Failed: $1"],
+  [/^剩余 (\d+) 步，已完成的步骤不会重跑。$/, "$1 step(s) left; completed steps will not run again."],
+  [/^本次补跑：([\s\S]+)$/, (m, names) => `Resume scope: ${names.split(" → ").map(t).join(" → ")}`],
+  [/^确认从断点接着跑吗？本次补跑 (\d+) 步：([\s\S]+)。已完成的步骤不会重跑，确认点照常停下。$/, (m, n, names) => `Resume where the task stopped? Run ${n} remaining step(s): ${names.split(" → ").map(t).join(" → ")}. Completed steps will not run again, and confirmation gates still apply.`],
   [/^（([\s\S]+)）。如重新运行，需再次确认。$/, " ($1). Rerunning requires a new confirmation."],
   [/^已确认模板（(\d+)）$/, "Confirmed templates ($1)"],
   [/^已确认模板库（(\d+)）$/, "Confirmed template library ($1)"],

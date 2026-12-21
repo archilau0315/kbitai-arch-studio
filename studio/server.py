@@ -382,6 +382,8 @@ class StudioHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "task": tasks.reject_task(tid, str(body.get("comment") or "").strip())})
             if action == "cancel":
                 return self._json({"ok": True, "task": tasks.cancel_task(tid)})
+            if action == "resume":
+                return self._json({"ok": True, "task": tasks.resume_task(tid)})
 
         if parts == ["kb"] and method == "GET":
             return self._json({"ok": True, **knowledge.get_state()})

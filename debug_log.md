@@ -887,3 +887,18 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   1. `python -X utf8 -m studio.selftest` → **219/219 通过**。过程中一条断言最初漏算“film 也是 parse 的下游”，按正确预期修正（是被标，不是不标）。
   2. Playwright（对账接口 mock，不写演示数据）：2 个节点带徽标、design 有 film 无、`stale` 类节点数为 2；检查器提示“上游 解读任务书 在这之后又有新版本。旧成果保留、不会被覆盖…”；英文徽标 “Needs update”、提示 “Upstream Read the brief has a newer version. Old outputs are kept and never overwritten…”；390px 无溢出，控制台无报错。
 - 备注：这里刻意用“读时推导”而不是“写时打标”——重跑、加连线、删连线都不需要额外维护一份状态，也不会出现标记与实际不符。代价是只认“成功完成时间”，手动改成果文件（不走执行器）不会被感知；如后续要覆盖这种情形，再在成果保存处补写一条运行记录即可。
+
+### 82. 失败恢复：从断点接着跑（v0.48.0，M3 第七步）
+- 时间：2026-12-21 22:05
+- 模块：`studio/tasks.py`、`studio/server.py`、`studio/web/{workbench_task.js,workbench.js,i18n_dict_workbench.js,i18n_dict_ask.js,index.html}`、`studio/selftest.py`、`studio/selftest_cases_collab.py`、`studio/__init__.py`、`readme.md`
+- 变更：
+  1. **断点续跑**：`tasks.resume_task(task_id)` 只接受 `failed / cancelled`，按原任务 `steps[step_index:]` 计算剩余范围，再调用现有 `start_task()`；新任务保留原 workers，日志注明上次任务号、起点与步数，已完成步骤不重跑。
+  2. **状态守卫**：任务不存在、状态不允许、没有剩余步骤、项目另有任务在跑或等确认时都给出可读原因；等待确认必须直接确认或否决，不用续跑绕过确认门。
+  3. **接口**：新增 `POST /api/tasks/{tid}/resume`，返回 `{ok, task}`；续跑生成新任务号，旧失败/停止任务及日志作为历史保留。
+  4. **工作台**：失败与停止状态都显示剩余 N 步、完整补跑链路和「从断点接着跑」；点击先弹确认框，再发请求，成功后刷新项目、恢复轮询与收件箱。按钮、范围、确认框、反馈均补中英词条，英文步骤名逐段翻译。
+  5. **自检**：新增 `part_resume` 4 项——可建测试项目、等待确认拒绝续跑、停止后保留剩余范围并换新任务号、固定中点失败任务只补跑后续两步。用例等到确认点再停止新任务，避免取消线程尚未写完状态时删除项目造成残留。
+- 验证：
+  1. Python 编译、JavaScript `node --check`、`git diff --check` 均通过；`python -X utf8 -m studio.selftest` → **223/223 通过**。
+  2. Chrome 真实页面操作：失败项目中文显示剩余 2 步「图纸与效果图 → 演示视频」，英文显示 `Resume from breakpoint` 与完整英文范围；确认后 `/resume` 返回 200，新任务只含 `draw / film`。停止项目只含 `strategy / workshop`，续跑后仍停在确认门；两次确认框与反馈正常，页面无脚本错误。
+  3. 临时浏览器项目、验证服务与脚本均已清理；测试等待条件改为精确项目编号 + 当前项目名，避免异步切换读到旧面板。
+- 备注：断点直接复用任务已有的 `step_index`，不新增断点文件；关键确认步虽然已生成建议但尚未确认时，`step_index` 仍停在该步，因此停止后续跑会重跑这个未确认步骤，这是有意行为，不会跳过用户拍板。

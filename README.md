@@ -4,7 +4,20 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：上游一变，下游标待更新（v0.47.0，2026-12-21）
+## 当前阶段：失败恢复，从断点接着跑（v0.48.0，2026-12-21）
+
+> **English brief** — A failed or stopped task can now be resumed without repeating completed steps. The workbench shows the exact remaining scope before you confirm, then creates a new task through the existing queue; the old task and its log remain available as history. Resume is refused while a task is running or waiting for confirmation — at a confirmation gate, confirm or reject instead. Every gate, dispatched canvas requirement and output reconciliation behaves exactly as in a normal run, and the interface and confirmation dialog are bilingual.
+
+本轮（v0.48.0）补上失败恢复：从断点步骤补跑剩余范围，已完成的步骤不重跑。
+
+- **谁能续跑**：只有 `failed / cancelled` 任务显示「从断点接着跑」；等待确认时请直接确认或否决，任务正在运行时也不能另起续跑。
+- **范围先说清**：任务面板显示“剩余 N 步”和完整步骤链；点击后确认框再列一次范围，并明示“已完成的步骤不会重跑，确认点照常停下”。
+- **还是原来的执行器**：`tasks.resume_task()` 取原任务 `steps[step_index:]`，交给现成的 `start_task()`。逐步执行、确认门、画布要求与运行对账全部复用，不新增第二套执行逻辑。
+- **历史不丢**：续跑会生成新任务号，旧失败/停止任务及日志保留；接口为 `POST /api/tasks/{tid}/resume`，不满足条件时返回可读原因。
+- **中英完整**：按钮、剩余范围、停止提示、确认框和成功反馈均有中英文；英文确认框中的步骤名也会翻译。
+- **验证**：全量自检 **223/223 通过**，新增 `part_resume` 4 项；Chrome 实测失败任务只补跑 `draw / film`、停止任务只补跑 `strategy / workshop`，两次接口均返回 200，续跑后确认门仍暂停，英文确认框无中文漏译，页面无脚本错误。
+
+## 上一阶段：上游一变，下游标待更新（v0.47.0，2026-12-21）
 
 > **English brief** — Staleness is now visible without anything being re-run. A step is marked *Needs update* when any upstream step (following built-in flow links **and** the dependencies you added) finished successfully **after** it did. The mark is derived on read from the existing run records, so no extra state file is written and no downstream generation is ever triggered automatically. Affected nodes get an amber badge, and the inspector explains which upstream changed and that old outputs are kept, never overwritten — catching up is one click on *Run downstream from here*.
 
@@ -17,7 +30,7 @@
 - **接口**：`GET /api/projects/{pid}/step-runs` 的返回多了 `stale` 字段（`{步骤号: {since, reasons}}`），前端 `S.stepStale` 与对账记录一起刷新。
 - **验证**：自检 **219/219 通过**，新增 `part_stale` 5 项（无连线不影响、加连线后标待更新且理由正确、上游重跑后多个下游齐标、自身不标、没跑过不标）；Playwright 用 mock 对账接口实测徽标数量与位置、检查器提示、英文 “Needs update / Upstream … never overwritten”、390px 无溢出、控制台无报错。
 
-## 上一阶段：下游范围执行（v0.46.0，2026-12-21）
+## 更早阶段：下游范围执行（v0.46.0，2026-12-21）
 
 > **English brief** — You can now run **a scope, not just a step**. Each step node has *Run downstream from here*: the scope is computed from the dependency graph (built-in flow links plus the ones you added), shown before anything runs, and confirmed in a dialog that lists the exact steps. Execution reuses the existing task queue, so confirmation gates still pause, opinions dispatched on the canvas are still carried into each step, and every step writes its own reconciliation record. While a task is running or waiting for confirmation, starting another scope is refused with a plain reason.
 

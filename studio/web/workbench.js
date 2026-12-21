@@ -261,6 +261,24 @@ async function cancelTask() {
   } catch (e) { toast(e.message, "bad"); }
 }
 
+async function resumeTask(btn) {
+  if (!S.task) return;
+  const rest = (S.task.steps || []).slice(S.task.step_index || 0);
+  const scope = rest.map((sid) => stepName(S.project, sid)).join(" → ");
+  if (!rest.length) return toast("这次任务已经没有剩余步骤了", "bad");
+  if (!window.confirm(`确认从断点接着跑吗？本次补跑 ${rest.length} 步：${scope}。已完成的步骤不会重跑，确认点照常停下。`)) return;
+  if (btn) btn.disabled = true;
+  try {
+    const data = await api(`/api/tasks/${encodeURIComponent(S.task.id)}/resume`, { method: "POST", body: {} });
+    S.task = data.task;
+    await refreshProject(true);
+    renderWorkbench();
+    toast("已从断点接着跑，确认点照常停下", "ok");
+    schedulePoll();
+    loadInbox();
+  } catch (e) { toast(e.message, "bad"); renderWorkbench(); }
+}
+
 async function deleteProject(pid, name, btn) {
   if (!pid) return;
   const tip = `确认删除项目「${name || pid}」吗？项目目录、图纸、汇报、对话与画布记录会一起删除，无法恢复；如要留底，请先到「更多 → 环境自检 → 数据备份与恢复」备份一份。`;
@@ -323,6 +341,8 @@ function bindWorkbenchEvents() {
   if (btnNextStop) btnNextStop.addEventListener("click", cancelTask);
   const btnCancel = $("#btn-cancel-task");
   if (btnCancel) btnCancel.addEventListener("click", cancelTask);
+  const btnResume = $("#btn-resume-task");
+  if (btnResume) btnResume.addEventListener("click", () => resumeTask(btnResume));
   const btnConfirm = $("#btn-confirm-step");
   if (btnConfirm) btnConfirm.addEventListener("click", async () => {
     const comment = (($("#confirm-comment") || {}).value || "").trim();

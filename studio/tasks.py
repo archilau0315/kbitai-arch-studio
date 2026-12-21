@@ -396,6 +396,31 @@ def cancel_task(task_id: str) -> dict:
     return get_task(task_id) or _public(task)
 
 
+def resume_task(task_id: str) -> dict:
+    """失败或停止后接着跑：从断点那一步开始补跑剩余步骤，已完成的步骤不重跑。"""
+    with _LOCK:
+        task = _TASKS.get(task_id)
+        if not task:
+            raise ValueError("任务不存在")
+        if task.get("status") not in ("failed", "cancelled"):
+            raise ValueError("只有失败或已停止的任务才能接着跑；等确认时请直接确认或否决")
+        remaining = list(task.get("steps") or [])[int(task.get("step_index") or 0):]
+        project_id = task["project_id"]
+        workers = task.get("workers")
+    if not remaining:
+        raise ValueError("这次任务已经没有剩余步骤了")
+    current = active_task_for_project(project_id)
+    if current and current.get("status") in ("queued", "running", "awaiting_confirmation"):
+        raise ValueError("当前还有任务在跑或等您确认，请先确认或停止，再接着跑")
+    new_task = start_task(project_id, {"steps": remaining, "workers": workers})
+    with _LOCK:
+        record = _TASKS.get(new_task["id"])
+    if record:
+        _append(record, f"接着上次往下跑：从 {skills.skill_info(remaining[0])['name']} 开始，共 {len(remaining)} 步"
+                        f"（上次任务 {task_id}，已完成的步骤不重跑）。")
+    return new_task
+
+
 def purge_project(project_id: str) -> int:
     """删除项目前清理：停止并移除该项目的全部任务记录，返回清理条数。"""
     with _LOCK:

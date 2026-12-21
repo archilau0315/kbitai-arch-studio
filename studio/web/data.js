@@ -1,8 +1,7 @@
-﻿// 数据加载：项目、模型、技能、角色、对话、纪要与意图，以及环境自检触发。
+// 数据加载：项目、模型、技能、角色、对话、纪要与意图，以及环境自检触发。
 
 import { $, S, api, esc, toast } from "./core.js";
-import { renderWorkspace } from "./workspace.js";
-import { loadBoard, loadBoardAssets } from "./board.js";
+import { renderWorkbench } from "./workbench.js";
 import { loadTemplateExtras } from "./templates.js";
 import { loadRefcards } from "./refcards.js";
 import { loadAigen } from "./aigen.js";
@@ -32,10 +31,7 @@ async function selectProject(id) {
     await loadRefcards();
     await loadAigen();
     await loadTemplateExtras();
-    await loadBoard();
-    await loadBoardAssets();
-    S.boardView = { tx: 40, ty: 40, z: 1 };
-    renderWorkspace();
+    renderWorkbench();
     if (S.task && ["queued", "running"].includes(S.task.status)) schedulePoll();
   } catch (e) {
     toast(e.message, "bad");
@@ -65,11 +61,11 @@ function schedulePoll() {
       const prevStatus = S.task.status;
       S.task = data.task;
       if (["queued", "running"].includes(data.task.status)) {
-        renderWorkspace();
+        renderWorkbench();
         schedulePoll();
       } else {
         await refreshProject(true);
-        renderWorkspace();
+        renderWorkbench();
         loadInbox();
         if (prevStatus !== data.task.status) {
           if (data.task.status === "awaiting_confirmation") toast("AI 建议已生成，等待您确认后才继续", "ok");

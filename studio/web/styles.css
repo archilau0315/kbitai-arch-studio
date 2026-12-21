@@ -131,7 +131,10 @@ button { cursor: pointer; }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
-/* 项目列表与步骤 */
+/* 工作台布局 */
+.work-grid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 18px; align-items: start; }
+/* 左侧导航常驻约 270px，窗口 1100px 以下右侧只剩一窄条，先收成单列再谈并排 */
+@media (max-width: 1150px) { .work-grid { grid-template-columns: 1fr; } }
 .project-list { display: flex; flex-direction: column; gap: 10px; }
 .project-item {
   position: relative; border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 13px 14px;
@@ -344,6 +347,7 @@ button { cursor: pointer; }
   .nav-sub { flex-direction: row; flex-wrap: wrap; width: 100%; margin: 0; padding-left: 0; border-left: none; }
   .sidebar-foot { display: none; }
   .main { padding: 18px 16px 40px; }
+  .work-grid { grid-template-columns: 1fr; }
   .steps, .skill-grid, .form-grid, .model-form { grid-template-columns: 1fr; }
   .topbar { flex-direction: column; }
 }
@@ -418,6 +422,9 @@ button { cursor: pointer; }
 .collab-top .textarea { margin: 0; min-height: 74px; background: #fff; }
 .collab-top .textarea { flex: 1; }
 .board-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 14px 0 8px; }
+.board-wrap { display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 1180px) { .board-wrap { grid-template-columns: 1fr; } }
+.board-side { display: flex; flex-direction: column; gap: 10px; }
 .bside { border: 1px solid var(--line); border-radius: 12px; background: #fffdf9; padding: 10px 12px; }
 .bside-h { font-size: 12.5px; font-weight: 600; color: #4a4036; display: flex; align-items: center; gap: 6px; margin-bottom: 7px; }
 .bside-bar { height: 6px; border-radius: 4px; background: #efe6da; overflow: hidden; }
@@ -523,6 +530,15 @@ button { cursor: pointer; }
 .next-bar.attention { border-color: #e6bc7e; background: #fffaf2; }
 .next-bar .next-txt { font-size: 13px; color: var(--ink); line-height: 1.55; }
 .next-bar.attention .next-txt b { color: var(--amber); }
+.wb-tabs { display: flex; gap: 6px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+.wb-tab {
+  border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer;
+  border-radius: 999px; padding: 6px 14px; font-size: 12.5px; font-weight: 700; transition: 0.15s ease;
+}
+.wb-tab:hover { border-color: #c9c4ba; color: var(--ink); }
+.wb-tab.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+.wb-tab.tools { margin-left: auto; font-weight: 600; }
+.wb-pane { min-width: 0; }
 .tool-drawer {
   position: fixed; right: 0; top: 0; bottom: 0; width: min(420px, 94vw); z-index: 88;
   background: var(--panel); border-left: 1px solid var(--line); box-shadow: -16px 0 36px rgba(24, 34, 45, 0.12);
@@ -594,79 +610,3 @@ button { cursor: pointer; }
 .palette-hint { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
 .palette-empty { padding: 18px 12px; font-size: 12.5px; color: var(--muted); text-align: center; }
 .palette-foot { padding: 8px 14px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--line); }
-
-/* ===== 统一工作空间：左项目轨道 / 中无限画布 / 右检查器 ===== */
-.view.wide { max-width: 1780px; }
-.ws-shell { display: grid; grid-template-columns: 216px minmax(0, 1fr) 348px; gap: 12px; align-items: start; }
-@media (max-width: 1520px) { .ws-shell { grid-template-columns: 192px minmax(0, 1fr) 320px; } }
-@media (max-width: 1180px) {
-  .ws-shell { grid-template-columns: 1fr; }
-  .ws-rail, .ws-insp { position: static; max-height: none; }
-}
-.ws-rail, .ws-insp {
-  position: sticky; top: 64px; max-height: calc(100vh - 82px); overflow: auto;
-  display: flex; flex-direction: column; gap: 10px;
-}
-.ws-rail-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; }
-.ws-canvas { min-width: 0; }
-.ws-canvas .board-stage { height: calc(100vh - 320px); min-height: 460px; }
-.ws-composer { margin: 0 0 10px; }
-.ws-composer .collab-field { min-width: 170px; }
-.ws-composer-tip { font-size: 11.5px; color: var(--muted); flex: 1; min-width: 150px; line-height: 1.5; }
-
-/* 检查器 */
-.ws-insp-head { display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); }
-.ws-insp-title { font-weight: 750; font-size: 14px; word-break: break-all; }
-.ws-insp-head .btn { padding: 5px 9px; font-size: 11.5px; }
-.ws-insp-empty { padding: 14px; border: 1px dashed var(--line); border-radius: 12px; background: var(--panel); font-size: 12.5px; color: var(--muted); line-height: 1.6; }
-.ws-insp-empty p { margin: 0 0 6px; }
-.ws-prog { padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
-.ws-sub { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.6; }
-.ws-fold { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
-.ws-fold > summary { cursor: pointer; padding: 8px 12px; font-size: 12px; font-weight: 700; color: #4a4036; background: #fbf8f3; }
-.ws-fold[open] > summary { border-bottom: 1px solid var(--line); }
-.ws-fold-body { padding: 8px 10px 10px; }
-.ws-fold-body .card { padding: 0; border: none; box-shadow: none; background: transparent; }
-.ws-steps { padding: 6px; display: flex; flex-direction: column; gap: 3px; }
-.ws-step { border: 1px solid transparent; border-radius: 9px; }
-.ws-step > summary { display: flex; align-items: center; gap: 6px; padding: 5px 7px; border-radius: 9px; cursor: pointer; font-size: 12px; list-style: none; }
-.ws-step > summary::-webkit-details-marker { display: none; }
-.ws-step:hover > summary { background: #fbf6ef; }
-.ws-step.awaiting { border-color: #e6bc7e; background: #fffaf2; }
-.ws-step.flash { box-shadow: 0 0 0 3px rgba(168, 118, 63, 0.26); }
-.ws-no { font-size: 10px; font-weight: 800; color: var(--accent); width: 15px; flex: 0 0 auto; }
-.ws-nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.ws-gate { color: #c2571a; font-style: normal; font-size: 9px; margin-left: 3px; }
-.ws-badge { font-size: 10px; background: var(--amber-soft); color: var(--amber); border-radius: 999px; padding: 0 5px; }
-.ws-step-body { padding: 2px 8px 9px; }
-.ws-desc { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin: 2px 0; }
-.ws-own { color: #7a4a26; }
-.ws-insp .card { padding: 12px; }
-.ws-insp .card-head { margin-bottom: 8px; }
-.ws-insp .card-title { font-size: 13.5px; }
-.ws-insp .card-desc { font-size: 11px; }
-.ws-insp .task-box { padding: 10px; }
-.ws-insp .step-confirm .textarea { min-height: 64px; }
-
-/* 画布内的关卡轨道浮层 */
-.ws-track {
-  position: absolute; left: 10px; top: 10px; z-index: 6; width: 172px; padding: 7px 8px 6px;
-  border-radius: 12px; background: rgba(255, 253, 249, 0.95);
-  border: 1px solid var(--line); box-shadow: 0 10px 24px rgba(34, 28, 20, 0.12);
-}
-.ws-track-h { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin-bottom: 5px; }
-.ws-track-h .btn { padding: 1px 6px; font-size: 10.5px; }
-.ws-track ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; max-height: 44vh; overflow: auto; }
-.ws-track li { display: flex; align-items: center; gap: 6px; padding: 2px 5px; border-radius: 7px; font-size: 11.5px; color: #5c5147; cursor: pointer; }
-.ws-track li:hover { background: #f6ede1; }
-.ws-track li .no { font-size: 9.5px; font-weight: 800; color: var(--accent); }
-.ws-track li .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ws-track li .st { width: 6px; height: 6px; border-radius: 50%; background: #d6cabb; flex: 0 0 auto; }
-.ws-track li.ok .st { background: #6fae7b; }
-.ws-track li.wait .st, .ws-track li.run .st { background: #d8a24a; animation: pulse 1.1s infinite; }
-.ws-track li.bad .st { background: #cc6b5a; }
-.ws-track li.gate .no::after { content: "◆"; font-size: 8px; margin-left: 1px; color: #c2571a; }
-.ws-track-mini {
-  position: absolute; left: 10px; top: 10px; z-index: 6; padding: 4px 9px; border-radius: 999px;
-  border: 1px solid var(--line); background: rgba(255, 253, 249, 0.95); color: #5c5147; font-size: 11px; cursor: pointer;
-}

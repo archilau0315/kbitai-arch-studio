@@ -1,20 +1,21 @@
-// 左侧导航与页面切换。工作台即统一工作空间（无限画布为主视图），“协作画布”旧地址静默归位。
+// 左侧导航与页面切换。
 
 import { $, $$, PAGE_META, S, setMoreOpen, setTitle } from "./core.js";
 import { loadChat, loadIntents, loadMinutes, loadModels, loadProjects, loadRoles, loadSkills, runDoctor, selectProject } from "./data.js";
-import { renderWorkspace } from "./workspace.js";
+import { renderWorkbench } from "./workbench.js";
 import { renderModels } from "./models.js";
 import { renderTeam } from "./team.js";
 import { loadKb, renderKb } from "./kb.js";
 import { loadSkillFactory, renderSkills } from "./skills.js";
 import { loadBackups, loadPlugins, renderDoctor, renderPlugins } from "./plugins.js";
-import { loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject } from "./board.js";
+import { loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, renderCollab } from "./board.js";
 import { bindInbox, closeInbox, loadInbox, setInboxGoto } from "./inbox.js";
 import { setLangRerender } from "./i18n.js";
 import { maybeStartOnboard, resetOnboard } from "./onboard.js";
 
 let winBound = false;
 
+// ---------- 导航 ----------
 function bindNav() {
   $$(".nav-item[data-page]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -48,20 +49,20 @@ function bindNav() {
       if (S.page !== "workbench") location.hash = "#workbench";
       await selectProject(item.pid);
       await showPage("workbench");
-      const el = document.querySelector(`#ws-insp [data-step="${item.stepId}"]`);
-      if (el) { el.open = true; el.scrollIntoView({ block: "center", behavior: "smooth" }); }
+      const el = document.querySelector(`[data-step="${item.stepId}"]`);
+      if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
       const ta = document.querySelector("#confirm-comment");
       if (ta) ta.focus();
       return;
     }
     if (item.kind === "opinion") {
-      // 意见卡就画在统一工作空间的画布上，直接归位即可。
       if (item.pid) S.currentId = item.pid;
-      location.hash = "#workbench";
-      await showPage("workbench");
+      location.hash = "#collab";
+      await showPage("collab");
       return;
     }
     if (item.kind === "template") {
+      S.wbTab = "output";
       S.toolOpen = true;
       location.hash = "#workbench";
       await showPage("workbench");
@@ -74,29 +75,17 @@ function bindNav() {
 }
 
 async function showPage(page) {
-  // 旧地址 #collab 已并入工作空间：静默替换，不再单独出页。
-  if (page === "collab") {
-    if (location.hash !== "#workbench") history.replaceState(null, "", "#workbench");
-    page = "workbench";
-  }
   S.page = PAGE_META[page] ? page : "workbench";
   setTitle();
-  const view = $("#view");
-  if (view) view.classList.toggle("wide", S.page === "workbench");
   loadInbox();
   if (S.page === "workbench") {
     await loadProjects();
-    await loadRoles();
     if (!S.currentId && S.projects.length) {
       await selectProject(S.projects[0].id);
       maybeStartOnboard();
       return;
     }
-    await loadBoard();
-    await loadBoardAssets();
-    await loadBoardPlugins();
-    await loadBoardProject();
-    renderWorkspace();
+    renderWorkbench();
     maybeStartOnboard();
   } else if (S.page === "team") {
     await loadProjects();
@@ -107,6 +96,16 @@ async function showPage(page) {
     await loadMinutes();
     await loadIntents();
     renderTeam();
+  } else if (S.page === "collab") {
+    await loadProjects();
+    await loadRoles();
+    await loadModels();
+    if (!S.currentId && S.projects.length) S.currentId = S.projects[0].id;
+    await loadBoard();
+    await loadBoardAssets();
+    await loadBoardPlugins();
+    await loadBoardProject();
+    renderCollab();
   } else if (S.page === "models") {
     await loadModels();
     renderModels();

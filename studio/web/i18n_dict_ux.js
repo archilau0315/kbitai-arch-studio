@@ -59,7 +59,7 @@ const exact = {
   "首屏“下一步”条 + 三分区 + 待我确认收件箱 · v0.24.0": "Next-step bar + three sections + confirmation inbox · v0.24.0",
   "导航 5 项 + 画布分层 + 3 步引导 · v0.25.0": "Five nav items + layered canvas + 3-step tour · v0.25.0",
   "命令面板 + 导入自动入库 + 批量确认 · v0.28.0": "Command palette + auto intake + batch confirm · v0.28.0",
-  "统一工作空间 · v0.31.0": "Unified workspace · v0.31.0",
+  "备份恢复与版本回看 · v0.30.1": "Backup, restore & version history · v0.30.1",
 
   // ---------- 项目页签与零碎文案 ----------
   "已有任务书": "Brief attached",

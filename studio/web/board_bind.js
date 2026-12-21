@@ -1,24 +1,23 @@
-﻿// 协作画布的指针与表单交互。
+// 协作画布的指针与表单交互。
 
 import { $, $$, S, api, toast } from "./core.js";
-import { applyBoard, applyBoardView, askBoardCard, loadBoardAssets, loadBoardPlugins } from "./board.js";
-import { renderWorkspace } from "./workspace.js";
+import { applyBoard, applyBoardView, askBoardCard, loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, renderCollab } from "./board.js";
 
 function bindCollab() {
   const stage = $("#board-stage");
   const toolsBtn = $("#btn-bd-tools");
-  if (toolsBtn) toolsBtn.addEventListener("click", () => { S.boardTools = !S.boardTools; renderWorkspace(); });
+  if (toolsBtn) toolsBtn.addEventListener("click", () => { S.boardTools = !S.boardTools; renderCollab(); });
   const toolsClose = $("#btn-bd-tools-close");
-  if (toolsClose) toolsClose.addEventListener("click", () => { S.boardTools = false; renderWorkspace(); });
+  if (toolsClose) toolsClose.addEventListener("click", () => { S.boardTools = false; renderCollab(); });
   const proBtn = $("#btn-bd-pro");
-  if (proBtn) proBtn.addEventListener("click", () => { S.boardPro = !S.boardPro; S.boardMore = {}; renderWorkspace(); });
+  if (proBtn) proBtn.addEventListener("click", () => { S.boardPro = !S.boardPro; S.boardMore = {}; renderCollab(); });
   const refToggle = $("#btn-bd-ref-toggle");
-  if (refToggle) refToggle.addEventListener("click", () => { S.boardRefOpen = !S.boardRefOpen; renderWorkspace(); });
+  if (refToggle) refToggle.addEventListener("click", () => { S.boardRefOpen = !S.boardRefOpen; renderCollab(); });
   // 卡片“⋯”：展开/收起次要操作
   $$("[data-bd-more]").forEach((b) => b.addEventListener("click", () => {
     const id = b.dataset.bdMore;
     S.boardMore[id] = !S.boardMore[id];
-    renderWorkspace();
+    renderCollab();
   }));
   // 合并动作：确认采用 + 交给当前选中的工作台步骤（一次点击完成）
   $$("[data-bd-confirmstep]").forEach((b) => b.addEventListener("click", async () => {
@@ -39,28 +38,40 @@ function bindCollab() {
         method: "POST", body: { step_id: stepId },
       });
       applyBoard(data);
-      renderWorkspace();
+      renderCollab();
       toast(`已确认采用，并交给工作台：${(data.step || {}).name || stepId}`, "ok");
     } catch (e) {
       b.disabled = false;
       toast(e.message, "bad");
     }
   }));
+  const projSel = $("#bd-project");
+  if (projSel) projSel.addEventListener("change", async () => {
+    S.currentId = projSel.value;
+    S.boardEditing = {};
+    S.boardMore = {};
+    S.boardPicker = false;
+    S.boardRef = null;
+    await loadBoard();
+    await loadBoardAssets();
+    await loadBoardProject();
+    renderCollab();
+  });
   const layoutBtn = $("#btn-bd-layout");
   if (layoutBtn) layoutBtn.addEventListener("click", async () => {
     if (!S.currentId || S.boardLayoutBusy) return;
     S.boardLayoutBusy = true;
-    renderWorkspace();
+    renderCollab();
     try {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/layout`, { method: "POST", body: {} });
       applyBoard(data);
       S.boardLayoutBusy = false;
-      renderWorkspace();
+      renderCollab();
       const zones = S.boardZones || [];
       toast(zones.length ? `已按方案分区整理：${zones.map((z) => z.title).join(" / ")}` : "画布上还没有卡片", "ok");
     } catch (e) {
       S.boardLayoutBusy = false;
-      renderWorkspace();
+      renderCollab();
       toast(e.message, "bad");
     }
   });
@@ -72,11 +83,11 @@ function bindCollab() {
       const asset = (S.boardAssets || []).find((a) => a.rel === rel);
       S.boardRef = { rel, title: (asset && asset.label) || rel };
     }
-    renderWorkspace();
+    renderCollab();
   });
   $$("[data-bd-ref-clear]").forEach((b) => b.addEventListener("click", () => {
     S.boardRef = null;
-    renderWorkspace();
+    renderCollab();
   }));
   $$("[data-bd-dispatch]").forEach((b) => b.addEventListener("click", async () => {
     const cid = b.dataset.bdDispatch;
@@ -89,7 +100,7 @@ function bindCollab() {
         method: "POST", body: { step_id: stepId },
       });
       applyBoard(data);
-      renderWorkspace();
+      renderCollab();
       toast(`已交给工作台：${(data.step || {}).name || stepId}；该步骤会显示这条意见`, "ok");
     } catch (e) {
       b.disabled = false;
@@ -100,7 +111,7 @@ function bindCollab() {
     try {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(b.dataset.bdUndispatch)}/undispatch`, { method: "POST", body: {} });
       applyBoard(data);
-      renderWorkspace();
+      renderCollab();
       toast("已从工作台撤回这条意见", "ok");
     } catch (e) { toast(e.message, "bad"); }
   }));
@@ -108,7 +119,7 @@ function bindCollab() {
     try {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(b.dataset.bdIntent)}/to-intent`, { method: "POST", body: {} });
       applyBoard(data);
-      renderWorkspace();
+      renderCollab();
       toast("已加为“主创约束”，后续 AI 对话必须遵守", "ok");
     } catch (e) { toast(e.message, "bad"); }
   }));
@@ -127,28 +138,28 @@ function bindCollab() {
   if (pickerBtn) pickerBtn.addEventListener("click", async () => {
     S.boardPicker = !S.boardPicker;
     if (S.boardPicker) await loadBoardAssets();
-    renderWorkspace();
+    renderCollab();
   });
   const pluginPanelBtn = $("#btn-bd-plugins");
   if (pluginPanelBtn) pluginPanelBtn.addEventListener("click", async () => {
     S.boardPluginPanel = !S.boardPluginPanel;
     if (S.boardPluginPanel) await loadBoardPlugins();
-    renderWorkspace();
+    renderCollab();
   });
   $$("[data-bd-plugin]").forEach((btn) => btn.addEventListener("click", async () => {
     const pluginId = btn.dataset.bdPlugin;
     if (S.boardPluginBusy || !S.currentId) return;
     S.boardPluginBusy = pluginId;
-    renderWorkspace();
+    renderCollab();
     try {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/plugins/${encodeURIComponent(pluginId)}/run`, { method: "POST", body: {} });
       applyBoard(data);
       S.boardPluginBusy = "";
-      renderWorkspace();
+      renderCollab();
       toast("插件已运行，结果卡片已放到画布下方（仅供参考）", "ok");
     } catch (e) {
       S.boardPluginBusy = "";
-      renderWorkspace();
+      renderCollab();
       toast(e.message, "bad");
     }
   }));
@@ -158,7 +169,7 @@ function bindCollab() {
     const rels = sel ? Array.from(sel.selectedOptions).map((o) => o.value) : [];
     if (!rels.length) return toast("请先选择要铺到画布的图片（可按住 Ctrl 多选）", "bad");
     S.boardImgBusy = true;
-    renderWorkspace();
+    renderCollab();
     try {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/images`, {
         method: "POST", body: { source_rels: rels, title: "" },
@@ -166,11 +177,11 @@ function bindCollab() {
       applyBoard(data);
       S.boardImgBusy = false;
       S.boardPicker = false;
-      renderWorkspace();
+      renderCollab();
       toast(`已把 ${((data.created || []).length || rels.length)} 张图片铺到画布`, "ok");
     } catch (e) {
       S.boardImgBusy = false;
-      renderWorkspace();
+      renderCollab();
       toast(e.message, "bad");
     }
   });
@@ -180,7 +191,7 @@ function bindCollab() {
     S.boardDraft = `关于《${card.title || "这张图"}》：`;
     S.boardRef = { rel: card.source_rel || "", title: card.title || "这张图" };
     S.boardPicker = false;
-    renderWorkspace();
+    renderCollab();
     const ta = $("#bd-text");
     if (ta) {
       ta.focus();
@@ -209,7 +220,7 @@ function bindCollab() {
     const roleId = (roleSel && roleSel.value) || S.boardRole || "assistant";
     const ref = S.boardRef || {};
     S.boardBusy = true;
-    renderWorkspace();
+    renderCollab();
     try {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards`, {
         method: "POST", body: { text, role_id: roleId, x, y, ref_rel: ref.rel || "", ref_title: ref.title || "" },
@@ -218,12 +229,12 @@ function bindCollab() {
       const cid = (data.card || {}).id;
       S.boardBusy = false;
       S.boardDraft = "";
-      renderWorkspace();
+      renderCollab();
       toast("意见卡已添加到画布", "ok");
       if (autoAsk && cid) await askBoardCard(cid);
     } catch (e) {
       S.boardBusy = false;
-      renderWorkspace();
+      renderCollab();
       toast(e.message, "bad");
     }
   };
@@ -276,7 +287,7 @@ function bindCollab() {
       });
       applyBoard(data);
       delete S.boardEditing[cid];
-      renderWorkspace();
+      renderCollab();
       toast("修改已保存", "ok");
     } catch (e) { toast(e.message, "bad"); }
   };
@@ -286,7 +297,7 @@ function bindCollab() {
         method: "POST", body: { status },
       });
       applyBoard(data);
-      renderWorkspace();
+      renderCollab();
       toast(okMsg, "ok");
     } catch (e) { toast(e.message, "bad"); }
   };
@@ -296,7 +307,7 @@ function bindCollab() {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(cid)}`, { method: "DELETE" });
       applyBoard(data);
       delete S.boardEditing[cid];
-      renderWorkspace();
+      renderCollab();
       toast("卡片已删除", "ok");
     } catch (e) { toast(e.message, "bad"); }
   };
@@ -304,11 +315,11 @@ function bindCollab() {
   $$("[data-bd-ask]").forEach((b) => b.addEventListener("click", () => askBoardCard(b.dataset.bdAsk)));
   $$("[data-bd-edit]").forEach((b) => b.addEventListener("click", () => {
     S.boardEditing[b.dataset.bdEdit] = true;
-    renderWorkspace();
+    renderCollab();
   }));
   $$("[data-bd-cancel]").forEach((b) => b.addEventListener("click", () => {
     delete S.boardEditing[b.dataset.bdCancel];
-    renderWorkspace();
+    renderCollab();
   }));
   $$("[data-bd-save]").forEach((b) => b.addEventListener("click", () => saveEdited(b.dataset.bdSave)));
   $$("[data-bd-confirm]").forEach((b) => b.addEventListener("click", () => {

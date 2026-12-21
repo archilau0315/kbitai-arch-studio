@@ -263,21 +263,6 @@ const exact = {
   "已确认采用这张图": "Image confirmed",
   "确认删除这张 AI 生成的图片吗？": "Delete this AI-generated image?",
   "图片已删除": "Image deleted",
-
-  // ---------- 统一工作空间 ----------
-  "工作空间": "Workspace",
-  "画布上写意见、铺成果；右侧检查器负责确认与拍板。": "Write opinions and lay out outputs on the canvas; the inspector on the right handles confirmation and decisions.",
-  "关卡轨道": "Gate track",
-  "工具": "Tools",
-  "＋ 新建项目": "+ New project",
-  "画布由您主导：意见写在这里，AI 只回应对策，确认后才生效。": "You drive the canvas: write opinions here; AI only replies with options that take effect after you confirm.",
-  "步骤与确认（◆ 为关键确认点）": "Steps & confirmation (◆ = key gate)",
-  "还没有项目。点上方“新建项目”，粘贴任务书后一次点击就能开跑；跑完每一步都会停下等您确认。": "No project yet. Click “New project”, paste a brief, and one click starts the run; AI pauses after each step for your confirmation.",
-  "也可以直接用示例任务书跑一遍，先看整个流程长什么样。": "You can also run the sample brief first to see the whole flow.",
-  "这个项目里还没有可铺展的图纸或效果图。先在画布右侧跑完绘图步骤，或上传图片后再来。": "This project has no drawings or renderings to spread out yet. Run the drawing steps in the right-hand inspector first, or upload images and come back.",
-  "第二步：有想法就在画布上写一条": "Step 2: write an opinion right on the canvas",
-  "中间这块无限画布用来铺图纸、写意见；写完点“添加意见卡并请 AI 回应”，回复都标“AI 建议（待确认）”，改、删、确认都由您。": "The infinite canvas in the middle is for laying out drawings and writing opinions. Click “Add opinion card and ask AI”; every reply stays an “AI suggestion (pending)” that you can edit, delete or confirm.",
-  "还没有成果：点顶部“下一步”条里的“开始全流程”，跑完后这里会出现图纸、汇报与画布入口。": "No outputs yet. Click “Start full workflow” in the “Next step” bar; drawings, reports and canvas entries appear here afterwards.",
 };
 
 const patterns = [
@@ -300,9 +285,6 @@ const patterns = [
   [/^确认删除项目「([\s\S]+)」吗？项目目录、图纸、汇报、对话与画布记录会一起删除，无法恢复；如要留底，请先到「更多 → 环境自检 → 数据备份与恢复」备份一份。$/, "Delete project “$1”? Its folder, drawings, reports, chat and canvas records are removed too and cannot be recovered. To keep a copy, use “More → Environment check → Data backup & restore” first."],
   [/^已删除项目「([\s\S]+)」$/, "Project “$1” deleted"],
   [/^已删除项目「([\s\S]+)」(，并停止了 (\d+) 个进行中的任务)$/, "Project “$1” deleted (stopped $2 running task(s))"],
-  [/^关卡轨道 · (\d+) 步$/, "Gate track · $1 steps"],
-  [/^成果与编辑（(\d+)）$/, "Outputs & editing ($1)"],
-  [/^已出成果 (\d+) \/ (\d+) 步 · 已确认 (\d+) 步$/, "$1 / $2 steps have output · $3 confirmed"],
 ];
 
 export default { exact, patterns };

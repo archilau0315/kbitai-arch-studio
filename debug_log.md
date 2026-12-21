@@ -567,22 +567,3 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   3. **界面级**（Playwright + 本机 Edge）：任务页签与项目页签都能看到“删除项目”；行内“删除”悬停显示、深色主题下悬停不透明度 1；确认框文案完整；删除后 `projects/<id>` 目录消失、列表即时刷新、toast 为“已删除项目「待删B」”，控制台无报错。
   4. 清理测试残留：用新接口删掉本轮产生的 4 个空项目，`projects/` 只剩 `riverfront-creative-center`。
 - 备注：删除不可恢复，界面上已把“先备份”写进确认文案；动手时两次 Edit 误删相邻语句（`confirm_final` 的 `root = ...`、`server.py` 的 GET 分支），已补回并复测。中文项目名经 `safe_slug` 可能只剩 `1`、`2`、`a` 这类极短 id，容易撞名，属既有问题、本轮未改。
-
-### 61. 工作台与无限画布合并为统一工作空间（v0.31.0）
-- 时间：2026-12-21 21:40
-- 模块：`studio/web/workspace.js`（新增 286 行）、`studio/web/inspector.js`（新增 197 行）、`studio/web/board.js`（重写 236 行）、`studio/web/board_bind.js`、`studio/web/board_zone.js`、`studio/web/workbench_steps.js`、`studio/web/nav.js`（重写）、`studio/web/data.js`、`studio/web/palette.js`、`studio/web/onboard.js`、`studio/web/workbench_output.js`、`studio/web/core.js`、`studio/web/index.html`、`studio/web/styles.css`、`studio/web/theme.css`、`studio/web/i18n_dict_workbench.js`、`studio/web/i18n_dict_ux.js`、`studio/__init__.py`、`README.md`；删除 `studio/web/workbench.js`
-- 变更：
-  1. **一屏装配**：新增 `workspace.js`，页面为「顶部下一步条 + 三栏 grid（左 216px 项目轨道 / 中画布 / 右 348px 检查器）」。项目轨道复用原有项目卡（含行内删除、新建入口），新建项目表单在画布上方整宽展开；画布列=意见框 + 工具栏 + 画布工具抽屉 + 图/插件面板 + 画布舞台。
-  2. **检查器**：新增 `inspector.js`，把原工作台的「项目状态、9 步列表、确认/否决、执行日志、成果列表」压进右栏；步骤改为 `<details>` 紧凑行（编号、名称、◆ 关键点、状态标签、来自画布的意见数），等待确认的那一步自动展开并内联确认框（沿用 `#confirm-comment`、`#btn-confirm-step`、`#btn-reject-step` 三个 id，后端与深链零改动）；成果列表折叠成 `<details>`，展开状态记在 `S.wsDeliv`。
-  3. **关卡轨道**：画布左上角浮出竖排 9 个步骤节点（屏幕空间浮层，不进 `board-world`，避免与已存坐标冲突）；◆ 标关键确认点，已出成果绿点、等待确认黄点闪、运行中蓝点闪、否决红点；点节点 → 展开并高亮检查器对应步骤；可收起成“关卡轨道 · 9 步”胶囊（`S.wsTrack`）。
-  4. **画布模块瘦身**：`board.js` 只保留数据加载、视图变换、连线、`bindBoardPointer`、以及 `canvasHtml(overlay)`（意见框/工具栏/抽屉/面板/舞台）；`renderCollab` 退役，`askBoardCard` 用动态 `import("./workspace.js")` 重绘，避免静态循环依赖；`board_bind.js` 内 32 处重绘改为 `renderWorkspace()`，并删掉已不存在的项目下拉分支。
-  5. **导航 5 项 → 4 项**：`index.html` 去掉“协作画布”，一级为 工作空间 / AI 员工 / 知识库 / 更多；`PAGE_META.collab` 移除，`showPage("collab")` 用 `history.replaceState` 静默归位到 `#workbench`；收件箱确认深链改为 `#ws-insp [data-step]`，模板深链改为打开工具抽屉（`S.toolOpen`），命令面板“看 AI 的成果”改为 `S.wsDeliv = true`，新手引导第 2 步定位改为 `#board-stage`。
-  6. **状态与数据**：`core.js` 删 `S.wbTab`、加 `S.wsDeliv` / `S.wsTrack`；`data.js` 的 `selectProject` 切项目时一并加载画布与素材并复位视图（`boardView`），保证左栏换项目画布即时跟随。
-  7. **样式与主题**：`styles.css` 追加 `.ws-shell`（含 1520 / 1180 两档断点，窄屏自动竖排）、`.ws-rail`、`.ws-insp`、`.ws-steps`、`.ws-step`、`.ws-fold`、`.ws-track` 一套；`.view.wide` 把页面最大宽从 1260 放到 1780，仅工作空间生效；`theme.css` 补深色（面板/摘要/悬浮轨道/等待底色）与高对比（2px 黑边、去阴影）覆盖。
-  8. **双语**：新增「工作空间、关卡轨道、步骤与确认（◆ 为关键确认点）、成果与编辑（N）、已出成果 x / y 步 · 已确认 z 步」等词条与 2 条动态句式，`i18n_dict_ux.js` 版本行改为“统一工作空间 · v0.31.0”。版本号 `0.31.0`。
-- 验证：
-  1. `node --check`（33 个前端模块逐个复制为 `.mjs`）全部通过；本轮未改后端，`python -X utf8 -m py_compile studio/__init__.py` 通过。
-  2. Playwright（本机 Edge 无头，1600×950）：`.ws-shell` 计算列宽 `216px 696px 348px`、`#board-stage` 1 个、关卡轨道 9 个节点、检查器 9 个步骤、左栏 1 个项目；点轨道第 3 个节点后检查器展开 1 个步骤；收起轨道后出现胶囊按钮；深色主题下轨道底色 `rgba(24, 34, 44, 0.95)`；切 EN 后标题为 `Workspace`、导航为 `◻ Workspace`；控制台零报错。
-  3. 页面级回归：`#workbench / #team / #kb / #skills / #plugins / #doctor` 逐页打开均渲染正常，`#collab` 自动落到 `#workbench`（hash 被替换、标题“工作空间”、`.view.wide` 为真），全程零报错。
-  4. 截图肉眼核对浅色/深色两版：三栏不重叠、轨道浮层不挡卡片、检查器步骤标签与 ◆ 可读、深色无白块。
-- 备注：画布本体（卡片、连线、坐标保存、分区）与后端接口全部沿用，未做数据迁移，旧项目打开即是新界面。P1/P2（把步骤投影成画布上的虚拟节点并写入 `board.json`、语义缩放、线性降级）本轮未做，留给 V2。

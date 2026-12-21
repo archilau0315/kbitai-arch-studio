@@ -11,7 +11,7 @@ function setWbRerender(fn) { rerender = fn; }
 function renderDeliverables(project) {
   const list = project.deliverables || [];
   if (!list.length) {
-    return `<div class="card"><div class="empty">还没有成果：点顶部“下一步”条里的“开始全流程”，跑完后这里会出现图纸、汇报与画布入口。</div></div>`;
+    return `<div class="card"><div class="empty">还没有成果：先在“待办”页签点“开始全流程”，跑完后这里会出现图纸、汇报与画布入口。</div></div>`;
   }
   return `<div class="card">
     <div class="card-head">

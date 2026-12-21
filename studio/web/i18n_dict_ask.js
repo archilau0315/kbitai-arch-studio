@@ -36,6 +36,7 @@ const exact = {
   "上游一变，下游标待更新 · v0.47.0": "Upstream changes mark downstream as needing update · v0.47.0",
   "失败恢复：从断点接着跑 · v0.48.0": "Failure recovery: resume from breakpoint · v0.48.0",
   "审核节点与收件箱统一 · v0.49.0": "Unified review nodes and inbox · v0.49.0",
+  "版本谱系与跨节点分支 · v0.50.0": "Version lineage and cross-node branches · v0.50.0",
   // ---- 选中感知命令条 / selection-aware command bar ----
   "已选中：": "Selected: ",
   "问这张": "Ask about this",
@@ -98,7 +99,24 @@ const exact = {
   "已打开并排比较（只读，不改任何文件）": "Side-by-side compare opened (read-only).",
   "请先框选两张以上卡片再比较": "Select two or more cards first.",
   "采纳这一版候选吗？原件内容不会被覆盖，只会标注“已出新版本”。": "Adopt this candidate? The original will not be overwritten, only labelled.",
-  "候选卡直接编辑即可，不必再建候选": "Edit the candidate directly; no need for another one.",
+  // 版本谱系 / version lineage
+  "版本谱系": "Version history",
+  "关闭谱系": "Close history",
+  "从原件出发": "Started from the original",
+  "已交办": "Sent to step",
+  "原件": "Original",
+  "定位": "Locate",
+  "定位原件": "Locate original",
+  "在此版本继续": "Continue from this version",
+  "当前采用": "Adopted now",
+  "历史版本": "History version",
+  "待采纳": "Pending",
+  "同一谱系，尚未采纳任何版本": "Same lineage, nothing adopted yet",
+  "不同卡片，只比内容": "Different cards; content only",
+  "原件已删除，历史版本仍在": "Original deleted; versions kept",
+  "这条谱系还没有任何版本，可先建一版候选。": "No versions yet. Create a candidate first.",
+  "已从这一版分出新的候选版本（原件与历史都不动）": "New candidate branched from this version (original and history untouched).",
+  "已丢弃的版本不能再往下派生，请换个版本继续": "A dropped version cannot be branched further. Pick another version.",
   // 采纳后交给工作台
   "用这一版交给该步": "Send this version to the step",
   "请先选择要交给的工作台步骤": "Pick a workbench step first.",
@@ -112,6 +130,14 @@ const exact = {
 const patterns = [
   [/^目标：(.+)$/, "Target: $1"],
   [/^(\d+) 张卡片$/, "$1 cards"],
+  // 版本谱系 / version lineage
+  [/^从 v(\d+) 再分支$/, "Branched from v$1"],
+  [/^分出 v(.+)$/, "Branches to v$1"],
+  [/^(\d+) 字$/, "$1 chars"],
+  [/^共 (\d+) 版 · 分支点 (\d+) 处 · 当前采用 v(\d+)$/, "$1 versions · $2 branch points · adopted v$3"],
+  [/^共 (\d+) 版 · 分支点 (\d+) 处 · 尚未采纳任何版本$/, "$1 versions · $2 branch points · nothing adopted"],
+  [/^已打开版本谱系：共 (\d+) 版（只读）$/, "Version history opened: $1 versions (read-only)."],
+  [/^同一谱系，当前采用 v(\d+)$/, "Same lineage, adopted v$1"],
 ];
 
 export default { exact, patterns };

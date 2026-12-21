@@ -217,6 +217,7 @@ html.nav-collapsed .sidebar-foot { display: none; }
   .ask-preview, .ask-clarify { margin-left: 0; }
   .bcmp { left: 8px; right: 8px; width: auto; max-height: 54%; bottom: 8px; }
   .bcmp-grid { grid-auto-flow: row; grid-auto-columns: auto; }
+  .blin { left: 8px; right: 8px; width: auto; max-height: 54%; bottom: 8px; }
 }
 
 /* 通用卡片与按钮 */
@@ -536,6 +537,22 @@ html.nav-collapsed .sidebar-foot { display: none; }
 .bcmp-diff { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 7px 10px 9px; border-top: 1px dashed #efe3d3; color: var(--muted); }
 .bcmp-diff b { color: var(--ink); margin-left: 4px; }
 .bcmp-diff i { font-style: normal; font-size: 11px; color: #7a4a26; background: #fdf7e8; padding: 1px 6px; border-radius: 999px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 版本谱系：只读面板，贴在画布右下（与比较面板互斥） */
+.blin { position: absolute; z-index: 8; right: 14px; bottom: 14px; width: min(680px, 94%); max-height: 62%; overflow: auto;
+  border: 1px solid #e0d0bb; border-radius: 12px; background: rgba(255, 253, 249, 0.98); box-shadow: 0 10px 28px rgba(34, 28, 20, 0.16); font-size: 12px; }
+.blin-bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #efe3d3; }
+.blin-bar .hint { font-size: 10.5px; color: var(--muted); }
+.blin-bar .btn { margin-left: auto; padding: 3px 9px; font-size: 11.5px; }
+.blin-root { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-bottom: 1px dashed #efe3d3; }
+.blin-root .hint { color: var(--muted); font-size: 10.5px; }
+.blin-list { padding: 6px 10px 9px; }
+.blin-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 5px 0; border-bottom: 1px solid #f6ecdd; }
+.blin-row:last-child { border-bottom: 0; }
+.blin-v { min-width: 26px; color: var(--ink); }
+.blin-meta { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--muted); }
+.blin-row .hint { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.blin-acts { display: flex; gap: 5px; flex: 0 0 auto; margin-left: auto; }
+.blin-acts .btn { padding: 3px 8px; font-size: 11.5px; }
 .plugin-result { margin: 0; padding: 12px 14px; background: #faf6ef; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 13px; line-height: 1.75; color: var(--ink); white-space: pre-wrap; word-break: break-word; max-height: 420px; overflow: auto; }
 @media (max-width: 1120px) {
   .kb-columns { grid-template-columns: 1fr; }

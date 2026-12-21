@@ -358,7 +358,10 @@ def part_candidates(ctx: Ctx) -> None:
           code == 200 and card.get("type") == "candidate" and card.get("parent_id") == src
           and float(card.get("x", 0)) > 200 and card.get("text") == src_text, str(cand.get("error", "")))
     code, again = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{cid}/candidates", {})
-    check("候选卡不能再建候选", code == 400, str(again.get("error", "")))
+    child = again.get("card") or {}
+    check("可从候选版本再派生（跨节点分支）",
+          code == 200 and child.get("parent_id") == cid and child.get("version") == 2
+          and child.get("lineage") == src, str(again.get("error", "")))
     code, cmp1 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/compare", {"ids": [src, cid]})
     diff = cmp1.get("diff") or {}
     check("并排比较：两张卡 + 行级差异",
@@ -403,7 +406,7 @@ def part_candidates(ctx: Ctx) -> None:
           str(dropped.get("error", "")))
     code, bad = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/candidates/{src}/adopt", {})
     check("非候选卡不能采纳", code == 400, str(bad.get("error", "")))
-    for x in (cid2, cid, src):
+    for x in (cid2, child.get("id", ""), cid, src):
         if x:
             _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{x}")
 

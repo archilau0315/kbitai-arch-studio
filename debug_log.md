@@ -918,3 +918,20 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   2. Chrome 实测：抽屉五组齐全且数量正确（回复 1 条 / 意见 1 条 / 待终审 1）；点回复条目后 URL 变 `#collab`，目标卡水平居中（dx=0）并出现 `.flash`；点意见条目同样定位；点待终审条目回到 `#workbench` 且 `#btn-final-confirm` 在可视区；英文抽屉显示 `Canvas AI replies awaiting confirmation (1)` 与 `Finished, awaiting final sign-off (1)`，无中文残留。
   3. 演示项目、验证服务与临时脚本均已清理，`projects/` 无自检残留。
 - 备注：收件箱仍然只做“聚合 + 定位”，不新增任何写操作与第二套确认界面；`focusCard` 沿用既有的“以卡片顶部 70px 为中心”的算法（与画布检查器里的「定位」一致），超高的回复卡会略微偏下，但整张卡都在视野内。
+
+### 84. 版本谱系与跨节点分支（v0.50.0，M3 第九步）
+- 时间：2026-12-21 23:20
+- 模块：`studio/board_candidate.py`、`studio/server.py`、`studio/selftest.py`、`studio/selftest_cases_collab.py`、`studio/selftest_cases_lineage.py`、`studio/web/{board_lineage.js,board.js,board_bind.js,board_card.js,board_compare.js,core.js,styles.css,i18n_dict_ask.js,index.html}`、`studio/__init__.py`、`readme.md`
+- 变更：
+  1. **跨节点分支**：`add_candidate()` 允许以候选卡为源再派生（原「候选卡直接编辑即可」的限制取消），新增 `lineage`（谱系根）、`version`（谱系内序号，根卡记 0）、`source_kind`（来自卡片 / 来自候选）；已丢弃的版本拒绝继续派生。
+  2. **谱系与版本号**：`_lineage_of()` 沿父链上溯取根，老数据缺字段也能推算；`_version_map()` 按谱系与创建时间补齐序号，只算不写。
+  3. **采用只有一枚指针**：`_mark(adopted)` 先把同谱系其它已采用版本降为 `replaced`（标签「历史版本（已被更新版本替换）」，保留 `replaced_by / replaced_at`），再在根卡写 `adopted_candidate / adopted_version / adopted_at`；丢弃当前采用版本会同时清空根卡指针；历史版本可重新采纳回退。
+  4. **谱系接口**：新增 `GET /api/projects/{pid}/board/cards/{cid}/lineage`，返回 `root / versions`（编号、父版本、来源、状态、字数、时间、子分支）`/ adopted / adopted_version / count / branch_points`。
+  5. **比较带版本元数据**：`compare()` 每项增加 `version / lineage / adopted`，并在结果里给出 `same_lineage / adopted_version`；前端 `openCompare` 一并保存这两个字段。
+  6. **前端**：候选卡头显示 `vN`，新增「版本谱系」「在此版本继续」；新增只读面板 `board_lineage.js`（原件行 + 缩进版本树 + 定位 + 在此版本继续），样式 `styles.css` 的 `.blin` 系列与窄屏适配；比较面板显示 `vN`、「当前采用」与「同一谱系，当前采用 v2」；中英词条与页脚版本同步到 v0.50.0。
+  7. **自检**：新增独立分区 `studio/selftest_cases_lineage.py`（13 项），并把旧用例「候选卡不能再建候选」改为「可从候选版本再派生（跨节点分支）」。
+- 验证：
+  1. Python 编译、`node --check`（board*.js / i18n_dict_ask.js）全部通过；`python -X utf8 -m studio.selftest` → **242/242 通过**（较上轮 +13）。
+  2. Chrome 实测 9 项：谱系面板三版齐全（共 3 版 · 分支点 1 处 · 当前采用 v3）；行内标出「从 v1 再分支 / 从原件出发」；在 v2 上继续分出 v4，谱系变 4 版 / 分支点 2 处；采纳 v2 后指针切到 v2、v3 变「历史版本」；比较面板显示 v2 与「当前采用」及「同一谱系」；英文界面标题 `Version history`、句式为 `4 versions · 2 branch points · adopted v2` 且无中文残留；面板无横向溢出（行高 39px）；页面无脚本错误。
+  3. 演示项目、验证服务与临时脚本均已清理，`projects/` 无自检残留。
+- 备注：谱系只读，不新增第二套采纳界面；版本号写入卡片，老数据在查询时即时补号，避免迁移脚本；`parent_id` 仍表示“从哪张卡派生”，谱系根单独用 `lineage`，因此跨节点分支与并列分支可以同时存在。

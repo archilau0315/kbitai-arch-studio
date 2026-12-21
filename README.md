@@ -4,7 +4,20 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：审核节点与收件箱统一（v0.49.0，2026-12-21）
+## 当前阶段：版本谱系与跨节点分支（v0.50.0，2026-12-21）
+
+> **English brief** — Candidates now form a real version lineage. Any card or any existing candidate version can spawn a new branch, so a chain can grow across nodes instead of only one level beside the original. Every version carries a stable number, its parent version and its child branches; adoption keeps a single pointer per lineage, and switching to another version demotes the old one to history without deleting it. A read-only lineage panel shows the original, every version, its status, time and source, and can pan to any version or continue from it. M3 is now complete.
+
+本轮（v0.50.0）把“候选版本”升级成真正的版本谱系：从任意卡片或任意一版候选都能继续分支，采纳只有一枚指针，切换采用不删历史。
+
+- **跨节点分支**：候选卡上新增「在此版本继续」，可从 v1 再分 v2、从 v2 再分 v3；同一原件也可另开并列分支。每版记录谱系根、版本号、父版本与来源（卡片 / 候选）。
+- **采纳只有一枚指针**：同一条谱系同时只有一个「当前采用」。切换到 v3 时，原来采用的 v2 自动降为「历史版本（已被更新版本替换）」，文字、时间、分支全部保留；需要时可以再切回 v2。
+- **谱系面板看全历史**：新增只读面板，列出原件与全部版本——版本号、状态、父版本、分支去向、字数、时间与交办情况；缩进体现分支层级，每版可「定位」到卡片，也可「在此版本继续」。
+- **版本比较带元数据**：`/board/compare` 返回每张卡的版本号与是否当前采用，并给出 `same_lineage / adopted_version`；比较面板标出 vN、「当前采用」和「同一谱系，当前采用 v2」。
+- **接口**：新增 `GET /api/projects/{pid}/board/cards/{cid}/lineage`，返回 `root / versions / adopted / adopted_version / count / branch_points`；`POST .../cards/{cid}/candidates` 现在允许以候选为源，生成 `version / lineage / source_kind`。
+- **验证**：全量自检 **242/242 通过**（新增 `part_lineage` 13 项，覆盖跨节点派生、谱系结构与分支点、采用切换与回退、比较元数据、丢弃后禁止派生）；Chrome 实测谱系面板三版齐全、从 v2 继续分出 v4、采纳切换后 v3 变历史版本、比较面板显示 v2 与当前采用、英文界面无中文残留、面板无横向溢出。
+
+## 上一阶段：审核节点与收件箱统一（v0.49.0，2026-12-21）
 
 > **English brief** — The confirmation inbox now covers every review node, wherever it lives: workbench gates, canvas AI replies waiting for your confirmation, unresolved canvas opinions, and projects whose flow finished but whose results you have not signed off. Each row carries the real card or step id, so one click jumps straight to that node — the canvas pans to the exact card and flashes it, or the workbench scrolls to the final sign-off button. The inbox still only aggregates and navigates; it writes nothing and does not become a second review UI.
 
@@ -341,7 +354,7 @@ python -m studio.selftest   # 当前自检 162 项，全部通过
 - **模型设置**：支持 OpenAI 兼容接口（OpenRouter、主流厂商兼容地址、本地 Ollama 等）；API Key 用 Windows 系统加密（DPAPI）保存在本机 `settings/`（不进 Git），界面只显示尾号；支持测试连接、设为默认、删除。断网或无模型时仍可用 V1 离线引擎出图。
 - **环境自检页**：检查 Python、Pillow、浏览器、ffmpeg、知识库、本机加密与模型配置状态。
 - **模块拆分**：`studio/` 下按路径、存储、加密、模型网关、项目、会话、技能、任务、服务、自检拆成小模块；入口为 `studio.py`。备份与恢复在 `studio/backup.py`，网页取正文在 `studio/webimport.py`，重复导入判断在 `studio/kbdedupe.py`，文字成果的人工覆盖与历史版本在 `studio/overrides.py`；统一输入的本地路由在 `studio/router.py`，配套回归语料在 `studio/router_corpus.py`。
-- **前端模块化（2026-12-21）**：`studio/web/` 由单个 2749 行 `app.js` 拆成多个 ES 模块，`index.html` 只加载 `main.js`：`core.js`（状态与公共工具）、`ask.js`（统一输入与动作调度）、`nav.js`（导航与页面切换）、`data.js`（数据加载）、`theme.js`（浅色 / 深色 / 高对比切换与记忆）、`workbench.js` / `templates.js` / `refcards.js` / `aigen.js`（工作台、模板重排、解读卡、AI 生图）、`team.js`（AI 员工与纪要）、`kb.js` + `kb_bind.js`（知识库视图与交互）、`skills.js`、`plugins.js`、`models.js`、`board.js` + `board_bind.js` + `board_zone.js` + `board_card.js`（协作画布视图、交互、分区与侧栏、卡片分层渲染）、`palette.js`（命令面板）、`main.js`（入口）；样式拆出 `theme.css`（主题变量与覆盖）。单文件均 ≤500 行；静态服务已显式声明 `text/javascript`，确保浏览器能加载 ES 模块。
+- **前端模块化（2026-12-21）**：`studio/web/` 由单个 2749 行 `app.js` 拆成多个 ES 模块，`index.html` 只加载 `main.js`：`core.js`（状态与公共工具）、`ask.js`（统一输入与动作调度）、`nav.js`（导航与页面切换）、`data.js`（数据加载）、`theme.js`（浅色 / 深色 / 高对比切换与记忆）、`workbench.js` / `templates.js` / `refcards.js` / `aigen.js`（工作台、模板重排、解读卡、AI 生图）、`team.js`（AI 员工与纪要）、`kb.js` + `kb_bind.js`（知识库视图与交互）、`skills.js`、`plugins.js`、`models.js`、`board.js` + `board_bind.js` + `board_zone.js` + `board_card.js` + `board_compare.js` + `board_lineage.js`（协作画布视图、交互、分区与侧栏、卡片分层渲染、并排比较、版本谱系）、`palette.js`（命令面板）、`main.js`（入口）；样式拆出 `theme.css`（主题变量与覆盖）。单文件均 ≤500 行；静态服务已显式声明 `text/javascript`，确保浏览器能加载 ES 模块。
 - **界面中英双语（2026-12-21，v0.23.0）**：右上角“EN / 中文”一键切换，选择记在 `localStorage`，刷新后保持。新增 `studio/web/i18n.js`（`t()` 文本翻译、`tx()` 整段模板翻译、`applyShell()` 外壳翻译）与 7 个词典（`i18n_dict_shell.js` / `_workbench.js` / `_board.js` / `_team.js` / `_kb.js` / `_ux.js` / `_ask.js`）；词典以中文原文为键，缺词条时自动回落中文，不会出现空白。服务端下发的中文（步骤名、角色卡、成果标签、预置版式）同样收录，AI 回答、用户内容与运行日志保持原语言。
 - **端到端实测（2026-12-20）**：通过工作室接口从示例任务书跑完 9 步，5 个确认闸门（解读任务书 / 策略 / 主创讨论 / 方案与比选 / 汇报文件）逐一停下并确认，最终通过“交付完整性检查”：48 张图纸、15 张效果图、3 个视频、41 页 PPTX（70 个媒体）、HTML 成果页、7 泳道 56 卡片无限画布；实测后已清理临时测试项目。
 - **阶段 2 首批 · AI 员工**：新增“AI 员工”页面，内置 9 个岗位角色卡（主创助理、知识管理员、策划与运营、总图与城市设计、功能与空间、形态与立面、景观与生态、结构与成本、表达与汇报），每张卡写明职责、强项与“不替用户拍板”的边界；可选择项目与 AI 员工对话，自动带入任务书要点、成果与确认状态作为上下文；每条 AI 回复统一标“AI 建议（待确认）”并留痕在 `studio/chat.json`，不会自动改动任何成果。

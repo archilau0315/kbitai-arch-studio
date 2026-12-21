@@ -67,6 +67,7 @@ const S = {
   boardCtx: "",
   boardDragMoved: 0,
   boardCmp: null,
+  boardLine: null,
   boardPick: [],
   boardSelect: false,
   boardMini: false,

@@ -1,7 +1,8 @@
 // 协作画布的指针与表单交互。
 
 import { $, $$, S, api, toast } from "./core.js";
-import { applyBoard, applyBoardView, askBoardCard, loadBoardAssets, loadBoardPlugins, openCompare, renderCollab } from "./board.js";
+import { applyBoard, applyBoardView, askBoardCard, branchCandidate, loadBoardAssets, loadBoardPlugins, openCompare, openLineage, renderCollab } from "./board.js";
+import { focusCard } from "./board_flow.js";
 
 let selBound = false;
 
@@ -345,6 +346,10 @@ function bindCollab() {
   $$("[data-bd-cmp]").forEach((b) => b.addEventListener("click", () => {
     openCompare([b.dataset.bdCmp, b.dataset.bdCmp2]);
   }));
+  // 版本谱系：打开谱系面板、定位某个版本、在某个版本上继续分支
+  $$("[data-bd-lineage]").forEach((b) => b.addEventListener("click", () => openLineage(b.dataset.bdLineage)));
+  $$("[data-bd-branch]").forEach((b) => b.addEventListener("click", () => branchCandidate(b.dataset.bdBranch)));
+  $$("[data-bd-locate]").forEach((b) => b.addEventListener("click", () => focusCard(b.dataset.bdLocate)));
 }
 
 export { bindCollab };

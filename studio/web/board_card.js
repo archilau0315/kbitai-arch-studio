@@ -114,8 +114,11 @@ function candidateCard(c) {
       <div class="bcard-actions"><button class="btn primary" data-bd-save="${esc(c.id)}">保存修改</button><button class="btn" data-bd-cancel="${esc(c.id)}">取消</button></div>`;
   }
   const meta = [parent ? `<span>原件：</span>${esc(parent.title || parent.label || "")}` : "",
-    c.role_name ? `AI 员工：${esc(c.role_name)}` : "", c.at ? esc(c.at) : ""].filter(Boolean).join(" · ");
+    c.version ? `第 ${esc(c.version)} 版` : "", c.role_name ? `AI 员工：${esc(c.role_name)}` : "",
+    c.at ? esc(c.at) : ""].filter(Boolean).join(" · ");
   const cmp = `<button class="btn" data-bd-cmp="${esc(c.id)}" data-bd-cmp2="${esc(c.parent_id || "")}">和原件比较</button>`;
+  const lin = `<button class="btn" data-bd-lineage="${esc(c.id)}">版本谱系</button>`;
+  const branch = dropped ? "" : `<button class="btn" data-bd-branch="${esc(c.id)}">在此版本继续</button>`;
   // 采纳之后才允许“交给工作台某一步”：写成该步执行要求，不改任何已生成成果。
   const steps = openSteps();
   const applied = c.applied_step
@@ -126,14 +129,15 @@ function candidateCard(c) {
         `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</select>
        <button class="btn" data-bd-apply="${esc(c.id)}">用这一版交给该步</button>`;
   const acts = dropped
-    ? `<span class="chip slate">已丢弃</span><button class="btn" data-bd-del="${esc(c.id)}">删除</button>`
+    ? `<span class="chip slate">已丢弃</span>${lin}<button class="btn" data-bd-del="${esc(c.id)}">删除</button>`
     : adopted
-      ? `<span class="chip green">已采纳（原件未改动）</span>${cmp}${applyHtml}`
-      : `<button class="btn primary" data-bd-adopt="${esc(c.id)}">采纳这一版</button>${cmp}
+      ? `<span class="chip green">已采纳（原件未改动）</span>${cmp}${lin}${branch}${applyHtml}`
+      : `<button class="btn primary" data-bd-adopt="${esc(c.id)}">采纳这一版</button>${cmp}${lin}${branch}
          <button class="btn" data-bd-drop="${esc(c.id)}">丢弃</button>
          <button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>`;
-  return cardShell(c, "candidate", adopted ? "green" : dropped ? "slate" : "amber",
-    c.label || "候选版本（待采纳）", meta, body + `<div class="bcard-actions">${acts}</div>`);
+  const ver = c.version ? `<span class="chip slate">v${esc(c.version)}</span>` : "";
+  return cardShell(c, "candidate", adopted ? "green" : dropped ? "slate" : c.status === "replaced" ? "slate" : "amber",
+    c.label || "候选版本（待采纳）", meta, body + `<div class="bcard-actions">${acts}</div>`, ver);
 }
 
 function pluginCard(c) {

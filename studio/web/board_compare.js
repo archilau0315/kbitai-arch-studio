@@ -8,7 +8,7 @@ function boardCompareHtml() {
   const items = d.items || [];
   const diff = d.diff || {};
   const cols = items.map((it) => `<div class="bcmp-col">
-      <div class="bcmp-head"><span class="chip blue">${esc(it.label || it.type)}</span></div>
+      <div class="bcmp-head"><span class="chip blue">${esc(it.label || it.type)}</span>${it.version ? `<span class="chip slate">v${it.version}</span>` : ""}${it.adopted ? `<span class="chip green">当前采用</span>` : ""}</div>
       <div class="bcmp-title">${esc(it.title || it.type || "")}</div>
       <div class="bcmp-row"><span>专业</span><b>${esc(it.role_name || "—")}</b></div>
       <div class="bcmp-row"><span>状态</span><b>${esc(it.status || "—")}</b></div>
@@ -27,6 +27,7 @@ function boardCompareHtml() {
       <span>只在右<b>${diff.only_b || 0}</b></span>
       ${diff.sample_a ? `<i><span>只在左：</span>${esc(diff.sample_a)}</i>` : ""}
       ${diff.sample_b ? `<i><span>只在右：</span>${esc(diff.sample_b)}</i>` : ""}
+      <span>${d.same_lineage ? `同一谱系${d.adopted_version ? `，当前采用 v${d.adopted_version}` : "，尚未采纳任何版本"}` : "不同卡片，只比内容"}</span>
     </div>
   </section>`;
 }

@@ -4,7 +4,8 @@ import { $, $$, S, TASK_STATUS, api, esc, toast } from "./core.js";
 import { tx } from "./i18n.js";
 import { bindCollab } from "./board_bind.js";
 import { renderBoardCard } from "./board_card.js";
-import { bindFlow, boardFlowHtml, boardInspHtml } from "./board_flow.js";
+import { bindFlow, boardFlowHtml, boardInspHtml, focusCard } from "./board_flow.js";
+import { bindLineage, boardLineageHtml } from "./board_lineage.js";
 import { bindGroups, boardBatchHtml, groupLayerHtml } from "./board_group.js";
 import { bindMini, boardMiniHtml } from "./board_minimap.js";
 import { bindCompare, boardCompareHtml } from "./board_compare.js";
@@ -212,6 +213,7 @@ function renderCollab() {
         ${boardInspHtml()}
         ${boardBatchHtml()}
         ${boardCompareHtml()}
+        ${boardLineageHtml()}
         ${boardMiniHtml()}
       </div>
     </div>`);
@@ -223,6 +225,7 @@ function renderCollab() {
   bindFlow(renderCollab);
   bindGroups(renderCollab);
   bindCompare(renderCollab);
+  bindLineage(renderCollab);
   bindMini(renderCollab);
 }
 
@@ -235,9 +238,41 @@ async function openCompare(ids) {
     const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/compare`, {
       method: "POST", body: { ids: list },
     });
-    S.boardCmp = { items: data.items || [], diff: data.diff || {} };
+    S.boardCmp = {
+      items: data.items || [], diff: data.diff || {},
+      same_lineage: !!data.same_lineage, adopted_version: data.adopted_version || 0,
+    };
     renderCollab();
     toast("已打开并排比较（只读，不改任何文件）", "ok");
+  } catch (e) { toast(e.message, "bad"); }
+}
+
+// 版本谱系：同一原件的全部版本、分支与采用指针（只读，不动文件）
+async function openLineage(cid) {
+  if (!S.currentId) return;
+  try {
+    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(cid)}/lineage`);
+    S.boardLine = data;
+    S.boardCmp = null;
+    renderCollab();
+    toast(`已打开版本谱系：共 ${data.count || 0} 版（只读）`, "ok");
+  } catch (e) { toast(e.message, "bad"); }
+}
+
+// 在此版本继续：以候选为源再分一版，原件与历史版本都不动
+async function branchCandidate(cid) {
+  if (!S.currentId) return;
+  try {
+    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(cid)}/candidates`, {
+      method: "POST", body: {},
+    });
+    applyBoard(data);
+    S.boardLine = null;
+    S.boardCmp = null;
+    renderCollab();
+    const id = (data.card || {}).id || "";
+    if (id) focusCard(id);
+    toast("已从这一版分出新的候选版本（原件与历史都不动）", "ok");
   } catch (e) { toast(e.message, "bad"); }
 }
 
@@ -309,4 +344,4 @@ function bindBoardPointer() {
   });
 }
 
-export { applyBoard, applyBoardView, askBoardCard, bindBoardPointer, drawBoardLines, loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, openCompare, renderBoardCard, renderCollab };
+export { applyBoard, applyBoardView, askBoardCard, bindBoardPointer, branchCandidate, drawBoardLines, loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, openCompare, openLineage, renderBoardCard, renderCollab };

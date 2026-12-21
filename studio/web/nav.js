@@ -31,8 +31,6 @@ function syncNavToggle() {
   btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
   const ico = btn.querySelector(".nav-toggle-ico");
   if (ico) ico.textContent = collapsed ? "»" : "«";
-  const txt = btn.querySelector(".nav-txt");
-  if (txt) txt.textContent = label;
 }
 
 function setNavCollapsed(collapsed) {
@@ -100,6 +98,9 @@ function bindNav() {
 async function showPage(page) {
   S.page = PAGE_META[page] ? page : "collab";
   setTitle();
+  // 画布页不留 1260px 上限：收起侧栏后回收的空间全部给画布
+  const view = $("#view");
+  if (view) view.classList.toggle("wide", S.page === "collab");
   loadInbox();
   if (S.page === "workbench") {
     await loadProjects();

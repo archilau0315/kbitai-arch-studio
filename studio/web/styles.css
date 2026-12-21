@@ -62,20 +62,21 @@ button { cursor: pointer; }
   box-shadow: 0 6px 16px rgba(194, 87, 26, 0.35);
 }
 .brand-txt {
-  min-width: 0; max-width: 200px; overflow: hidden; white-space: nowrap;
+  flex: 1; min-width: 0; max-width: 200px; overflow: hidden; white-space: nowrap;
   transition: max-width 0.22s ease, opacity 0.14s ease;
 }
 .brand-name { font-weight: 700; font-size: 17px; letter-spacing: 0.2px; }
 .brand-sub { font-size: 11px; color: #9fb0c0; margin-top: 2px; }
 
-/* 收起 / 展开按钮 */
+/* 收起 / 展开按钮：放在品牌行右端的小图标，不占独立一行 */
 .nav-toggle {
-  display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04);
-  color: #c7d3df; border-radius: 11px; padding: 8px 10px; font-size: 12.5px;
-  transition: gap 0.22s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease, padding 0.22s ease;
+  flex: 0 0 26px; width: 26px; height: 26px; margin-left: auto; padding: 0;
+  display: grid; place-items: center; line-height: 1;
+  border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05); color: #c7d3df; font-size: 13px;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
-.nav-toggle:hover { background: rgba(255, 255, 255, 0.1); color: #fff; border-color: rgba(255, 255, 255, 0.26); }
+.nav-toggle:hover { background: rgba(255, 255, 255, 0.14); color: #fff; border-color: rgba(255, 255, 255, 0.3); }
 .nav-toggle:focus-visible { outline: 2px solid #e58a4f; outline-offset: 2px; }
 
 .ico { flex: 0 0 18px; width: 18px; text-align: center; opacity: 0.85; line-height: 1; }
@@ -110,9 +111,9 @@ button { cursor: pointer; }
 /* 收起状态：固定窄栏，只留图标并居中，文字淡出收缩 */
 html.nav-collapsed { --nav-w: var(--nav-w-collapsed); }
 html.nav-collapsed .sidebar { padding-left: 10px; padding-right: 10px; }
-html.nav-collapsed .brand { gap: 0; justify-content: center; padding-left: 0; padding-right: 0; }
-html.nav-collapsed .brand-txt { max-width: 0; opacity: 0; }
-html.nav-collapsed .nav-toggle { gap: 0; justify-content: center; padding-left: 0; padding-right: 0; }
+html.nav-collapsed .brand { position: relative; flex-direction: column; gap: 10px; padding: 0 0 20px; }
+html.nav-collapsed .brand-txt { position: absolute; max-width: none; opacity: 0; pointer-events: none; }
+html.nav-collapsed .nav-toggle { margin-left: 0; }
 html.nav-collapsed .nav-txt { max-width: 0; opacity: 0; }
 html.nav-collapsed .nav-item { gap: 0; justify-content: center; padding-left: 0; padding-right: 0; }
 html.nav-collapsed .nav-item.sub { padding-left: 0; padding-right: 0; }
@@ -136,6 +137,8 @@ html.nav-collapsed .sidebar-foot { display: none; }
   border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 600;
 }
 .view { max-width: 1260px; }
+/* 画布页铺满可用宽度：收起侧栏后收回的面积全部给画布 */
+.view.wide { max-width: none; }
 .loading { padding: 60px 20px; text-align: center; color: var(--muted); }
 
 /* 全局唯一 AI 输入：当前项目自动继承，专业与动作由路由判断 */
@@ -149,7 +152,7 @@ html.nav-collapsed .sidebar-foot { display: none; }
 }
 #ask-root > * { pointer-events: auto; }
 .ask-dock {
-  max-width: 1260px; margin: 0; padding: 11px 13px 8px;
+  margin: 0; padding: 11px 13px 8px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
   transition: border-color .18s ease, box-shadow .18s ease;
 }
@@ -428,11 +431,11 @@ html.nav-collapsed .sidebar-foot { display: none; }
   .topbar { flex-direction: column; }
   /* 窄屏侧栏是顶部横排：收起只隐藏文字，不缩窄整行 */
   html.nav-collapsed .sidebar { width: 100%; flex: none; padding: 14px 16px; }
-  html.nav-collapsed .brand { justify-content: flex-start; gap: 12px; }
-  html.nav-collapsed .nav-toggle { width: auto; padding: 8px 10px; gap: 8px; }
+  html.nav-collapsed .brand { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 4px 12px; }
+  html.nav-collapsed .nav-toggle { margin-left: auto; }
   html.nav-collapsed .nav-item { padding: 11px 12px; gap: 10px; }
   html.nav-collapsed .nav-item.sub { padding: 9px 10px; }
-  #ask-root { left: 0; padding: 12px 12px 14px; }
+  #ask-root { left: 0; padding: 12px 16px 14px; }
 }
 
 /* ---------- 知识库 ---------- */

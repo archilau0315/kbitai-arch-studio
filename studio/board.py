@@ -494,3 +494,28 @@ def to_intent(project_id: str, card_id: str) -> dict:
         _save(root, cards)
     return _result(cards, items=items)
 
+
+def close_step_notes(project_id: str, step_id: str, by: str = "") -> dict:
+    """工作台确认某一步后，把挂在该步的画布意见自动标为已解决（形成闭环）。"""
+    root = _root(project_id)
+    if not root.exists() or not step_id:
+        return {"closed": 0}
+    with _LOCK:
+        data = _notes_load(root)
+        items = data.get("notes", {}).pop(step_id, []) or []
+        if not items:
+            return {"closed": 0}
+        ids = {str(n.get("card_id") or "") for n in items}
+        cards = _load(root)
+        closed = 0
+        for c in cards:
+            if str(c.get("id")) in ids and c.get("status") != "resolved":
+                c["status"] = "resolved"
+                c["resolved_at"] = now_text()
+                c["resolved_by"] = by or "工作台已确认"
+                c["updated_at"] = now_text()
+                closed += 1
+        _notes_save(root, data)
+        _save(root, cards)
+    return {"closed": closed, "cards": len(cards)}
+

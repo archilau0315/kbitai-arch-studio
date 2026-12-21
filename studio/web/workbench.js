@@ -1,7 +1,7 @@
 // 工作台视图：项目列表、任务进度、9 步确认、成果清单与主创修改。
 
 import { $, $$, S, STEP_LABEL_CLASS, TASK_STATUS, api, esc, toast } from "./core.js";
-import { loadProjects, refreshProject, schedulePoll, selectProject } from "./data.js";
+import { loadProjects, loadStepNotes, refreshProject, schedulePoll, selectProject } from "./data.js";
 import { bindTemplates, renderTemplatesCard } from "./templates.js";
 import { bindRefcards, renderRefcardsCard } from "./refcards.js";
 import { bindAigen, renderAigenCard } from "./aigen.js";
@@ -344,6 +344,7 @@ function bindWorkbenchEvents() {
       const data = await api(`/api/tasks/${encodeURIComponent(S.task.id)}/confirm`, { method: "POST", body: { comment } });
       S.task = data.task;
       await refreshProject(true);
+      await loadStepNotes();
       renderWorkbench();
       toast("已确认，继续下一步；AI 仍只提建议，下一步完成后还需您确认", "ok");
       schedulePoll();

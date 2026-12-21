@@ -387,3 +387,13 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   3. 前端：意见卡底部新增“步骤下拉 + 交给这个步骤”，已交显示蓝标与“撤回”；另加“加为主创约束”（已加显示绿标）。工作台步骤卡显示“来自画布的意见 N 条”，待确认时确认留言框自动预填这些意见；`data.js` 载入项目时一并拉取 step-notes。
 - 验证：`python -m studio.selftest` 154 项全过（新增 6 项：步骤有效性、交给步骤、重复拒绝、工作台可读、撤回、升级主创约束）；`node --check` 6 个前端模块通过；浏览器点检：意见卡下拉选“推导设计策略”→ 点“交给这个步骤”→ 卡片出现“已交给工作台：推导设计策略”蓝标 + toast，切到 #workbench 该步骤卡显示“来自画布的意见 1 条”。点检数据已清理（临时卡删除、`step_notes.json` 移除、`board.json` 还原）。
 - 备注：步骤由外部执行脚本驱动，“交给工作台”不会自动重跑该步，只把意见固定显示在该步并预填到确认留言；要真正让 AI 必须遵守，请用“加为主创约束”（进 AI 对话上下文）。已确认生效的步骤不接受挂单，避免挂到不能改的成果上。
+
+### 50. 意见闭环：工作台确认步骤后，画布意见自动标为已解决
+- 时间：2026-12-21 18:35
+- 模块：`studio/board.py`(524)、`studio/tasks.py`、`studio/web/board.js`、`studio/web/workbench.js`、`studio/selftest_cases_core.py`、`studio/__init__.py`（0.22.0）、`README.md`
+- 变更：
+  1. 后端 `board.close_step_notes(project_id, step_id, by)`：取走该步骤挂单，把对应意见卡 `status` 改为 `resolved` 并记 `resolved_by` / `resolved_at`，同时清空该步 notes 键；无挂单时直接返回 0。
+  2. `tasks.approve_task` 在写入“已确认”后调用它（函数内导入 board，避免模块循环），并在任务日志追加“已把画布上 N 条相关意见同步标为已解决”；`reject_task` 不关闭意见，避免把没处理的问题当已解决。
+  3. 前端：意见卡 meta 显示“工作台已确认：某步”；工作台确认后重新拉取 step-notes（`loadStepNotes`），避免残留过期意见。
+- 验证：`python -m studio.selftest` 156 项全过（新增 2 项：意见可交给当前待确认步骤、确认后自动标为已解决且清单清空）；`node --check` board.js / workbench.js / data.js 通过。
+- 备注：自检里用完的测试意见卡会立刻删除，保证后续“协作画布初始为空”的断言仍成立；闭环只在“确认”时触发，否决/失败不动卡片状态。

@@ -4,9 +4,9 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：画布意见直连工作台（v0.21.0，2026-12-21）
+## 当前阶段：意见闭环（v0.22.0，2026-12-21）
 
-> **English brief** — Stage 5 · Canvas-to-workbench hand-off: an opinion card can be dispatched to a specific workbench step (the step card then lists “来自画布的意见 N 条” and the confirm box is pre-filled with it), recalled at any time, or promoted to a “主创约束 / architect's confirmed constraint” that every later AI answer must obey.
+> **English brief** — Stage 5 · Closing the loop: once you approve a workbench step, every canvas opinion that was handed to that step is marked “已解决” automatically (hinting who closed it), the step's note list is cleared, and the task log records how many opinions were closed.
 
 主创设计师已确认“开工”。阶段 1（本地优先工作台底座 + 模型网关 + 分步确认）已用示例任务书完整跑通 9 个步骤并通过验证；同时启动阶段 2 第一批：AI 员工角色卡与对话。计划文档与对齐结论见：
 
@@ -22,7 +22,7 @@
 ```powershell
 python studio.py            # 自动打开浏览器，默认 http://127.0.0.1:8765/
 python studio.py --port 8766 --no-browser
-python -m studio.selftest   # 当前自检 154 项，全部通过
+python -m studio.selftest   # 当前自检 156 项，全部通过
 ```
 
 已完成的第一批功能：
@@ -46,6 +46,7 @@ python -m studio.selftest   # 当前自检 154 项，全部通过
 - **阶段 3 · 技能生成**：技能清单页底部新增“技能生成”，用一句话描述想要的新技能（如“检查无障碍设计要点并输出清单”），AI 生成技能草案（名称、用途、适用时机、需要您提供、执行步骤、交付物、规则与边界），标为“AI 建议（待确认）”，所有字段可手动修改；确认后加入“我的自定义技能”（标“已确认（用户）”），可随时删除。已确认的自定义技能保存在 `custom_skills/custom_skills.json`；自动执行将在技能接入工作流后启用。
 - **AI 生图（试用，v0.19.0）**：工作台项目详情下方新增“AI 生图（试用）”卡片：选画幅（1024×1024 / 1536×1024 / 1024×1536 / 1344×768）、填补充说明与提示词，点“生成图片”由“生成图片”类模型出图（当前为 `Agnes · 2.5 Flash 生图`，实测不扣额度、十几秒出图）。图片存进项目 `studio/ai_images/`，条目记在 `studio/ai_images.json`，统一标“AI 建议（待确认）”；可看大图、确认采用（变“已确认（用户）”）、删除（连同图片文件一起清理），不会自动替换正式成果图纸。新增小模块 `studio/aigen.py` 与前端模块 `studio/web/aigen.js`；接口 `GET/POST /api/projects/<pid>/ai-images`、`POST .../ai-images/<id>/confirm`、`DELETE .../ai-images/<id>`。**视频**：`agnes-video-2.5-flash`（720P）已登记进“模型设置”，接口目前常返回 503 `video queue is full`，且 2.5/3.0 预览版分别需要 0.2 / 0.4 美元额度（账户余额 0.099 美元），故本轮只登记、未做界面入口。
 - **关于 AI 生图**：OpenRouter 上的生图模型（Google / OpenAI 系列）在本地区返回 403 区域限制，不可用；线上生图改走 Agnes（`agnes-image-2.5-flash`）。方案图纸、效果图与演示视频仍由本地离线绘图/视频引擎生成，稳定且无模型费用；AI 生图只作方案气质参考。
+- **阶段 5 · 意见闭环（v0.22.0）**：工作台确认某一步后，挂在这一步上的画布意见会自动标为“已解决”（卡片变为已解决样式并注明“工作台已确认：某步”），该步骤的意见清单同时清空，任务日志追加“已把画布上 N 条相关意见同步标为已解决”。否决某一步时不自动关闭意见，避免把没处理的问题当已解决。确认后工作台会重新拉取意见清单，不会残留过期提示。
 - **阶段 5 · 画布意见直连工作台（v0.21.0）**：意见卡底部新增“步骤下拉 + 交给这个步骤”，把这条意见挂到工作台的某一步；卡片上显示蓝色“已交给工作台：某步”并可一键撤回。工作台该步骤卡出现“来自画布的意见 N 条”（含关联图名），等待确认时确认框会自动预填这些意见（可改写后再确认）。另加“加为主创约束”：把意见（连同关联图名）写入主创约束清单，之后所有 AI 对话必须遵守。接口新增 `POST /board/cards/<id>/dispatch`、`/undispatch`、`/to-intent` 与 `GET /projects/<pid>/step-notes`；数据存 `studio/step_notes.json`，删除意见卡时自动清理。
 - **阶段 5 · 无限画布 2.0（v0.20.0）**：协作画布升级成“看成果 → 提意见 → 确认 → 继续”的一站式工作台。① **意见卡可关联图纸/成果**：意见框下方新增“关联图纸 / 成果（可选）”下拉，也可在图片卡上点“就这张图提意见”自动关联；关联项会显示成蓝色标签，可一键取消。请 AI 回应时，关联信息（图名 + 项目内路径 + 文字成果前 800 字摘录）会自动带入提示词，AI 必须针对这张图说明改哪里、怎么改；关联路径只允许项目内真实文件，越权路径直接拒绝。② **按方案分区 + 一键整理**：工具栏新增“一键整理（按方案分区）”，后端按卡片的关联图纸路径（`directions/A|B|C/`、`A_xxx.jpg` 等）或标题里的“方案 A/B/C”判定所属方案区，把意见卡与其 AI 回应相邻排布、同行排满即换行，从 A → B → C → 综合与待归类纵向分区摆放，互不重叠；画布上以虚线分区框 + “方案 A · N 张”标签显示，刷新后仍在。③ **右侧工作台侧栏**：显示项目步骤进度条（已出成果 / 已确认步数 + 9 步状态点）与“待确认事项”（待确认的 AI 建议、未解决的意见卡、工作台待确认步骤数量），点条目可把对应卡片居中并高亮，工作台待确认可一键跳转。接口新增 `POST /api/projects/<pid>/board/layout`，`GET /api/projects/<pid>/board` 及各画布写接口统一返回 `zones` 分区框；新增后端模块 `studio/board_layout.py`（分区判定与排布算法）与前端模块 `studio/web/board_zone.js`（分区背景与侧栏）。自检 140 → 148 项全部通过（新增关联图纸、越权拒绝、分区整理、分区框刷新保持等断言）。
 - **阶段 5×6 · 协作画布插件面板（v0.18.0）**：协作画布工具栏新增“插件面板（数量）”按钮，展开后列出当前已启用且健康的插件及各自权限说明；点“运行：插件名”即在当前项目上试运行，结果作为一张“插件结果（仅供参考）”卡片自动放到画布下方，带蓝灰色标题栏与提示标签，与意见卡、AI 回应卡、图纸图片卡并排摆放。插件结果卡片可拖动保存位置、可点“编辑”手动修改文字、可删除；不会自动改动项目成果文件。插件在“插件”页被停用后，画布面板不再显示、直接请求也会被拒绝并提示“已停用”。接口：`POST /api/projects/<pid>/board/plugins/<plugin_id>/run`；`studio/board.py` 新增 `add_plugin_result`。

@@ -122,6 +122,7 @@ function renderBoardCard(c) {
     isReply && c.model_name ? `模型：${esc(c.model_name)}` : "",
     isReply && c.status === "confirmed" ? "已带入后续 AI 对话" : "",
     c.edited ? "含手动修改" : "",
+    c.resolved_by ? esc(c.resolved_by) : "",
     c.at ? esc(c.at) : "",
   ].filter(Boolean).join(" · ");
   const isOpinion = !isReply && !isImage && !isPlugin;

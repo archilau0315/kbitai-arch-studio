@@ -266,6 +266,14 @@ def approve_task(task_id: str, comment: str = "") -> dict:
     if comment:
         status += f"；您的意见：{comment}"
     _append(task, f"您已确认 {skills.skill_info(sid).get('name', sid)}：{status}。继续下一步。", "success")
+    try:
+        from . import board
+
+        closed = board.close_step_notes(task["project_id"], sid, f"工作台已确认：{skills.skill_info(sid).get('name', sid)}")
+    except Exception:
+        closed = {}
+    if (closed or {}).get("closed"):
+        _append(task, f"已把画布上 {closed['closed']} 条相关意见同步标为“已解决”。", "success")
     threading.Thread(target=_advance, args=(task_id,), daemon=True).start()
     return get_task(task_id) or _public(task)
 

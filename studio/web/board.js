@@ -2,14 +2,28 @@
 
 import { $, $$, S, api, esc, toast } from "./core.js";
 import { bindCollab } from "./board_bind.js";
+import { boardSideHtml, renderZones } from "./board_zone.js";
 
 // ---------- 协作画布视图 ----------
+function applyBoard(data) {
+  const d = data || {};
+  if (Array.isArray(d.cards)) S.board = d.cards;
+  if (Array.isArray(d.zones)) S.boardZones = d.zones;
+}
+
 async function loadBoard() {
-  if (!S.currentId) { S.board = []; return; }
+  if (!S.currentId) { S.board = []; S.boardZones = []; return; }
   try {
-    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board`);
-    S.board = data.cards || [];
-  } catch (e) { S.board = []; toast(e.message, "bad"); }
+    applyBoard(await api(`/api/projects/${encodeURIComponent(S.currentId)}/board`));
+  } catch (e) { S.board = []; S.boardZones = []; toast(e.message, "bad"); }
+}
+
+async function loadBoardProject() {
+  if (!S.currentId) { S.boardProject = null; return; }
+  try {
+    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}`);
+    S.boardProject = data.project || null;
+  } catch (e) { S.boardProject = null; }
 }
 
 async function loadBoardPlugins() {
@@ -102,6 +116,7 @@ function renderBoardCard(c) {
   }
   const meta = [
     isPlugin && c.title ? `插件：${esc(c.title)}` : "",
+    !isReply && c.ref_title ? `关联：${esc(c.ref_title)}` : "",
     c.role_name ? `AI 员工：${esc(c.role_name)}` : "",
     isReply && c.model_name ? `模型：${esc(c.model_name)}` : "",
     isReply && c.status === "confirmed" ? "已带入后续 AI 对话" : "",
@@ -132,6 +147,15 @@ function renderCollab() {
   const roleOptions = roles.map((r) => `<option value="${esc(r.id)}" ${r.id === S.boardRole ? "selected" : ""}>${esc(r.name)}</option>`).join("");
   const cards = S.board || [];
   const cardsHtml = cards.length ? cards.map(renderBoardCard).join("") : "";
+  const assets = S.boardAssets || [];
+  const refRel = (S.boardRef || {}).rel || "";
+  const refTitle = (S.boardRef || {}).title || refRel;
+  const refOpts = assets.map((a) => `<option value="${esc(a.rel)}" ${a.rel === refRel ? "selected" : ""}>${esc(a.label)}</option>`);
+  if (refRel && !assets.some((a) => a.rel === refRel)) refOpts.unshift(`<option value="${esc(refRel)}" selected>${esc(refTitle)}</option>`);
+  const refOptions = [`<option value="" ${refRel ? "" : "selected"}>不关联（按项目整体回应）</option>`].concat(refOpts).join("");
+  const refChip = refRel
+    ? `<span class="chip blue">已关联：${esc(refTitle)}</span><button class="btn" data-bd-ref-clear="1">取消关联</button>`
+    : `<span class="hint">选中后，AI 回应会自动带上这张图/这份成果的信息。</span>`;
   const emptyHtml = cards.length ? "" : `<div class="board-empty">画布还是空的。<br/>在上方写下一条意见或修改要求，添加后会生成一张“用户提出”意见卡；<br/>再点卡片上的“请 AI 回应”，AI 员工会按项目背景给出“AI 建议（待确认）”，您可随时修改、确认或删除。</div>`;
   view.innerHTML = `
     <div class="principle-banner" style="margin-top:0">
@@ -146,6 +170,10 @@ function renderCollab() {
       <div class="collab-row" style="margin-top:9px">
         <textarea class="textarea" id="bd-text" maxlength="1500" placeholder="写下您的意见或修改要求，例如：入口不要高层塔楼，只借鉴参考图的材质、灯光和屋顶绿化…">${esc(S.boardDraft || "")}</textarea>
       </div>
+      <div class="collab-row" style="margin-top:9px">
+        <label class="collab-field">关联图纸 / 成果（可选）<select class="select" id="bd-ref">${refOptions}</select></label>
+        <div class="btn-row">${refChip}</div>
+      </div>
       <div class="btn-row" style="margin-top:8px">
         <button class="btn primary" data-bd-add="ask" ${S.boardBusy ? "disabled" : ""}>${S.boardBusy ? "添加中…" : "添加意见卡并请 AI 回应"}</button>
         <button class="btn" data-bd-add="only" ${S.boardBusy ? "disabled" : ""}>只添加意见卡</button>
@@ -157,6 +185,7 @@ function renderCollab() {
         <div><h3 class="card-title">无限协作画布</h3><p class="card-desc">共 ${cards.length} 张卡片。拖动空白处平移画布，滚轮缩放；拖动卡片顶部标题栏可移动卡片，位置会自动保存。</p></div>
       </div>
       <div class="btn-row">
+        <button class="btn primary" id="btn-bd-layout" ${S.boardLayoutBusy ? "disabled" : ""}>${S.boardLayoutBusy ? "整理中…" : "一键整理（按方案分区）"}</button>
         <button class="btn" id="btn-bd-picker">${S.boardPicker ? "收起图片选择" : "添加项目图纸/效果图"}</button>
         <button class="btn" id="btn-bd-plugins">${S.boardPluginPanel ? "收起插件面板" : "插件面板（" + (S.boardPlugins || []).length + "）"}</button>
         <button class="btn" data-bd-zoom="in">放大</button>
@@ -181,15 +210,20 @@ function renderCollab() {
       ${(S.boardPlugins || []).length ? `<div class="btn-row">${S.boardPlugins.map((p) => `<button class="btn" data-bd-plugin="${esc(p.id)}" ${S.boardPluginBusy ? "disabled" : ""}>${S.boardPluginBusy === p.id ? "运行中…" : "运行：" + esc(p.name)}</button>`).join("")}</div>
         <div class="hint" style="margin-top:6px">${S.boardPlugins.map((p) => esc(p.name) + "（权限：" + esc((p.permissions || []).join("、") || "未声明") + "）").join("　")}</div>` : `<div class="hint">还没有已启用且健康的插件。可到左侧“插件”页查看示例插件或启用插件。</div>`}
     </div>` : ""}
-    <div class="board-stage" id="board-stage">
-      <div class="board-world" id="board-world">
-        <svg class="board-lines" id="board-lines" width="8000" height="8000"></svg>
-        ${cardsHtml}
+    <div class="board-wrap">
+      ${boardSideHtml()}
+      <div class="board-stage" id="board-stage">
+        <div class="board-world" id="board-world">
+          <div class="board-zones" id="board-zones"></div>
+          <svg class="board-lines" id="board-lines" width="8000" height="8000"></svg>
+          ${cardsHtml}
+        </div>
+        ${emptyHtml}
       </div>
-      ${emptyHtml}
     </div>
     <p class="hint" style="margin-top:8px">说明：您可以在画布上铺开项目图纸/效果图，在旁边写意见，再请 AI 员工回应；所有内容都可随时拖动、修改、确认或删除，AI 只提建议、不替您拍板。您点“确认采用”的 AI 回应会自动带入后续 AI 对话（必须遵守）；删掉或取消确认后不再带入。</p>`;
   applyBoardView();
+  renderZones();
   drawBoardLines();
   bindCollab();
 }
@@ -201,7 +235,7 @@ async function askBoardCard(cid) {
     const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(cid)}/ask`, {
       method: "POST", body: {},
     });
-    S.board = data.cards || [];
+    applyBoard(data);
     S.boardAsk[cid] = false;
     renderCollab();
     const cardEl = document.querySelector(`[data-bd-card="${cid}"]`);
@@ -256,8 +290,9 @@ function bindBoardPointer() {
           if (cur) { cur.x = mc.x; cur.y = mc.y; }
         });
       }
+      if (Array.isArray(data.zones)) { S.boardZones = data.zones; renderZones(); }
     } catch (e) { toast(e.message, "bad"); }
   });
 }
 
-export { applyBoardView, askBoardCard, bindBoardPointer, drawBoardLines, loadBoard, loadBoardAssets, loadBoardPlugins, renderBoardCard, renderCollab };
+export { applyBoard, applyBoardView, askBoardCard, bindBoardPointer, drawBoardLines, loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, renderBoardCard, renderCollab };

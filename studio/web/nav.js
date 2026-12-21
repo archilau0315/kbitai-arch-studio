@@ -8,7 +8,7 @@ import { renderTeam } from "./team.js";
 import { loadKb, renderKb } from "./kb.js";
 import { loadSkillFactory, renderSkills } from "./skills.js";
 import { loadPlugins, renderDoctor, renderPlugins } from "./plugins.js";
-import { loadBoard, loadBoardAssets, loadBoardPlugins, renderCollab } from "./board.js";
+import { loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, renderCollab } from "./board.js";
 
 // ---------- 导航 ----------
 function bindNav() {
@@ -52,6 +52,7 @@ async function showPage(page) {
     await loadBoard();
     await loadBoardAssets();
     await loadBoardPlugins();
+    await loadBoardProject();
     renderCollab();
   } else if (S.page === "models") {
     await loadModels();

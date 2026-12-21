@@ -2,7 +2,11 @@
 """角色卡、主创约束、协作画布、纪要与看图（自检用例分区，由 selftest.py 统一调度）。"""
 from __future__ import annotations
 
-from .selftest_support import (Ctx, req as _req, TEST_PROJECT, TINY_PNG_DATAURL)
+import os
+
+from PIL import Image
+
+from .selftest_support import Ctx, req as _req, TEST_PROJECT, TINY_PNG_DATAURL
 
 
 def part_roles(ctx: Ctx) -> None:
@@ -103,6 +107,42 @@ def part_board(ctx: Ctx) -> None:
             check("图片卡片可删除", code == 200 and all(c.get("id") != img_card_id for c in ic_del.get("cards", [])), "")
     code, bd_bad = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/images", {"source_rels": ["../evil.png"]})
     check("画布图片校验素材来源", code == 400 and "素材" in bd_bad.get("error", ""), str(bd_bad)[:80])
+    _board_ref_and_layout(ctx)
+
+
+def _board_ref_and_layout(ctx: Ctx) -> None:
+    """意见卡关联图纸/成果 + 按方案分区一键整理。"""
+    base = ctx.base
+    check = ctx.check
+    print("4d. 画布 2.0：意见卡可关联图纸，按方案 A/B/C 分区并一键整理")
+    fix = ctx.project_dir / "board_fixture" / "A_rendering_01.png"
+    fix.parent.mkdir(parents=True, exist_ok=True)
+    Image.frombytes("RGB", (240, 160), os.urandom(240 * 160 * 3)).save(fix)
+    code, va = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/visual-assets")
+    rel = next((a.get("rel", "") for a in va.get("items", []) if a.get("rel", "").endswith("A_rendering_01.png")), "")
+    check("自检图纸已进入项目素材", bool(rel), str(va)[:80])
+    code, ref_add = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {
+        "text": "自检：这张入口效果图太亮，希望压暗并弱化玻璃反射。",
+        "ref_rel": rel, "ref_title": "A 方案入口效果图",
+    })
+    ref_card = ref_add.get("card") or {}
+    ref_id = ref_card.get("id", "")
+    check("意见卡可关联到具体图纸/成果", code == 200 and ref_card.get("ref_rel") == rel and ref_card.get("ref_title") == "A 方案入口效果图", str(ref_card)[:110])
+    code, ref_bad = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {"text": "自检：越权路径", "ref_rel": "../evil.png"})
+    check("意见卡关联路径越权被拒绝", code == 400, str(ref_bad)[:80])
+    if not ref_id:
+        return
+    code, ref_ask = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{ref_id}/ask", {})
+    check("关联图纸的意见卡可请 AI 回应", code == 200 and (ref_ask.get("card") or {}).get("type") == "reply", str(ref_ask)[:90])
+    code, laid = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/layout", {})
+    zones = laid.get("zones") or []
+    keyed = {z.get("key"): z for z in zones}
+    placed = {c.get("id"): c for c in laid.get("cards", [])}
+    check("一键整理按方案分区（含方案 A）", code == 200 and "A" in keyed, str([z.get("title") for z in zones])[:90])
+    check("整理后卡片写入所属方案区并有坐标", placed.get(ref_id, {}).get("zone") == "A" and isinstance(placed.get(ref_id, {}).get("x"), float), str(placed.get(ref_id))[:90])
+    check("分区框返回位置与卡片张数", bool(zones) and all(z.get("count") and z.get("w") for z in zones), str(zones)[:90])
+    code, view = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board")
+    check("画布视图带分区框（刷新后仍在）", code == 200 and len(view.get("zones") or []) == len(zones), str(len(view.get("zones") or [])))
 
 
 def part_minutes(ctx: Ctx) -> None:

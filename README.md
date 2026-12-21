@@ -4,7 +4,9 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：协作画布接入插件面板（v0.18.0，2026-12-20）
+## 当前阶段：无限画布 2.0（v0.20.0，2026-12-21）
+
+> **English brief** — Stage 5 · Infinite canvas 2.0: opinion cards can now be linked to a specific drawing/deliverable so the AI answer is grounded in that file; the canvas groups cards into 方案 A / B / C zones with a one-click tidy-up; a side panel shows step progress and everything waiting for the architect's confirmation. All AI output stays marked “AI 建议 / AI suggestion (pending)” until the user confirms.
 
 主创设计师已确认“开工”。阶段 1（本地优先工作台底座 + 模型网关 + 分步确认）已用示例任务书完整跑通 9 个步骤并通过验证；同时启动阶段 2 第一批：AI 员工角色卡与对话。计划文档与对齐结论见：
 
@@ -20,7 +22,7 @@
 ```powershell
 python studio.py            # 自动打开浏览器，默认 http://127.0.0.1:8765/
 python studio.py --port 8766 --no-browser
-python -m studio.selftest   # 当前自检 134 项，全部通过
+python -m studio.selftest   # 当前自检 148 项，全部通过
 ```
 
 已完成的第一批功能：
@@ -30,7 +32,7 @@ python -m studio.selftest   # 当前自检 134 项，全部通过
 - **模型设置**：支持 OpenAI 兼容接口（OpenRouter、主流厂商兼容地址、本地 Ollama 等）；API Key 用 Windows 系统加密（DPAPI）保存在本机 `settings/`（不进 Git），界面只显示尾号；支持测试连接、设为默认、删除。断网或无模型时仍可用 V1 离线引擎出图。
 - **环境自检页**：检查 Python、Pillow、浏览器、ffmpeg、知识库、本机加密与模型配置状态。
 - **模块拆分**：`studio/` 下按路径、存储、加密、模型网关、项目、会话、技能、任务、服务、自检拆成小模块；入口为 `studio.py`。
-- **前端模块化（2026-12-21）**：`studio/web/` 由单个 2749 行 `app.js` 拆成 15 个 ES 模块，`index.html` 只加载 `main.js`：`core.js`（状态与公共工具）、`nav.js`（导航与页面切换）、`data.js`（数据加载）、`workbench.js` / `templates.js` / `refcards.js`（工作台、模板重排、解读卡）、`team.js`（AI 员工与纪要）、`kb.js` + `kb_bind.js`（知识库视图与交互）、`skills.js`、`plugins.js`、`models.js`、`board.js` + `board_bind.js`（协作画布）、`main.js`（入口）。单文件均 ≤389 行；静态服务已显式声明 `text/javascript`，确保浏览器能加载 ES 模块。
+- **前端模块化（2026-12-21）**：`studio/web/` 由单个 2749 行 `app.js` 拆成 17 个 ES 模块，`index.html` 只加载 `main.js`：`core.js`（状态与公共工具）、`nav.js`（导航与页面切换）、`data.js`（数据加载）、`workbench.js` / `templates.js` / `refcards.js` / `aigen.js`（工作台、模板重排、解读卡、AI 生图）、`team.js`（AI 员工与纪要）、`kb.js` + `kb_bind.js`（知识库视图与交互）、`skills.js`、`plugins.js`、`models.js`、`board.js` + `board_bind.js` + `board_zone.js`（协作画布视图、交互、分区与侧栏）、`main.js`（入口）。单文件均 ≤392 行；静态服务已显式声明 `text/javascript`，确保浏览器能加载 ES 模块。
 - **端到端实测（2026-12-20）**：通过工作室接口从示例任务书跑完 9 步，5 个确认闸门（解读任务书 / 策略 / 主创讨论 / 方案与比选 / 汇报文件）逐一停下并确认，最终通过“交付完整性检查”：48 张图纸、15 张效果图、3 个视频、41 页 PPTX（70 个媒体）、HTML 成果页、7 泳道 56 卡片无限画布；实测后已清理临时测试项目。
 - **阶段 2 首批 · AI 员工**：新增“AI 员工”页面，内置 9 个岗位角色卡（主创助理、知识管理员、策划与运营、总图与城市设计、功能与空间、形态与立面、景观与生态、结构与成本、表达与汇报），每张卡写明职责、强项与“不替用户拍板”的边界；可选择项目与 AI 员工对话，自动带入任务书要点、成果与确认状态作为上下文；每条 AI 回复统一标“AI 建议（待确认）”并留痕在 `studio/chat.json`，不会自动改动任何成果。
 - **模型来源已接入本机（2026-12-21 更新）**：已通过“模型设置”保存 6 个来源，均实测连接成功——`OpenRouter · DeepSeek V4.1 Flash`（文本默认，`deepseek/deepseek-v4.1-flash-1214`）、`Agnes · 3.0 Pro`（文本备用，`https://apihub.agnes-ai.com/v1`）、`OpenRouter · Qwen4 识图`（看图默认，`qwen/qwen4-35b-a3b`，已用真实图片实测能正确描述画面）、`OpenRouter · Nemotron Super VL 识图`（免费看图备用）、`Agnes · 2.5 Flash 生图`（生成图片，`agnes-image-2.5-flash`，实测出图约十几秒）、`Agnes · 2.5 Flash 生视频`（生成视频，`agnes-video-2.5-flash`，720P；目前视频队列常满，接口只登记未做界面入口）。Google 直连 key 在本地区返回 HTTP 400 `User location is not supported for the API use`，Google 系模型经 OpenRouter 也返回 403 区域限制，故未接入；密钥只在本机用 Windows 系统加密保存在 `settings/models.json`（该目录不进 Git），界面仅显示尾号。默认模型上游限流时会自动切换备用模型（文本模型优先于看图备用模型）。已用真实模型实测“主创助理”对话，回复正常标注“AI 建议（待确认）”。
@@ -44,6 +46,7 @@ python -m studio.selftest   # 当前自检 134 项，全部通过
 - **阶段 3 · 技能生成**：技能清单页底部新增“技能生成”，用一句话描述想要的新技能（如“检查无障碍设计要点并输出清单”），AI 生成技能草案（名称、用途、适用时机、需要您提供、执行步骤、交付物、规则与边界），标为“AI 建议（待确认）”，所有字段可手动修改；确认后加入“我的自定义技能”（标“已确认（用户）”），可随时删除。已确认的自定义技能保存在 `custom_skills/custom_skills.json`；自动执行将在技能接入工作流后启用。
 - **AI 生图（试用，v0.19.0）**：工作台项目详情下方新增“AI 生图（试用）”卡片：选画幅（1024×1024 / 1536×1024 / 1024×1536 / 1344×768）、填补充说明与提示词，点“生成图片”由“生成图片”类模型出图（当前为 `Agnes · 2.5 Flash 生图`，实测不扣额度、十几秒出图）。图片存进项目 `studio/ai_images/`，条目记在 `studio/ai_images.json`，统一标“AI 建议（待确认）”；可看大图、确认采用（变“已确认（用户）”）、删除（连同图片文件一起清理），不会自动替换正式成果图纸。新增小模块 `studio/aigen.py` 与前端模块 `studio/web/aigen.js`；接口 `GET/POST /api/projects/<pid>/ai-images`、`POST .../ai-images/<id>/confirm`、`DELETE .../ai-images/<id>`。**视频**：`agnes-video-2.5-flash`（720P）已登记进“模型设置”，接口目前常返回 503 `video queue is full`，且 2.5/3.0 预览版分别需要 0.2 / 0.4 美元额度（账户余额 0.099 美元），故本轮只登记、未做界面入口。
 - **关于 AI 生图**：OpenRouter 上的生图模型（Google / OpenAI 系列）在本地区返回 403 区域限制，不可用；线上生图改走 Agnes（`agnes-image-2.5-flash`）。方案图纸、效果图与演示视频仍由本地离线绘图/视频引擎生成，稳定且无模型费用；AI 生图只作方案气质参考。
+- **阶段 5 · 无限画布 2.0（v0.20.0）**：协作画布升级成“看成果 → 提意见 → 确认 → 继续”的一站式工作台。① **意见卡可关联图纸/成果**：意见框下方新增“关联图纸 / 成果（可选）”下拉，也可在图片卡上点“就这张图提意见”自动关联；关联项会显示成蓝色标签，可一键取消。请 AI 回应时，关联信息（图名 + 项目内路径 + 文字成果前 800 字摘录）会自动带入提示词，AI 必须针对这张图说明改哪里、怎么改；关联路径只允许项目内真实文件，越权路径直接拒绝。② **按方案分区 + 一键整理**：工具栏新增“一键整理（按方案分区）”，后端按卡片的关联图纸路径（`directions/A|B|C/`、`A_xxx.jpg` 等）或标题里的“方案 A/B/C”判定所属方案区，把意见卡与其 AI 回应相邻排布、同行排满即换行，从 A → B → C → 综合与待归类纵向分区摆放，互不重叠；画布上以虚线分区框 + “方案 A · N 张”标签显示，刷新后仍在。③ **右侧工作台侧栏**：显示项目步骤进度条（已出成果 / 已确认步数 + 9 步状态点）与“待确认事项”（待确认的 AI 建议、未解决的意见卡、工作台待确认步骤数量），点条目可把对应卡片居中并高亮，工作台待确认可一键跳转。接口新增 `POST /api/projects/<pid>/board/layout`，`GET /api/projects/<pid>/board` 及各画布写接口统一返回 `zones` 分区框；新增后端模块 `studio/board_layout.py`（分区判定与排布算法）与前端模块 `studio/web/board_zone.js`（分区背景与侧栏）。自检 140 → 148 项全部通过（新增关联图纸、越权拒绝、分区整理、分区框刷新保持等断言）。
 - **阶段 5×6 · 协作画布插件面板（v0.18.0）**：协作画布工具栏新增“插件面板（数量）”按钮，展开后列出当前已启用且健康的插件及各自权限说明；点“运行：插件名”即在当前项目上试运行，结果作为一张“插件结果（仅供参考）”卡片自动放到画布下方，带蓝灰色标题栏与提示标签，与意见卡、AI 回应卡、图纸图片卡并排摆放。插件结果卡片可拖动保存位置、可点“编辑”手动修改文字、可删除；不会自动改动项目成果文件。插件在“插件”页被停用后，画布面板不再显示、直接请求也会被拒绝并提示“已停用”。接口：`POST /api/projects/<pid>/board/plugins/<plugin_id>/run`；`studio/board.py` 新增 `add_plugin_result`。
 - **阶段 6 · 插件化起步（v0.17.0）**：左侧新增“插件”页。工作区 `plugins/` 目录下每个文件夹就是一个插件，里面有 `plugin.json`（编号、名称、版本、领域、说明、权限、入口文件）和入口脚本 `main.py`（提供 `run(context)` 函数）。把插件文件夹放进 `plugins/` 后刷新页面即可出现，不用改主程序；页面会显示每个插件的用途、声明的权限、所在文件夹和健康状态（清单缺失或损坏、入口文件缺失都会明确提示）；可随时启用/停用，停用后不会被调用；可选择一个项目“试运行”，结果显示在页面上，只读参考、不改成果文件。附示例插件 `plugins/drawing-checklist/`（建筑图纸交付清单）：按项目目录核对 10 项成果是否已有，并给出小结。接口：`GET /api/plugins`、`POST /api/plugins/<id>/toggle`、`POST /api/plugins/<id>/run`；启停状态存本机 `settings/plugin_state.json`（不进 Git）。新增小模块 `studio/plugins.py`。后续可扩展：画布插件面板、插件上传安装包、权限更细的约束。
 - **AI 知识库 · 上传图片生成知识草稿（v0.16.0）**：知识库导入区新增“上传图片生成知识草稿”：可选图片类型（参考图 / 意向图 / 规范条文截图）、填写补充说明（可选，如“只借鉴材质与屋顶绿化，不沿用高层塔楼体量”），支持 JPG / PNG / WebP（10MB 内）。看图模型只提炼图片上看得到的内容，生成 1~2 张可编辑的“AI 建议（待确认）”草稿并显示缩略图；规范条文截图会自动在摘要里加“数字与条件请与规范原文核对，正式条款以原文为准”并把可信度标为低。草稿可照常改内容、选文件夹，确认入库后缩略图挂在知识条目左侧，点图可看大图；删除知识会一并清理图片，作废草稿也会清理对应图片。图片只存本机 `settings/kb_images/`（不进 Git），对应关系存 `settings/kb_images.json`。新增小模块 `studio/kbimages.py` 与接口 `POST /api/kb/drafts/from-image`、图片访问 `/kb-images/<文件名>`。下一轮可继续：阶段 6 插件化，或无限画布 2.0 深化。

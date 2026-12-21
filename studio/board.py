@@ -5,7 +5,7 @@ import threading
 import uuid
 from pathlib import Path
 
-from . import chat, gateway, models, projects, roles, templates
+from . import board_layout, chat, gateway, models, projects, roles, templates
 from .store import now_text, read_json, write_json
 
 _LOCK = threading.RLock()
@@ -34,6 +34,31 @@ def _save(root: Path, cards: list[dict]) -> None:
     write_json(root / BOARD_REL, {"cards": cards, "updated_at": now_text()})
 
 
+def _result(cards: list[dict], **extra) -> dict:
+    """统一返回：卡片列表 + 方案分区框（前端据此画出 A/B/C 分区）。"""
+    return {"cards": cards, "zones": board_layout.zone_rects(cards), **extra}
+
+
+def _check_ref(root: Path, ref_rel: str, ref_title: str = "") -> tuple[str, str]:
+    """校验“关联图纸/成果”：必须是项目内真实存在的文件，避免越权读取。"""
+    rel = str(ref_rel or "").strip().replace("\\", "/")
+    if not rel:
+        return "", ""
+    if rel.startswith("/") or ".." in rel.split("/"):
+        raise ValueError("关联的图纸或成果路径不合法")
+    target = root / rel
+    try:
+        inside = target.resolve().is_relative_to(root.resolve())
+    except Exception:
+        inside = False
+    if not inside or not target.is_file():
+        raise ValueError("关联的图纸或成果不在项目里，请刷新后重新选择")
+    title = str(ref_title or "").strip()
+    if not title:
+        title = Path(rel).stem
+    return rel, title[:120]
+
+
 def list_cards(project_id: str) -> list[dict]:
     root = _root(project_id)
     if not root.exists():
@@ -50,7 +75,8 @@ def _clamp(v, lo=0, hi=8000) -> float:
     return max(lo, min(hi, round(x, 1)))
 
 
-def add_opinion(project_id: str, text: str, role_id: str = "", x=120, y=120) -> dict:
+def add_opinion(project_id: str, text: str, role_id: str = "", x=120, y=120,
+                ref_rel: str = "", ref_title: str = "") -> dict:
     text = (text or "").strip()
     if not text:
         raise ValueError("请先写下您的意见或修改要求")
@@ -59,6 +85,7 @@ def add_opinion(project_id: str, text: str, role_id: str = "", x=120, y=120) -> 
     root = _root(project_id)
     if not root.exists():
         raise ValueError("项目不存在")
+    ref_rel, ref_title = _check_ref(root, ref_rel, ref_title)
     role = roles.get_role(role_id or "assistant")
     card = {
         "id": "bd" + uuid.uuid4().hex[:8],
@@ -66,6 +93,7 @@ def add_opinion(project_id: str, text: str, role_id: str = "", x=120, y=120) -> 
         "text": text,
         "x": _clamp(x), "y": _clamp(y),
         "role_id": role["id"], "role_name": role["name"],
+        "ref_rel": ref_rel, "ref_title": ref_title,
         "label": LABEL_USER,
         "status": "open",
         "at": now_text(),
@@ -75,7 +103,7 @@ def add_opinion(project_id: str, text: str, role_id: str = "", x=120, y=120) -> 
         cards = _load(root)
         cards.append(card)
         _save(root, cards)
-    return {"card": card, "cards": cards}
+    return _result(cards, card=card)
 
 
 def _image_height(root: Path, rel: str) -> int:
@@ -138,7 +166,7 @@ def add_image_cards(project_id: str, source_rels, title: str = "") -> dict:
             cards.append(card)
             created.append(card)
         _save(root, cards)
-    return {"created": created, "cards": cards}
+    return _result(cards, created=created)
 
 
 def add_plugin_result(project_id: str, run: dict, x=None, y=None) -> dict:
@@ -175,7 +203,23 @@ def add_plugin_result(project_id: str, run: dict, x=None, y=None) -> dict:
         }
         cards.append(card)
         _save(root, cards)
-    return {"card": card, "cards": cards}
+    return _result(cards, card=card)
+
+
+def _ref_brief(root: Path, ref_rel: str, ref_title: str) -> str:
+    """把意见卡关联的图纸/成果整理成一段说明，带进 AI 回应。"""
+    if not ref_rel:
+        return ""
+    lines = [f"本条意见关联的对象：《{ref_title or Path(ref_rel).stem}》（项目内路径：{ref_rel}）。",
+             "回应时必须针对这份图纸/成果说明具体改哪里、怎么改；它属于哪个方案区就以该方案为准，不要泛泛而谈。"]
+    if ref_rel.lower().endswith((".md", ".txt")):
+        try:
+            text = (root / ref_rel).read_text(encoding="utf-8", errors="replace").strip()
+            if text:
+                lines.append(f"该成果摘录（前 800 字）：\n{text[:800]}")
+        except Exception:
+            pass
+    return "\n".join(lines)
 
 
 def ask_ai(project_id: str, card_id: str) -> dict:
@@ -198,9 +242,13 @@ def ask_ai(project_id: str, card_id: str) -> dict:
         "重要规则：你只是 AI 辅助，不替主创拍板，不声称已自动修改任何正式成果；所有内容均为 AI 建议，需主创确认后生效。\n"
         f"项目上下文：\n{context}"
     )
+    ref_block = _ref_brief(root, str(target.get("ref_rel") or ""), str(target.get("ref_title") or ""))
+    user_text = f"主创在画布上提出的意见：{target.get('text', '')}"
+    if ref_block:
+        user_text = f"{ref_block}\n\n{user_text}"
     messages = [
         {"role": "system", "content": system},
-        {"role": "user", "content": f"主创在画布上提出的意见：{target.get('text', '')}"},
+        {"role": "user", "content": user_text},
     ]
     out = gateway.chat_with_fallback("text", messages, candidates, max_tokens=1024)
     content = (out.get("content") or "").strip() or "（模型返回了空内容，请重试）"
@@ -222,7 +270,7 @@ def ask_ai(project_id: str, card_id: str) -> dict:
         cards = _load(root)
         cards.append(reply)
         _save(root, cards)
-    return {"card": reply, "cards": cards}
+    return _result(cards, card=reply)
 
 
 def update_card(project_id: str, card_id: str, payload: dict) -> dict:
@@ -242,6 +290,10 @@ def update_card(project_id: str, card_id: str, payload: dict) -> dict:
             target["x"] = _clamp(payload.get("x"))
         if payload.get("y") is not None:
             target["y"] = _clamp(payload.get("y"))
+        if payload.get("ref_rel") is not None:
+            rel, title = _check_ref(root, payload.get("ref_rel"), payload.get("ref_title") or "")
+            target["ref_rel"] = rel
+            target["ref_title"] = title
         status = payload.get("status")
         if status:
             if target.get("type") == "opinion" and status in ("open", "resolved"):
@@ -255,7 +307,7 @@ def update_card(project_id: str, card_id: str, payload: dict) -> dict:
             target["edited"] = True
         target["updated_at"] = now_text()
         _save(root, cards)
-    return {"card": target, "cards": cards}
+    return _result(cards, card=target)
 
 
 def context_line(project_id: str) -> str:
@@ -290,7 +342,7 @@ def save_positions(project_id: str, positions: dict) -> dict:
                 c["x"] = _clamp(pos.get("x", c.get("x", 120)))
                 c["y"] = _clamp(pos.get("y", c.get("y", 120)))
         _save(root, cards)
-    return {"cards": cards}
+    return _result(cards)
 
 
 def delete_card(project_id: str, card_id: str) -> dict:
@@ -299,4 +351,28 @@ def delete_card(project_id: str, card_id: str) -> dict:
         cards = _load(root)
         cards = [c for c in cards if c.get("id") != card_id and c.get("parent_id") != card_id]
         _save(root, cards)
-    return {"cards": cards}
+    return _result(cards)
+
+
+def board_view(project_id: str) -> dict:
+    """画布视图：卡片 + 方案分区框（按当前坐标算，不移动卡片）。"""
+    root = _root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    with _LOCK:
+        cards = _load(root)
+    return _result(cards)
+
+
+def layout_now(project_id: str) -> dict:
+    """一键整理：按方案 A/B/C 分区打组重排，并写入分区标记。"""
+    root = _root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    with _LOCK:
+        cards = _load(root)
+        if not cards:
+            return _result(cards)
+        board_layout.arrange(cards)
+        _save(root, cards)
+    return _result(cards)

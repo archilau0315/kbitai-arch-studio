@@ -1,7 +1,7 @@
 // 协作画布的指针与表单交互。
 
 import { $, $$, S, api, toast } from "./core.js";
-import { applyBoardView, askBoardCard, loadBoard, loadBoardAssets, loadBoardPlugins, renderCollab } from "./board.js";
+import { applyBoard, applyBoardView, askBoardCard, loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, renderCollab } from "./board.js";
 
 function bindCollab() {
   const stage = $("#board-stage");
@@ -10,10 +10,55 @@ function bindCollab() {
     S.currentId = projSel.value;
     S.boardEditing = {};
     S.boardPicker = false;
+    S.boardRef = null;
     await loadBoard();
     await loadBoardAssets();
+    await loadBoardProject();
     renderCollab();
   });
+  const layoutBtn = $("#btn-bd-layout");
+  if (layoutBtn) layoutBtn.addEventListener("click", async () => {
+    if (!S.currentId || S.boardLayoutBusy) return;
+    S.boardLayoutBusy = true;
+    renderCollab();
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/layout`, { method: "POST", body: {} });
+      applyBoard(data);
+      S.boardLayoutBusy = false;
+      renderCollab();
+      const zones = S.boardZones || [];
+      toast(zones.length ? `已按方案分区整理：${zones.map((z) => z.title).join(" / ")}` : "画布上还没有卡片", "ok");
+    } catch (e) {
+      S.boardLayoutBusy = false;
+      renderCollab();
+      toast(e.message, "bad");
+    }
+  });
+  const refSel = $("#bd-ref");
+  if (refSel) refSel.addEventListener("change", () => {
+    const rel = refSel.value;
+    if (!rel) S.boardRef = null;
+    else {
+      const asset = (S.boardAssets || []).find((a) => a.rel === rel);
+      S.boardRef = { rel, title: (asset && asset.label) || rel };
+    }
+    renderCollab();
+  });
+  $$("[data-bd-ref-clear]").forEach((b) => b.addEventListener("click", () => {
+    S.boardRef = null;
+    renderCollab();
+  }));
+  $$("[data-bd-jump]").forEach((li) => li.addEventListener("click", () => {
+    const el = document.querySelector(`[data-bd-card="${li.dataset.bdJump}"]`);
+    if (!el || !stage) return;
+    const cx = (parseFloat(el.style.left) || 0) + el.offsetWidth / 2;
+    const cy = (parseFloat(el.style.top) || 0) + 70;
+    S.boardView.tx = Math.round(stage.clientWidth / 2 - cx * S.boardView.z);
+    S.boardView.ty = Math.round(stage.clientHeight / 2 - cy * S.boardView.z);
+    applyBoardView();
+    el.classList.add("flash");
+    setTimeout(() => el.classList.remove("flash"), 1200);
+  }));
   const pickerBtn = $("#btn-bd-picker");
   if (pickerBtn) pickerBtn.addEventListener("click", async () => {
     S.boardPicker = !S.boardPicker;
@@ -33,7 +78,7 @@ function bindCollab() {
     renderCollab();
     try {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/plugins/${encodeURIComponent(pluginId)}/run`, { method: "POST", body: {} });
-      S.board = data.cards || [];
+      applyBoard(data);
       S.boardPluginBusy = "";
       renderCollab();
       toast("插件已运行，结果卡片已放到画布下方（仅供参考）", "ok");
@@ -54,7 +99,7 @@ function bindCollab() {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/images`, {
         method: "POST", body: { source_rels: rels, title: "" },
       });
-      S.board = data.cards || [];
+      applyBoard(data);
       S.boardImgBusy = false;
       S.boardPicker = false;
       renderCollab();
@@ -69,6 +114,7 @@ function bindCollab() {
     const card = (S.board || []).find((c) => c.id === b.dataset.bdAimg);
     if (!card) return;
     S.boardDraft = `关于《${card.title || "这张图"}》：`;
+    S.boardRef = { rel: card.source_rel || "", title: card.title || "这张图" };
     S.boardPicker = false;
     renderCollab();
     const ta = $("#bd-text");
@@ -97,13 +143,14 @@ function bindCollab() {
       y = Math.max(20, Math.round((stage.clientHeight / 2 - S.boardView.ty) / S.boardView.z - 80 + (n % 4) * 24));
     }
     const roleId = (roleSel && roleSel.value) || S.boardRole || "assistant";
+    const ref = S.boardRef || {};
     S.boardBusy = true;
     renderCollab();
     try {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards`, {
-        method: "POST", body: { text, role_id: roleId, x, y },
+        method: "POST", body: { text, role_id: roleId, x, y, ref_rel: ref.rel || "", ref_title: ref.title || "" },
       });
-      S.board = data.cards || [];
+      applyBoard(data);
       const cid = (data.card || {}).id;
       S.boardBusy = false;
       S.boardDraft = "";
@@ -163,7 +210,7 @@ function bindCollab() {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(cid)}`, {
         method: "POST", body: { text },
       });
-      S.board = data.cards || [];
+      applyBoard(data);
       delete S.boardEditing[cid];
       renderCollab();
       toast("修改已保存", "ok");
@@ -174,7 +221,7 @@ function bindCollab() {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(cid)}`, {
         method: "POST", body: { status },
       });
-      S.board = data.cards || [];
+      applyBoard(data);
       renderCollab();
       toast(okMsg, "ok");
     } catch (e) { toast(e.message, "bad"); }
@@ -183,7 +230,7 @@ function bindCollab() {
     if (!window.confirm("确认删除这张卡片吗？删除意见卡会同时删除它的 AI 回应。")) return;
     try {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(cid)}`, { method: "DELETE" });
-      S.board = data.cards || [];
+      applyBoard(data);
       delete S.boardEditing[cid];
       renderCollab();
       toast("卡片已删除", "ok");

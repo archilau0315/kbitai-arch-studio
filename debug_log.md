@@ -367,3 +367,13 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
 - 变更：`gateway.generate_image` 调 OpenAI 兼容的 `/images/generations`，返回图片直链或 base64；`aigen.py` 负责按默认优先挑选“生成图片”模型、下载图片、按文件头定后缀、存进项目 `studio/ai_images/`、条目写 `studio/ai_images.json`，并提供列表/确认/删除；前端新增“AI 生图（试用）”卡片（画幅、补充说明、提示词、看大图、确认采用、删除），挂在工作台项目详情下方。全部沿用“AI 建议（待确认）→ 用户确认后已确认（用户）”的既有规则，不自动改动正式成果。
 - 验证：真实模型端到端（临时项目）：出图 200、PNG 1.6MB 落盘、`/files/` 直链 200、确认后变“已确认（用户）”、删除后条目与文件同时清理，临时项目已删除；浏览器点检工作台，「AI 生图（试用）」卡片渲染正常、控制台 0 报错；`python -m studio.selftest` 140 项全过（新增 6 项：生图模型来源可保存、出图标 AI 建议、图片落盘、直链可访问、确认变已确认、删除清理）。
 - 备注：Agnes 生图实测不扣额度；`agnes-video-2.5-flash`（720P）已登记但接口持续返回 503 `video queue is full`，2.5/3.0 预览版分别要 0.2/0.4 美元额度（余额 0.099），故视频只登记来源、不做界面。密钥仍只存本机 DPAPI 加密文件。
+
+### 48. 无限画布 2.0：意见卡关联图纸、按方案分区整理、右侧进度与待确认侧栏
+- 时间：2026-12-21 17:10
+- 模块：新增 `studio/board_layout.py`(181)、`studio/web/board_zone.js`(64)；改动 `studio/board.py`(378)、`studio/server.py`、`studio/web/board.js`(298)、`studio/web/board_bind.js`、`studio/web/core.js`、`studio/web/nav.js`、`studio/web/styles.css`、`studio/selftest_cases_collab.py`、`studio/__init__.py`（版本 0.20.0）、`README.md`
+- 变更：
+  1. 意见卡可关联图纸/成果：`add_opinion` 新增 `ref_rel` / `ref_title`，`_check_ref` 校验必须是项目内真实文件（拒绝 `..`、绝对路径、越界路径）；`ask_ai` 通过 `_ref_brief` 把图名、项目内路径、文字成果前 800 字摘录带进提示词，要求 AI 针对该图说明改哪里、怎么改；`update_card` 支持改关联。
+  2. 按方案分区 + 一键整理：新模块 `board_layout` 按关联图纸路径（`directions/A|B|C/`）或文件名前缀（`A_xxx.jpg`）或标题里的“方案 A/B/C”判定分区，父卡（AI 回应）跟随意见卡；`arrange` 让意见卡与其 AI 回应相邻、同行排满换行，A→B→C→综合纵向分带；`POST /api/projects/<pid>/board/layout` 一键重排并写回 `zone` 标记；`zone_rects` 按当前坐标算分区框，所有画布接口统一返回 `zones`。
+  3. 右侧侧栏：`board_zone.js` 输出分区背景与侧栏（步骤进度条 + 9 步状态点、待确认事项统计：待确认 AI 建议、未解决意见卡、工作台待确认步骤），点条目把卡片居中高亮，工作台项可跳转 `#workbench`。
+- 验证：`python -m studio.selftest` 148 项全过（新增 8 项：图纸入素材、关联成功、越权拒绝、关联卡可请 AI 回应、一键整理含方案 A、整理后写 zone 与坐标、分区框位置张数、GET 刷新后分区框保持）；`node --check` 对 board.js / board_zone.js / board_bind.js / nav.js / core.js 全部通过；浏览器点检 `#collab`（临时端口 8792）：左侧「项目步骤进度 8/9」「待确认事项 10」正常、画布显示「方案 A · 2 张 / 方案 B · 1 张 / 方案 C · 1 张 / 综合与待归类 · 1 张」分区带，点「一键整理（按方案分区）」后绿色提示且无红色错误。点检用的临时卡片已还原，示例项目 `board.json` 未提交改动。
+- 备注：分区判定故意只看路径/文件名/标题，不改动图纸本身；「一键整理」只改卡片坐标与 zone 标记，可随时再拖。`_check_ref` 用 `Path.is_relative_to` 防止越权读取，本机 Python 3.14。

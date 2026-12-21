@@ -185,11 +185,14 @@ class StudioHandler(BaseHTTPRequestHandler):
             if method == "DELETE":
                 return self._json({"ok": True, **templates.delete_app(parts[1], parts[3])})
         if len(parts) == 3 and parts[0] == "projects" and parts[2] == "board" and method == "GET":
-            return self._json({"ok": True, "cards": board.list_cards(parts[1])})
+            return self._json({"ok": True, **board.board_view(parts[1])})
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and method == "POST":
             body = self._body()
             return self._json({"ok": True, **board.add_opinion(
-                parts[1], str(body.get("text") or ""), str(body.get("role_id") or ""), body.get("x", 120), body.get("y", 120))})
+                parts[1], str(body.get("text") or ""), str(body.get("role_id") or ""), body.get("x", 120), body.get("y", 120),
+                str(body.get("ref_rel") or ""), str(body.get("ref_title") or ""))})
+        if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "layout" and method == "POST":
+            return self._json({"ok": True, **board.layout_now(parts[1])})
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "images" and method == "POST":
             body = self._body()
             return self._json({"ok": True, **board.add_image_cards(

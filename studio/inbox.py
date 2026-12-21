@@ -36,22 +36,61 @@ def _confirms() -> list[dict]:
     return items
 
 
+def _cards_of(pid: str) -> list[dict]:
+    try:
+        return board.board_view(pid).get("cards") or []
+    except Exception:
+        return []
+
+
 def _opinions() -> list[dict]:
-    """画布上还没标为已解决的意见（跨项目）。"""
+    """画布上还没标为已解决的意见（跨项目），带上首张卡片便于点开就定位。"""
     items: list[dict] = []
     for p in projects.list_projects():
         pid = p["id"]
-        try:
-            cards = board.board_view(pid).get("cards") or []
-        except Exception:
-            continue
-        n = sum(1 for c in cards if c.get("type") == "opinion" and c.get("status") != "resolved")
-        if n:
+        rows = [c for c in _cards_of(pid) if c.get("type") == "opinion" and c.get("status") != "resolved"]
+        if rows:
             items.append({
                 "project_id": pid,
                 "project_name": p.get("name") or pid,
-                "count": n,
+                "count": len(rows),
+                "card": str(rows[0].get("id") or ""),
+                "text": str(rows[0].get("text") or "")[:40],
             })
+    return items
+
+
+def _replies() -> list[dict]:
+    """画布上 AI 已回复、等您确认的建议（跨项目）。"""
+    items: list[dict] = []
+    for p in projects.list_projects():
+        pid = p["id"]
+        rows = [c for c in _cards_of(pid) if c.get("type") == "reply" and c.get("status") == "pending"]
+        if rows:
+            items.append({
+                "project_id": pid,
+                "project_name": p.get("name") or pid,
+                "count": len(rows),
+                "card": str(rows[0].get("id") or ""),
+                "text": str(rows[0].get("text") or "")[:40],
+            })
+    return items
+
+
+def _finals() -> list[dict]:
+    """全部步骤已跑完、成果还没被您确认的项目（终审也是审核节点）。"""
+    items: list[dict] = []
+    for p in projects.list_projects():
+        if p.get("final_confirmed"):
+            continue
+        task = tasks.active_task_for_project(p["id"]) or {}
+        if task.get("status") != "done":
+            continue
+        items.append({
+            "project_id": p["id"],
+            "project_name": p.get("name") or p["id"],
+            "at": task.get("updated_at") or "",
+        })
     return items
 
 
@@ -82,11 +121,21 @@ def _drafts() -> dict:
 def snapshot() -> dict:
     confirms = _confirms()
     opinions = _opinions()
+    replies = _replies()
+    finals = _finals()
     drafts = _drafts()
-    total = len(confirms) + sum(o["count"] for o in opinions) + drafts["kb"] + drafts["template"] + drafts["skill"]
+    total = (
+        len(confirms)
+        + sum(o["count"] for o in opinions)
+        + sum(r["count"] for r in replies)
+        + len(finals)
+        + drafts["kb"] + drafts["template"] + drafts["skill"]
+    )
     return {
         "confirms": confirms,
         "opinions": opinions,
+        "replies": replies,
+        "finals": finals,
         "drafts": drafts,
         "total": total,
     }

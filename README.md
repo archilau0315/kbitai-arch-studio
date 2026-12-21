@@ -4,7 +4,20 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：失败恢复，从断点接着跑（v0.48.0，2026-12-21）
+## 当前阶段：审核节点与收件箱统一（v0.49.0，2026-12-21）
+
+> **English brief** — The confirmation inbox now covers every review node, wherever it lives: workbench gates, canvas AI replies waiting for your confirmation, unresolved canvas opinions, and projects whose flow finished but whose results you have not signed off. Each row carries the real card or step id, so one click jumps straight to that node — the canvas pans to the exact card and flashes it, or the workbench scrolls to the final sign-off button. The inbox still only aggregates and navigates; it writes nothing and does not become a second review UI.
+
+本轮（v0.49.0）把“审核节点”和“待我确认收件箱”对齐：不管待办长在工作台还是画布上，都能在收件箱里看到并一点直达。
+
+- **五类待办一处看全**：工作台等待确认的步骤、画布上等您确认的 AI 回复、画布上还没标为已解决的意见、全流程跑完但还没终审的项目、三类 AI 草稿（知识/模板/技能）。原来漏掉的“AI 回复待确认”和“待终审”都补上了。
+- **点一下就落到那张卡**：收件箱条目带上真实卡片 id（`data-card`）或步骤 id。点画布类条目会先切到该项目、再重绘画布，然后把目标卡挪到视野中间并闪一下；点终审条目回到工作台并滚到「确认项目成果」按钮。
+- **接口只加字段**：`GET /api/inbox` 新增 `replies`（画布 AI 回复，含 `card`）与 `finals`（待终审项目），`opinions` 每条也带上首张卡的 `card`；`total` 把新增项一并计入，前端徽标数字自然对齐。
+- **仍然只做聚合**：收件箱不写任何数据、不复制第二套确认界面；点了就跳到原节点处理，行为与直接在工作台/画布上操作完全一致。
+- **中英完整**：两组新标题（`画布 AI 回复待确认（N 条）`、`全部完成待终审（N）`）、空态与条目副标题都有英文对照。
+- **验证**：全量自检 **229/229 通过**，新增 `part_inbox` 6 项（意见带卡片 id、回复带卡片 id、工作台确认进收件箱、待终审进收件箱、总数覆盖新增项）；Chrome 实测五类分组齐全、点击回复条目切到画布并居中闪烁、点击意见条目同样定位、点击终审条目回到工作台且按钮可见、英文抽屉无中文漏译。
+
+## 上一阶段：失败恢复，从断点接着跑（v0.48.0，2026-12-21）
 
 > **English brief** — A failed or stopped task can now be resumed without repeating completed steps. The workbench shows the exact remaining scope before you confirm, then creates a new task through the existing queue; the old task and its log remain available as history. Resume is refused while a task is running or waiting for confirmation — at a confirmation gate, confirm or reject instead. Every gate, dispatched canvas requirement and output reconciliation behaves exactly as in a normal run, and the interface and confirmation dialog are bilingual.
 
@@ -17,7 +30,7 @@
 - **中英完整**：按钮、剩余范围、停止提示、确认框和成功反馈均有中英文；英文确认框中的步骤名也会翻译。
 - **验证**：全量自检 **223/223 通过**，新增 `part_resume` 4 项；Chrome 实测失败任务只补跑 `draw / film`、停止任务只补跑 `strategy / workshop`，两次接口均返回 200，续跑后确认门仍暂停，英文确认框无中文漏译，页面无脚本错误。
 
-## 上一阶段：上游一变，下游标待更新（v0.47.0，2026-12-21）
+## 更早阶段：上游一变，下游标待更新（v0.47.0，2026-12-21）
 
 > **English brief** — Staleness is now visible without anything being re-run. A step is marked *Needs update* when any upstream step (following built-in flow links **and** the dependencies you added) finished successfully **after** it did. The mark is derived on read from the existing run records, so no extra state file is written and no downstream generation is ever triggered automatically. Affected nodes get an amber badge, and the inspector explains which upstream changed and that old outputs are kept, never overwritten — catching up is one click on *Run downstream from here*.
 

@@ -10,6 +10,7 @@ import { loadSkillFactory, renderSkills } from "./skills.js";
 import { loadBackups, loadPlugins, renderDoctor, renderPlugins } from "./plugins.js";
 import { loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, renderCollab } from "./board.js";
 import { bindInbox, closeInbox, loadInbox, setInboxGoto } from "./inbox.js";
+import { focusCard } from "./board_flow.js";
 import { mountBrand } from "./brand.js";
 import { setLangRerender, t } from "./i18n.js";
 
@@ -78,10 +79,21 @@ function bindNav() {
       if (ta) ta.focus();
       return;
     }
-    if (item.kind === "opinion") {
-      if (item.pid) S.currentId = item.pid;
-      location.hash = "#collab";
-      await showPage("collab");
+    if (item.kind === "opinion" || item.kind === "reply") {
+      // 画布条目点开就落到那张卡片上：先切项目，再重绘画布，最后把视图挪过去闪一下
+      S.page = "collab";
+      if (location.hash !== "#collab") location.hash = "#collab";
+      await selectProject(item.pid);
+      if (item.card) setTimeout(() => focusCard(item.card), 80);
+      return;
+    }
+    if (item.kind === "final") {
+      S.wbTab = "todo";
+      S.page = "workbench";
+      if (location.hash !== "#workbench") location.hash = "#workbench";
+      await selectProject(item.pid);
+      const b = document.querySelector("#btn-final-confirm");
+      if (b) b.scrollIntoView({ block: "center", behavior: "smooth" });
       return;
     }
     if (item.kind === "template") {

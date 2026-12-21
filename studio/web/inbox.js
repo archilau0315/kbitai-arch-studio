@@ -17,11 +17,13 @@ async function loadInbox() {
     S.inbox = {
       confirms: data.confirms || [],
       opinions: data.opinions || [],
+      replies: data.replies || [],
+      finals: data.finals || [],
       drafts: data.drafts || {},
       total: data.total || 0,
     };
   } catch (e) {
-    S.inbox = { confirms: [], opinions: [], drafts: {}, total: 0 };
+    S.inbox = { confirms: [], opinions: [], replies: [], finals: [], drafts: {}, total: 0 };
   }
   renderInboxBadge();
   if (S.inboxOpen) renderInboxDrawer();
@@ -57,8 +59,8 @@ function groupHtml(title, rows, emptyText) {
   </div>`;
 }
 
-function itemHtml(kind, pid, label, sub, stepId) {
-  return `<button class="inbox-item" data-inbox-goto="${esc(kind)}" data-pid="${esc(pid || "")}" data-step="${esc(stepId || "")}">
+function itemHtml(kind, pid, label, sub, stepId, cardId) {
+  return `<button class="inbox-item" data-inbox-goto="${esc(kind)}" data-pid="${esc(pid || "")}" data-step="${esc(stepId || "")}" data-card="${esc(cardId || "")}">
     <span class="inbox-item-label">${esc(label)}</span>
     <span class="inbox-item-sub">${esc(sub)}</span>
     <span class="inbox-item-arrow">→</span>
@@ -76,17 +78,23 @@ function renderInboxDrawer() {
     }
     return el;
   })();
-  const data = S.inbox || { confirms: [], opinions: [], drafts: {} };
+  const data = S.inbox || { confirms: [], opinions: [], replies: [], finals: [], drafts: {} };
   const confirms = data.confirms || [];
   const opinions = data.opinions || [];
+  const replies = data.replies || [];
+  const finals = data.finals || [];
   const drafts = data.drafts || {};
   const confirmRows = confirms.map((c) => itemHtml("confirm", c.project_id, `${c.project_name} · ${t(c.step_name || "等待确认")}`, "工作台等你确认这一步", c.step_id)).join("");
-  const opinionRows = opinions.map((o) => itemHtml("opinion", o.project_id, `${o.project_name} · ${o.count} 条`, "画布上还没标为已解决", "")).join("");
+  const replyRows = replies.map((r) => itemHtml("reply", r.project_id, `${r.project_name} · ${r.count} 条`, "画布上 AI 已回复，等您确认", "", r.card)).join("");
+  const opinionRows = opinions.map((o) => itemHtml("opinion", o.project_id, `${o.project_name} · ${o.count} 条`, "画布上还没标为已解决", "", o.card)).join("");
+  const finalRows = finals.map((f) => itemHtml("final", f.project_id, f.project_name, "全部步骤已跑完，等您确认成果")).join("");
   const draftRows = [
     drafts.kb ? itemHtml("kb", "", `知识库草稿 ${drafts.kb} 条`, "确认后才入库") : "",
     drafts.template ? itemHtml("template", "", `模板草稿 ${drafts.template} 条`, "确认后才可复用") : "",
     drafts.skill ? itemHtml("skill", "", `技能草稿 ${drafts.skill} 条`, "确认后才启用") : "",
   ].join("");
+  const replyTotal = replies.reduce((n, r) => n + (r.count || 0), 0);
+  const opinionTotal = opinions.reduce((n, o) => n + (o.count || 0), 0);
   box.innerHTML = tx(`<div class="inbox-panel">
     <div class="inbox-head">
       <div>
@@ -96,7 +104,9 @@ function renderInboxDrawer() {
     </div>
     <div class="inbox-body">
       ${groupHtml(`工作台等待确认（${confirms.length}）`, confirmRows, "没有等你确认的步骤")}
-      ${groupHtml(`画布未解决意见（${opinions.reduce((n, o) => n + (o.count || 0), 0)} 条）`, opinionRows, "没有未解决的意见")}
+      ${groupHtml(`画布 AI 回复待确认（${replyTotal} 条）`, replyRows, "没有等您确认的 AI 回复")}
+      ${groupHtml(`画布未解决意见（${opinionTotal} 条）`, opinionRows, "没有未解决的意见")}
+      ${groupHtml(`全部完成待终审（${finals.length}）`, finalRows, "没有等您终审的项目")}
       ${groupHtml("AI 草稿（确认后生效）", draftRows, "没有待确认的草稿")}
     </div>
   </div>`);
@@ -104,7 +114,7 @@ function renderInboxDrawer() {
   const btnClose = $("#inbox-close");
   if (btnClose) btnClose.addEventListener("click", closeInbox);
   $$("[data-inbox-goto]", box).forEach((btn) => btn.addEventListener("click", () => {
-    goto({ kind: btn.dataset.inboxGoto, pid: btn.dataset.pid, stepId: btn.dataset.step });
+    goto({ kind: btn.dataset.inboxGoto, pid: btn.dataset.pid, stepId: btn.dataset.step, card: btn.dataset.card });
   }));
 }
 

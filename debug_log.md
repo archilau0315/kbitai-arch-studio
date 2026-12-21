@@ -902,3 +902,19 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   2. Chrome 真实页面操作：失败项目中文显示剩余 2 步「图纸与效果图 → 演示视频」，英文显示 `Resume from breakpoint` 与完整英文范围；确认后 `/resume` 返回 200，新任务只含 `draw / film`。停止项目只含 `strategy / workshop`，续跑后仍停在确认门；两次确认框与反馈正常，页面无脚本错误。
   3. 临时浏览器项目、验证服务与脚本均已清理；测试等待条件改为精确项目编号 + 当前项目名，避免异步切换读到旧面板。
 - 备注：断点直接复用任务已有的 `step_index`，不新增断点文件；关键确认步虽然已生成建议但尚未确认时，`step_index` 仍停在该步，因此停止后续跑会重跑这个未确认步骤，这是有意行为，不会跳过用户拍板。
+
+### 83. 审核节点与收件箱统一（v0.49.0，M3 第八步）
+- 时间：2026-12-21 22:40
+- 模块：`studio/inbox.py`、`studio/web/{inbox.js,nav.js,board_flow.js,i18n_dict_ux.js,i18n_dict_ask.js,index.html}`、`studio/selftest.py`、`studio/selftest_cases_inbox.py`、`studio/__init__.py`、`readme.md`
+- 变更：
+  1. **补齐两类漏掉的待办**：`inbox._replies()` 汇总画布上 `type=reply` 且 `status=pending` 的 AI 回复；`inbox._finals()` 汇总“最近任务已完成但项目还没终审”的项目。`snapshot()` 合并 `replies / finals` 并把条数计入 `total`。
+  2. **意见可定位**：`_opinions()` 每条多返回首张未解决卡的 `card`（另附 `text` 摘要），画布类条目终于能点回具体卡片，而不是只跳到画布页。
+  3. **前端分组**：收件箱改为五组——工作台等待确认 / 画布 AI 回复待确认 / 画布未解决意见 / 全部完成待终审 / AI 草稿；条目新增 `data-card`。
+  4. **跳转统一到节点**：`nav.js` 的 `opinion / reply` 分支改为先设页、再 `selectProject(pid)`、再延时 `focusCard(card)`（把卡挪到视野中间并闪一下）；新增 `final` 分支回到工作台并滚到「确认项目成果」。`board_flow.js` 导出 `focusCard` 复用同一套定位。
+  5. **中英词条**：新增两组标题句式、两条空态与两条条目副标题的英文对照，页脚版本词条同步到 v0.49.0。
+  6. **自检**：新增独立分区文件 `studio/selftest_cases_inbox.py` 的 `part_inbox`（6 项），避免协作用例文件继续膨胀。
+- 验证：
+  1. `python -X utf8 -m studio.selftest` → **229/229 通过**（较上轮 +6）。
+  2. Chrome 实测：抽屉五组齐全且数量正确（回复 1 条 / 意见 1 条 / 待终审 1）；点回复条目后 URL 变 `#collab`，目标卡水平居中（dx=0）并出现 `.flash`；点意见条目同样定位；点待终审条目回到 `#workbench` 且 `#btn-final-confirm` 在可视区；英文抽屉显示 `Canvas AI replies awaiting confirmation (1)` 与 `Finished, awaiting final sign-off (1)`，无中文残留。
+  3. 演示项目、验证服务与临时脚本均已清理，`projects/` 无自检残留。
+- 备注：收件箱仍然只做“聚合 + 定位”，不新增任何写操作与第二套确认界面；`focusCard` 沿用既有的“以卡片顶部 70px 为中心”的算法（与画布检查器里的「定位」一致），超高的回复卡会略微偏下，但整张卡都在视野内。

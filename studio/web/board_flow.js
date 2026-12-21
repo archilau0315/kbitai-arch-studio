@@ -388,4 +388,4 @@ function bindFlow(onChange) {
   fitInspector();
 }
 
-export { bindFlow, boardFlowHtml, boardInspHtml };
+export { bindFlow, boardFlowHtml, boardInspHtml, focusCard };

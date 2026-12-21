@@ -17,6 +17,7 @@ const exact = {
 
   // ---------- 导航 ----------
   "工作台": "Workbench",
+  "更多": "More",
   "AI 员工": "AI Team",
   "协作画布": "Collab Canvas",
   "模型设置": "Model Settings",

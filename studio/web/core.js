@@ -53,6 +53,10 @@ const S = {
   boardZones: [],
   boardProject: null,
   boardRef: null,
+  boardRefOpen: false,
+  boardTools: false,
+  boardPro: false,
+  boardMore: {},
   boardLayoutBusy: false,
   stepNotes: {},
   boardBusy: false,
@@ -80,6 +84,9 @@ const PAGE_META = {
   plugins: ["插件", "不改主程序也能扩展：把插件文件夹放进工作区 plugins 目录即可出现，可随时启用、停用或试运行。"],
   doctor: ["环境自检", "检查绘图、浏览器、视频与加密环境是否就绪。"],
 };
+
+// 导航第二层：低频设置类页面收进“更多”，减少首屏入口。
+const MORE_PAGES = ["models", "skills", "plugins", "doctor"];
 
 const TASK_STATUS = {
   queued: ["排队中", "gray"],
@@ -142,6 +149,21 @@ function setTitle() {
   $("#page-title").textContent = t(meta[0]);
   $("#page-subtitle").textContent = t(meta[1]);
   $$(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.page === S.page));
+  const inMore = MORE_PAGES.indexOf(S.page) >= 0;
+  const moreBtn = $("#nav-more");
+  const sub = $("#nav-sub");
+  if (moreBtn) moreBtn.classList.toggle("active", inMore);
+  // 停在二级页面时自动展开，避免“当前在哪”不可见
+  if (sub && inMore) setMoreOpen(true);
 }
 
-export { $, $$, PAGE_META, S, STEP_LABEL_CLASS, TASK_STATUS, api, esc, formatChat, setTitle, toast };
+function setMoreOpen(open) {
+  const moreBtn = $("#nav-more");
+  const sub = $("#nav-sub");
+  if (!moreBtn || !sub) return;
+  sub.classList.toggle("open", !!open);
+  moreBtn.classList.toggle("open", !!open);
+  moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+}
+
+export { $, $$, MORE_PAGES, PAGE_META, S, STEP_LABEL_CLASS, TASK_STATUS, api, esc, formatChat, setMoreOpen, setTitle, toast };

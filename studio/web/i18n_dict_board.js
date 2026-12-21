@@ -77,6 +77,23 @@ const exact = {
   "画布上还没有卡片": "The canvas has no cards yet",
   "AI 已回应（AI 建议，待您确认）": "AI responded (AI suggestion, pending your confirmation)",
 
+  // ---------- 画布分层：工具抽屉 / 卡片“⋯” / 确认并交办 ----------
+  "画布工具": "Canvas tools",
+  "收起画布工具": "Hide canvas tools",
+  "进阶模式": "Advanced mode",
+  "进阶模式：开": "Advanced mode: on",
+  "打开后每张卡片显示全部按钮": "When on, every card button is visible",
+  "铺展与整理": "Layout & arrange",
+  "视图": "View",
+  "拖动空白处平移，滚轮缩放；卡片位置自动保存。": "Drag empty space to pan, scroll to zoom; card positions are saved automatically.",
+  "收起关联": "Hide link",
+  "再请 AI 回应": "Ask AI again",
+  "确认采用": "Use it",
+  "确认采用并交给该步": "Use it and send to this step",
+  "AI 已回应，下一步？": "AI replied — what next?",
+  "AI 已回应；工作台步骤都已确认，暂时无处可交。": "AI replied; all workbench steps are confirmed, so there is nowhere to send it yet.",
+  "交给某个步骤": "Send to a step",
+
   // ---------- 画布侧栏 ----------
   "项目步骤进度": "Step progress",
   "暂无步骤": "No steps",
@@ -114,6 +131,8 @@ const patterns = [
   [/^([\s\S]+) · (\d+) 张$/, "$1 · $2 cards"],
   [/^已出成果 (\d+) \/ (\d+) 步 · 已确认 (\d+) 步$/, "$1 / $2 steps with output · $3 confirmed"],
   [/^工作台有 (\d+) 个步骤等您确认$/, "$1 workbench step(s) awaiting your confirmation"],
+  [/^已确认采用，并交给工作台：([\s\S]+)$/, (m, n) => `Confirmed and sent to workbench: ${t(n)}`],
+  [/^已交办：([\s\S]+)$/, (m, n) => `Sent: ${t(n)}`],
 ];
 
 export default { exact, patterns };

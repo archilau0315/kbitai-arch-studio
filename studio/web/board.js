@@ -1,8 +1,9 @@
-// 协作画布：卡片渲染、连线、缩放与提问。
+﻿// 协作画布：卡片渲染、连线、缩放与提问。
 
 import { $, $$, S, api, esc, toast } from "./core.js";
 import { tx } from "./i18n.js";
 import { bindCollab } from "./board_bind.js";
+import { renderBoardCard } from "./board_card.js";
 import { boardSideHtml, renderZones } from "./board_zone.js";
 
 // ---------- 协作画布视图 ----------
@@ -69,88 +70,7 @@ function drawBoardLines() {
   svg.innerHTML = lines.join("");
 }
 
-function renderBoardCard(c) {
-  const isReply = c.type === "reply";
-  const isImage = c.type === "image";
-  const isPlugin = c.type === "plugin";
-  const editing = !!S.boardEditing[c.id];
-  const asking = !!S.boardAsk[c.id];
-  let cls = "bcard " + (isReply ? "reply" : isImage ? "image" : isPlugin ? "plugin" : "opinion");
-  if (c.status === "confirmed") cls += " confirmed";
-  if (c.status === "resolved") cls += " resolved";
-  const chipCls = isImage ? "blue" : isPlugin ? "slate" : (c.status === "confirmed" || c.status === "resolved" ? "green" : "amber");
-  const labelText = c.label || (isImage ? "项目成果图" : isReply ? "AI 建议（待确认）" : isPlugin ? "插件结果（仅供参考）" : "用户提出");
-  if (isImage) {
-    return `<div class="${cls}" data-bd-card="${esc(c.id)}" data-parent="" data-x="${Number(c.x) || 0}" data-y="${Number(c.y) || 0}" style="left:${Number(c.x) || 0}px;top:${Number(c.y) || 0}px">
-      <div class="bcard-head" title="按住这里可拖动卡片">
-        <span class="chip ${chipCls}">${esc(labelText)}</span>
-        <span class="hint">${esc(c.title || "")}</span>
-      </div>
-      <div class="bcard-img-wrap">
-        <a href="${esc(c.image_url || "")}" target="_blank" rel="noopener"><img src="${esc(c.image_url || "")}" alt="${esc(c.title || "项目图纸或效果图")}" draggable="false" /></a>
-      </div>
-      <div class="bcard-actions">
-        <a class="btn" href="${esc(c.image_url || "")}" target="_blank" rel="noopener">看大图</a>
-        <button class="btn primary" data-bd-aimg="${esc(c.id)}">就这张图提意见</button>
-        <button class="btn" data-bd-del="${esc(c.id)}">删除</button>
-      </div>
-    </div>`;
-  }
-  const body = editing
-    ? `<textarea class="textarea" data-bd-edit-text="${esc(c.id)}" maxlength="2500">${esc(c.text || "")}</textarea>`
-    : `<div class="bcard-text">${esc(c.text || "")}</div>`;
-  const actions = [];
-  if (editing) {
-    actions.push(`<button class="btn primary" data-bd-save="${esc(c.id)}">保存修改</button>`);
-    actions.push(`<button class="btn" data-bd-cancel="${esc(c.id)}">取消</button>`);
-  } else if (isReply) {
-    actions.push(`<button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>`);
-    if (c.status !== "confirmed") actions.push(`<button class="btn primary" data-bd-confirm="${esc(c.id)}">确认采用</button>`);
-    actions.push(`<button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
-  } else if (isPlugin) {
-    actions.push(`<button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>`);
-    actions.push(`<button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
-  } else {
-    actions.push(`<button class="btn primary" data-bd-ask="${esc(c.id)}" ${asking ? "disabled" : ""}>${asking ? "AI 回应中…" : "请 AI 回应"}</button>`);
-    actions.push(`<button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>`);
-    actions.push(`<button class="btn" data-bd-resolve="${esc(c.id)}">${c.status === "resolved" ? "重新打开" : "标为已解决"}</button>`);
-    actions.push(`<button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
-  }
-  const meta = [
-    isPlugin && c.title ? `插件：${esc(c.title)}` : "",
-    !isReply && c.ref_title ? `关联：${esc(c.ref_title)}` : "",
-    c.role_name ? `AI 员工：${esc(c.role_name)}` : "",
-    isReply && c.model_name ? `模型：${esc(c.model_name)}` : "",
-    isReply && c.status === "confirmed" ? "已带入后续 AI 对话" : "",
-    c.edited ? "含手动修改" : "",
-    c.resolved_by ? esc(c.resolved_by) : "",
-    c.at ? esc(c.at) : "",
-  ].filter(Boolean).join(" · ");
-  const isOpinion = !isReply && !isImage && !isPlugin;
-  let dispatchHtml = "";
-  if (isOpinion) {
-    const steps = ((S.boardProject || {}).steps || []).filter((s) => s.status !== "confirmed");
-    const stepOptions = steps.map((s) => `<option value="${esc(s.id)}" ${s.id === c.dispatch_step ? "selected" : ""}>${esc(s.name)}</option>`).join("");
-    dispatchHtml = `<div class="bcard-dispatch">
-      ${c.dispatch_step
-        ? `<span class="chip blue">已交给工作台：${esc(c.dispatch_step_name || c.dispatch_step)}</span><button class="btn" data-bd-undispatch="${esc(c.id)}">撤回</button>`
-        : (stepOptions
-          ? `<select class="select" data-bd-step-of="${esc(c.id)}">${stepOptions}</select><button class="btn" data-bd-dispatch="${esc(c.id)}">交给这个步骤</button>`
-          : `<span class="hint">工作台步骤都已确认，暂时无处可交。</span>`)}
-      ${c.intent_at ? `<span class="chip green">已加为主创约束</span>` : `<button class="btn" data-bd-intent="${esc(c.id)}">加为主创约束</button>`}
-    </div>`;
-  }
-  return `<div class="${cls}" data-bd-card="${esc(c.id)}" data-parent="${esc(c.parent_id || "")}" data-x="${Number(c.x) || 0}" data-y="${Number(c.y) || 0}" style="left:${Number(c.x) || 0}px;top:${Number(c.y) || 0}px">
-    <div class="bcard-head" title="按住这里可拖动卡片">
-      <span class="chip ${chipCls}">${esc(labelText)}</span>
-      ${c.status === "resolved" ? `<span class="chip green">已解决</span>` : ""}
-      <span class="hint">${meta}</span>
-    </div>
-    ${body}
-    <div class="bcard-actions">${actions.join("")}</div>
-    ${dispatchHtml}
-  </div>`;
-}
+// 卡片渲染已拆到 board_card.js（点评模式 / 进阶模式分层）。
 
 function renderCollab() {
   const view = $("#view");
@@ -189,8 +109,11 @@ function renderCollab() {
         <textarea class="textarea" id="bd-text" maxlength="1500" placeholder="写下您的意见或修改要求，例如：入口不要高层塔楼，只借鉴参考图的材质、灯光和屋顶绿化…">${esc(S.boardDraft || "")}</textarea>
       </div>
       <div class="collab-row" style="margin-top:9px">
-        <label class="collab-field">关联图纸 / 成果（可选）<select class="select" id="bd-ref">${refOptions}</select></label>
-        <div class="btn-row">${refChip}</div>
+        <div class="btn-row">
+          ${refRel ? refChip : `<button class="btn ghost" id="btn-bd-ref-toggle">${S.boardRefOpen ? "收起关联" : "关联图纸 / 成果（可选）"}</button>`}
+        </div>
+        ${S.boardRefOpen ? `<label class="collab-field" style="margin-top:7px">关联图纸 / 成果（可选）<select class="select" id="bd-ref">${refOptions}</select></label>
+          <span class="hint">选中后，AI 回应会自动带上这张图/这份成果的信息。</span>` : ""}
       </div>
       <div class="btn-row" style="margin-top:8px">
         <button class="btn primary" data-bd-add="ask" ${S.boardBusy ? "disabled" : ""}>${S.boardBusy ? "添加中…" : "添加意见卡并请 AI 回应"}</button>
@@ -203,14 +126,32 @@ function renderCollab() {
         <div><h3 class="card-title">无限协作画布</h3><p class="card-desc">共 ${cards.length} 张卡片。拖动空白处平移画布，滚轮缩放；拖动卡片顶部标题栏可移动卡片，位置会自动保存。</p></div>
       </div>
       <div class="btn-row">
-        <button class="btn primary" id="btn-bd-layout" ${S.boardLayoutBusy ? "disabled" : ""}>${S.boardLayoutBusy ? "整理中…" : "一键整理（按方案分区）"}</button>
-        <button class="btn" id="btn-bd-picker">${S.boardPicker ? "收起图片选择" : "添加项目图纸/效果图"}</button>
-        <button class="btn" id="btn-bd-plugins">${S.boardPluginPanel ? "收起插件面板" : "插件面板（" + (S.boardPlugins || []).length + "）"}</button>
-        <button class="btn" data-bd-zoom="in">放大</button>
-        <button class="btn" data-bd-zoom="out">缩小</button>
-        <button class="btn" data-bd-zoom="reset">复位视图</button>
+        <button class="btn" id="btn-bd-tools">${S.boardTools ? "收起画布工具" : "画布工具"}</button>
+        <button class="btn" id="btn-bd-pro" title="打开后每张卡片显示全部按钮">${S.boardPro ? "进阶模式：开" : "进阶模式"}</button>
       </div>
     </div>
+    ${S.boardTools ? `<aside class="tool-drawer">
+      <div class="tool-head"><b>画布工具</b><button class="btn ghost" id="btn-bd-tools-close">收起</button></div>
+      <div class="tool-body">
+        <div class="bside">
+          <div class="bside-h">铺展与整理</div>
+          <div class="btn-row" style="margin-top:8px">
+            <button class="btn primary" id="btn-bd-layout" ${S.boardLayoutBusy ? "disabled" : ""}>${S.boardLayoutBusy ? "整理中…" : "一键整理（按方案分区）"}</button>
+            <button class="btn" id="btn-bd-picker">${S.boardPicker ? "收起图片选择" : "添加项目图纸/效果图"}</button>
+            <button class="btn" id="btn-bd-plugins">${S.boardPluginPanel ? "收起插件面板" : "插件面板（" + (S.boardPlugins || []).length + "）"}</button>
+          </div>
+        </div>
+        <div class="bside">
+          <div class="bside-h">视图</div>
+          <div class="btn-row" style="margin-top:8px">
+            <button class="btn" data-bd-zoom="in">放大</button>
+            <button class="btn" data-bd-zoom="out">缩小</button>
+            <button class="btn" data-bd-zoom="reset">复位视图</button>
+          </div>
+          <p class="hint">拖动空白处平移，滚轮缩放；卡片位置自动保存。</p>
+        </div>
+      </div>
+    </aside>` : ""}
     ${S.boardPicker ? `<div class="card" style="margin-bottom:10px;padding:12px 15px">
       <div class="card-desc" style="margin-bottom:7px">把项目里已有的图纸 / 效果图铺到画布上，和意见卡、AI 回应一起并排查看与讨论（只展示，不改原图）</div>
       ${(S.boardAssets || []).length ? `<div class="kb-form">

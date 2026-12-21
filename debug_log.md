@@ -435,3 +435,24 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   4. 浏览器点检（127.0.0.1:8791）：顶部条显示“等待您确认：解读任务书”，第 01 步卡内直接出现意见框与两个按钮；铃铛徽标为 1，抽屉第一组“工作台等待确认（1）”含“UI验证小馆 · 解读任务书”；三个页签、工具抽屉、成果预览、覆盖编辑按钮均正常；控制台无 JS 报错。
   5. 英文模式点检：页签 To do / Projects / Output、按钮 Tools、新建卡片说明与两个输入框标签、三个按钮均为英文；发现“工具 ▸”残留中文后把箭头拆进 `<span>` 修掉并补词条，复检通过。
 - 备注：本轮唯一后端新增是只读的 `/api/inbox`（方案里原写“后端零改动”，实测跨项目聚合必须由后端一次读齐，否则前端要逐个项目拉详情）；项目名为用户内容，英文界面下保持原样不改。P1（导航瘦身 S6、画布分层 S7、新手引导 S8、切语言不刷新）与 P2（命令面板）尚未开始。
+
+### 54. 交互瘦身 P1 落地：导航 5 项 + 画布分层 + 3 步新手引导 + 切语言不刷新
+- 时间：2026-12-21 13:05
+- 模块：`studio/web/onboard.js`（新增）、`studio/web/board_card.js`（新增）、`studio/web/index.html`、`studio/web/nav.js`、`studio/web/core.js`、`studio/web/board.js`、`studio/web/board_bind.js`、`studio/web/inbox.js`、`studio/web/i18n.js`、`studio/web/i18n_dict_shell.js`、`studio/web/i18n_dict_board.js`、`studio/web/i18n_dict_ux.js`、`studio/web/main.js`、`studio/web/styles.css`、`studio/__init__.py`、`README.md`
+- 变更：
+  1. **S6 导航 8 → 5**：一级只留工作台 / AI 员工 / 协作画布 / 知识库 / 更多；模型设置、技能清单、插件、环境自检收进 `#nav-sub` 二级（点“更多”展开，停在二级页时 `setTitle()` 自动展开并高亮父项）；旧 hash `#models/#skills/#plugins/#doctor` 仍由 `showPage()` 直接打开。
+  2. **S7 画布分层**：`board.js` 顶部卡片保留项目 / AI 员工 / 意见框 / 主按钮，关联下拉改为按需展开（`S.boardRefOpen`）；一键整理、铺图、插件面板、缩放全部收进右侧“画布工具”抽屉（`S.boardTools`），工具栏只留“画布工具 / 进阶模式”两个按钮。
+  3. **卡片动作收进“⋯”**：卡片渲染拆到新模块 `board_card.js`，默认每张卡只显示一个主操作（请 AI 回应 / 确认采用 / 就这张图提意见），编辑、删除、标为已解决、加为主创约束、交给某步收进 `S.boardMore[id]` 展开区；“进阶模式”（`S.boardPro`）一次展开全部次要操作，原能力零删减。
+  4. **交办与确认合并**：意见卡在 AI 已回应且未确认时，卡片内直接出现“AI 已回应，下一步？”确认条——下拉选步骤 + “确认采用并交给该步”一次完成“确认回应 + 交办到工作台”（先 `POST` 回应卡 `status=confirmed`，再 `POST .../dispatch`）；已交办时显示绿色 chip 与“撤回”。
+  5. **S8 新手引导**：新增 `onboard.js` 3 步气泡（下一步条 → 画布提意见 → 铃铛收件箱），可跳过、`localStorage` 记住，只在工作台首屏且未看过时出现；侧栏“新手引导（3 步）”可随时重看；原则卡长文案折叠为一句 + “为什么？”；顶栏“AI 建议”徽标加悬停术语说明（`.term`）；切语言时引导就地重译。
+  6. **U9 切语言不整页刷新**：`i18n.js` 的 `LANG` 常量改为可变 `current`，新增 `shellZh` 快照、`paintShell()`（还原中文外壳后按当前语言重译 + 同步语言按钮）、`setLangRerender()` 钩子；`setLang()` 不再 `location.reload()`，而是重画外壳 + 广播 `kbitai:lang` + 由 `nav.js` 注册的重绘回调重新绑定导航并按新语言渲染当前页。`bindNav()` 的 `window.hashchange` 与收件箱 `keydown` 加了一次性绑定守卫，避免重复监听。
+  7. 版本 `0.25.0`；`index.html` 加 `<link rel="icon" href="data:," />` 消除控制台 favicon 404；补“更多 / 画布工具 / 进阶模式 / 确认采用并交给该步”等中英词条与动态句式。
+- 验证：
+  1. `node --check` 全部 30 个前端模块通过；最长 `board_bind.js` 约 340 行、`board.js` 约 245 行、`onboard.js` 120 行、`board_card.js` 130 行，均 < 500。
+  2. `python -m studio.selftest` 157 项全部通过（后端零改动）。
+  3. Playwright（本机 Edge）实测 26 项：一级导航 5 项且“更多”可展开 4 项二级、旧 hash `#skills` 直接可用并在二级页自动展开；引导 3 步可跳过、记住、二次进入不再弹；画布工具栏存在、整理按钮默认在抽屉内、抽屉可开合、卡片默认无次要动作、点“⋯”展开、进阶模式全展开；切语言后 `window.__noReload` 标记仍在（确认未刷新）、导航与页标题变英文、切回中文正常；无 JS 报错。
+  4. 截图核对：工作台侧栏 5 项 + 二级四项 + 折叠原则卡 + 引导按钮；画布工具抽屉（铺展与整理 / 视图）排布正常；插件卡“编辑 + ⋯ → 删除”分层正常；英文模式工作台整体英文化。
+  5. 发现并修掉两处问题：新手引导在非工作台页面也会弹（无目标元素，改为仅 `S.page === "workbench"` 时启动）；favicon 404 噪声（加 data URI 图标）。
+- 备注：交办 API 仍只接受“用户意见卡”（`board.py` 限制），因此“确认采用并交给该步”放在意见卡上，AI 回应卡本身仍只“确认采用/编辑/删除”；`board.js` 的 `renderBoardCard` 改为从 `board_card.js` 复用导出，其他模块引用路径不变。
+
+- 补充（同日 13:20）：复核时发现“先落在画布、再切到工作台”的用户看不到引导（首屏只在 `init()` 调一次）——改为 `showPage()` 渲染工作台后也调用 `maybeStartOnboard()`（已看过则立即返回）。第二轮 Playwright 8 项补测全过：画布页不弹引导 / 工作台弹引导 / 切语言不刷新 / 引导随语言英文化 / 可重看 / 结束关闭 / 切回中文 / 无 JS 报错；首轮 26 项回归仍全过。

@@ -4,21 +4,22 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：交互瘦身 P0 落地（v0.24.0，2026-12-21）
+## 当前阶段：交互瘦身 P1 落地（v0.25.0，2026-12-21）
 
-> **English brief** — The P0 items of the UX report are now shipped. The workbench opens on a sticky “Next step” bar plus three tabs (To do / Projects / Output) instead of stacking nine blocks, a top-right bell collects every “waiting for you” item (pending step confirmations, unresolved canvas opinions, knowledge/template/skill drafts) in one drawer, a new project can be pasted and started in one click (the name is inferred from the brief), and the confirm / reject buttons now live inside the very step card that is waiting. Everything stays bilingual and local-first.
+> **English brief** — P1 of the UX report is now shipped. The sidebar is down to five primary entries (low-frequency settings live under “More”, old links such as `#skills` still work), the collaboration canvas has a review mode where each card shows one primary action plus a “⋯” for the rest and “confirm & send to a step” is a single click, a skippable 3-step tour introduces the product on first run, and switching EN / 中文 no longer reloads the page. Everything stays local-first.
 
-本轮把优化方案里的 P0 四项落地（S3 创建即开跑 → S5 步骤卡内联确认 → S1 待我确认收件箱 → S2 工作台三分区），路径变化：
+本轮把 P1 四项落地（S6 导航瘦身 → S7 画布分层 → S8 新手引导 → U9 切语言不刷新），路径变化：
 
-- **新建并开跑 6~7 步 → 1 次点击**：新建卡片只留任务书与名称（留空自动取任务书首行），主按钮“创建并开始”一次完成建项目 + 启动；“用示例任务书跑一遍”点一下直接跑示例。
-- **确认一个闸门 4~5 步 → 1 步**：等待确认的那一步卡片里直接出现意见框与“确认并继续 / 否决并停止”，不再滚到下方任务面板；运行日志默认折叠成“运行日志（N 行）”。
-- **找“还有哪些等我确认” 4 处 → 1 次点击**：顶栏铃铛徽标合计待确认数，抽屉分三组列出工作台等待确认（跨项目，含步骤名）、画布未解决意见、知识库/模板/技能草稿，点一条直接跳过去。
-- **首屏“下一步”条**：等待确认 / AI 正在执行 / 全部完成待拍板 / 可开始全流程 四种状态只显示当前该做的那一个动作。
-- **工作台三分区**：待办（步骤与确认）/ 项目（新建与概况）/ 成果（预览与覆盖编辑）；解读卡、模板重排、AI 生图收进右侧“工具”抽屉，按需展开。
+- **导航 8 项 → 5 项**：一级只留工作台 / AI 员工 / 协作画布 / 知识库 / 更多；模型设置、技能清单、插件、环境自检收进“更多”二级，停在二级页面时自动展开；旧链接 `#models` / `#skills` / `#plugins` / `#doctor` 仍可直接打开。
+- **画布卡片 8~9 步 → 5 步**：默认“点评模式”每张卡只留一个主操作（请 AI 回应 / 确认采用 / 就这张图提意见），编辑、删除、标为已解决、加为主创约束、交给某步都收进“⋯”；“确认采用并交给该步”把原来的“确认 → 选步骤 → 交办”合成一次点击；铺图、插件、一键整理、缩放收进右侧“画布工具”抽屉；需要全部按钮时打开“进阶模式”。
+- **新手 30 秒上手**：首屏 3 步气泡（下一步条 → 画布提意见 → 铃铛收件箱），可跳过、记住选择，侧栏“新手引导（3 步）”可随时重看；侧栏原则卡长文案折叠成一句 + “为什么？”，顶栏“AI 建议”徽标加悬停术语说明。
+- **切语言不刷新页面**：切换 EN / 中文时还原外壳后按新语言重译，并重绘当前页；正在进行的任务、画布视图与新手引导状态都不丢。
 
-新增模块：`studio/inbox.py`（只读聚合接口 `GET /api/inbox`）、`studio/web/inbox.js`（铃铛与抽屉）、`studio/web/workbench_steps.js`（步骤卡与内联确认）、`studio/web/workbench_task.js`（状态、停止与折叠日志）、`studio/web/workbench_output.js`（成果预览与覆盖编辑）、`studio/web/i18n_dict_ux.js`（本轮新增文案的中英词条）。自检 157 项全部通过。
+新增模块：`studio/web/onboard.js`（3 步引导）、`studio/web/board_card.js`（画布卡片分层渲染，从 `board.js` 拆出）。自检 157 项全部通过。
 
-上一阶段（v0.23.0）界面中英双语：右上角“EN / 中文”一键切换并记住选择，词典以中文原文为键，缺词条自动回落中文；AI 回答、用户内容与运行日志保持原语言。
+上一阶段（v0.24.0）交互瘦身 P0：新建一次点击即开跑（名称自动取任务书首行）、步骤卡内联确认、待我确认收件箱、工作台三分区与首屏“下一步”条。
+
+再上一阶段（v0.23.0）界面中英双语：右上角“EN / 中文”一键切换并记住选择，词典以中文原文为键，缺词条自动回落中文；AI 回答、用户内容与运行日志保持原语言。
 
 再上一阶段（v0.22.0）的意见闭环：工作台确认某一步后，交给该步的画布意见自动标为“已解决”，步骤的意见清单清空，任务日志记下关闭条数。
 
@@ -38,7 +39,7 @@
 ```powershell
 python studio.py            # 自动打开浏览器，默认 http://127.0.0.1:8765/
 python studio.py --port 8766 --no-browser
-python -m studio.selftest   # 当前自检 156 项，全部通过
+python -m studio.selftest   # 当前自检 157 项，全部通过
 ```
 
 已完成的第一批功能：
@@ -48,7 +49,7 @@ python -m studio.selftest   # 当前自检 156 项，全部通过
 - **模型设置**：支持 OpenAI 兼容接口（OpenRouter、主流厂商兼容地址、本地 Ollama 等）；API Key 用 Windows 系统加密（DPAPI）保存在本机 `settings/`（不进 Git），界面只显示尾号；支持测试连接、设为默认、删除。断网或无模型时仍可用 V1 离线引擎出图。
 - **环境自检页**：检查 Python、Pillow、浏览器、ffmpeg、知识库、本机加密与模型配置状态。
 - **模块拆分**：`studio/` 下按路径、存储、加密、模型网关、项目、会话、技能、任务、服务、自检拆成小模块；入口为 `studio.py`。
-- **前端模块化（2026-12-21）**：`studio/web/` 由单个 2749 行 `app.js` 拆成 17 个 ES 模块，`index.html` 只加载 `main.js`：`core.js`（状态与公共工具）、`nav.js`（导航与页面切换）、`data.js`（数据加载）、`workbench.js` / `templates.js` / `refcards.js` / `aigen.js`（工作台、模板重排、解读卡、AI 生图）、`team.js`（AI 员工与纪要）、`kb.js` + `kb_bind.js`（知识库视图与交互）、`skills.js`、`plugins.js`、`models.js`、`board.js` + `board_bind.js` + `board_zone.js`（协作画布视图、交互、分区与侧栏）、`main.js`（入口）。单文件均 ≤392 行；静态服务已显式声明 `text/javascript`，确保浏览器能加载 ES 模块。
+- **前端模块化（2026-12-21）**：`studio/web/` 由单个 2749 行 `app.js` 拆成 17 个 ES 模块，`index.html` 只加载 `main.js`：`core.js`（状态与公共工具）、`nav.js`（导航与页面切换）、`data.js`（数据加载）、`workbench.js` / `templates.js` / `refcards.js` / `aigen.js`（工作台、模板重排、解读卡、AI 生图）、`team.js`（AI 员工与纪要）、`kb.js` + `kb_bind.js`（知识库视图与交互）、`skills.js`、`plugins.js`、`models.js`、`board.js` + `board_bind.js` + `board_zone.js` + `board_card.js`（协作画布视图、交互、分区与侧栏、卡片分层渲染）、`onboard.js`（3 步新手引导）、`main.js`（入口）。单文件均 ≤392 行；静态服务已显式声明 `text/javascript`，确保浏览器能加载 ES 模块。
 - **界面中英双语（2026-12-21，v0.23.0）**：右上角“EN / 中文”一键切换，选择记在 `localStorage`，刷新后保持。新增 `studio/web/i18n.js`（`t()` 文本翻译、`tx()` 整段模板翻译、`applyShell()` 外壳翻译）与 5 个词典（`i18n_dict_shell.js` / `_workbench.js` / `_board.js` / `_team.js` / `_kb.js`）；词典以中文原文为键，缺词条时自动回落中文，不会出现空白。服务端下发的中文（步骤名、角色卡、成果标签、预置版式）同样收录，AI 回答、用户内容与运行日志保持原语言。
 - **端到端实测（2026-12-20）**：通过工作室接口从示例任务书跑完 9 步，5 个确认闸门（解读任务书 / 策略 / 主创讨论 / 方案与比选 / 汇报文件）逐一停下并确认，最终通过“交付完整性检查”：48 张图纸、15 张效果图、3 个视频、41 页 PPTX（70 个媒体）、HTML 成果页、7 泳道 56 卡片无限画布；实测后已清理临时测试项目。
 - **阶段 2 首批 · AI 员工**：新增“AI 员工”页面，内置 9 个岗位角色卡（主创助理、知识管理员、策划与运营、总图与城市设计、功能与空间、形态与立面、景观与生态、结构与成本、表达与汇报），每张卡写明职责、强项与“不替用户拍板”的边界；可选择项目与 AI 员工对话，自动带入任务书要点、成果与确认状态作为上下文；每条 AI 回复统一标“AI 建议（待确认）”并留痕在 `studio/chat.json`，不会自动改动任何成果。

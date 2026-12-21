@@ -5,10 +5,51 @@ import { applyBoard, applyBoardView, askBoardCard, loadBoard, loadBoardAssets, l
 
 function bindCollab() {
   const stage = $("#board-stage");
+  const toolsBtn = $("#btn-bd-tools");
+  if (toolsBtn) toolsBtn.addEventListener("click", () => { S.boardTools = !S.boardTools; renderCollab(); });
+  const toolsClose = $("#btn-bd-tools-close");
+  if (toolsClose) toolsClose.addEventListener("click", () => { S.boardTools = false; renderCollab(); });
+  const proBtn = $("#btn-bd-pro");
+  if (proBtn) proBtn.addEventListener("click", () => { S.boardPro = !S.boardPro; S.boardMore = {}; renderCollab(); });
+  const refToggle = $("#btn-bd-ref-toggle");
+  if (refToggle) refToggle.addEventListener("click", () => { S.boardRefOpen = !S.boardRefOpen; renderCollab(); });
+  // 卡片“⋯”：展开/收起次要操作
+  $$("[data-bd-more]").forEach((b) => b.addEventListener("click", () => {
+    const id = b.dataset.bdMore;
+    S.boardMore[id] = !S.boardMore[id];
+    renderCollab();
+  }));
+  // 合并动作：确认采用 + 交给当前选中的工作台步骤（一次点击完成）
+  $$("[data-bd-confirmstep]").forEach((b) => b.addEventListener("click", async () => {
+    const cid = b.dataset.bdConfirmstep;
+    const sel = document.querySelector(`[data-bd-step-of="${cid}"]`);
+    const stepId = sel ? sel.value : "";
+    if (!stepId) return toast("请先选择要交给的工作台步骤", "bad");
+    const reply = (S.board || []).find((c) => c.type === "reply" && c.parent_id === cid && c.status !== "confirmed");
+    b.disabled = true;
+    try {
+      if (reply) {
+        const confirmed = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(reply.id)}`, {
+          method: "POST", body: { status: "confirmed" },
+        });
+        applyBoard(confirmed);
+      }
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(cid)}/dispatch`, {
+        method: "POST", body: { step_id: stepId },
+      });
+      applyBoard(data);
+      renderCollab();
+      toast(`已确认采用，并交给工作台：${(data.step || {}).name || stepId}`, "ok");
+    } catch (e) {
+      b.disabled = false;
+      toast(e.message, "bad");
+    }
+  }));
   const projSel = $("#bd-project");
   if (projSel) projSel.addEventListener("change", async () => {
     S.currentId = projSel.value;
     S.boardEditing = {};
+    S.boardMore = {};
     S.boardPicker = false;
     S.boardRef = null;
     await loadBoard();

@@ -3,6 +3,7 @@ import { bindBoardPointer } from "./board.js";
 import { PAGE_META, S } from "./core.js";
 import { applyShell } from "./i18n.js";
 import { bindNav, showPage } from "./nav.js";
+import { maybeStartOnboard } from "./onboard.js";
 
 async function init() {
   applyShell();
@@ -11,6 +12,7 @@ async function init() {
   const page = location.hash.replace(/^#\/?/, "");
   S.page = PAGE_META[page] ? page : "workbench";
   await showPage(S.page);
+  maybeStartOnboard();
 }
 
 document.addEventListener("DOMContentLoaded", init);

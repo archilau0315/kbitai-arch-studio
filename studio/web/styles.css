@@ -69,6 +69,15 @@ button { cursor: pointer; }
 .nav-item span { width: 18px; text-align: center; opacity: 0.85; }
 .nav-item:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
 .nav-item.active { background: rgba(255, 255, 255, 0.12); color: #fff; font-weight: 600; }
+.nav-more-caret { margin-left: auto; font-size: 10px; font-style: normal; opacity: 0.7; transition: transform 0.16s ease; }
+.nav-item.open .nav-more-caret { transform: rotate(180deg); }
+.nav-sub {
+  display: none; flex-direction: column; gap: 4px;
+  margin: 2px 0 2px 15px; padding-left: 8px;
+  border-left: 1px dashed rgba(255, 255, 255, 0.16);
+}
+.nav-sub.open { display: flex; }
+.nav-item.sub { padding: 9px 10px; font-size: 13px; color: #aebdcb; }
 
 .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 12px; }
 .principle-card {
@@ -328,6 +337,7 @@ button { cursor: pointer; }
   .sidebar { width: 100%; flex: none; height: auto; position: static; padding: 16px; }
   .brand { padding-bottom: 12px; }
   .nav { flex-direction: row; flex-wrap: wrap; }
+  .nav-sub { flex-direction: row; flex-wrap: wrap; width: 100%; margin: 0; padding-left: 0; border-left: none; }
   .sidebar-foot { display: none; }
   .main { padding: 18px 16px 40px; }
   .work-grid { grid-template-columns: 1fr; }
@@ -448,6 +458,17 @@ button { cursor: pointer; }
 .bcard-dispatch { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 7px 10px 9px; border-top: 1px dashed #eadfce; background: #fdfaf5; border-radius: 0 0 12px 12px; }
 .bcard-dispatch .select { padding: 3px 6px; font-size: 11.5px; max-width: 168px; }
 .bcard-dispatch .btn { padding: 4px 8px; font-size: 11.5px; }
+/* 卡片“⋯”展开区：次要操作统一收在这里 */
+.bcard-more { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 7px 10px 9px; border-top: 1px dashed #eadfce; background: #fdfaf5; }
+.bcard-more .btn { padding: 4px 8px; font-size: 11.5px; }
+.bcard-more .select { padding: 3px 6px; font-size: 11.5px; max-width: 168px; }
+.bcard-more-btn { font-weight: 700; letter-spacing: 1px; }
+/* 确认并交办：一条确认条完成两件事 */
+.bcard-cf { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 10px 0; padding: 7px 9px; border-radius: 10px; background: #fffaf2; border: 1px solid #e6bc7e; }
+.bcard-cf.done { background: #f3faf6; border-color: #cbe3d5; }
+.bcard-cf .cf-txt { font-size: 11.5px; color: #7a4a26; }
+.bcard-cf .select { padding: 3px 6px; font-size: 11.5px; max-width: 168px; }
+.bcard-cf .btn { padding: 4px 8px; font-size: 11.5px; }
 .step-notes { margin-top: 6px; padding: 6px 8px; border: 1px dashed #e5cfa8; border-radius: 8px; background: #fffaf1; font-size: 11.5px; color: #6b5636; line-height: 1.5; }
 .step-notes b { color: #a8763f; display: block; margin-bottom: 2px; }
 .step-notes i { font-style: normal; color: var(--muted); }
@@ -524,3 +545,27 @@ button { cursor: pointer; }
 .task-log-wrap summary { cursor: pointer; padding: 7px 12px; font-size: 12px; font-weight: 700; color: var(--muted); }
 .task-log-wrap summary:hover { color: var(--ink); }
 .task-log-wrap .task-log { margin: 0; border-radius: 0; max-height: 210px; }
+
+/* ===== 新手引导气泡 ===== */
+.onboard { position: fixed; inset: 0; z-index: 120; pointer-events: none; }
+.onboard-ring {
+  position: fixed; border-radius: 13px; border: 2px solid #d9a06a;
+  box-shadow: 0 0 0 9999px rgba(18, 24, 32, 0.55); transition: 0.2s ease;
+}
+.onboard-card {
+  position: fixed; width: 340px; max-width: calc(100vw - 24px); pointer-events: auto;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  padding: 14px 16px 12px; box-shadow: 0 18px 44px rgba(20, 28, 38, 0.24);
+}
+.onboard-hint { font-size: 11px; color: var(--muted); letter-spacing: 0.4px; }
+.onboard-card b { display: block; margin: 5px 0 6px; font-size: 14.5px; color: var(--ink); }
+.onboard-card p { margin: 0 0 12px; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+.onboard-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ===== 术语提示与原则卡折叠 ===== */
+.term { border-bottom: 1px dashed currentColor; cursor: help; }
+.principle-why { margin: 6px 0 0; font-size: 11.5px; color: #9fb0c0; }
+.principle-why summary { cursor: pointer; color: #c7d3df; }
+.principle-why p { margin: 5px 0 0; line-height: 1.55; }
+.sidebar-foot .btn { width: 100%; color: #c7d3df; border-color: rgba(255, 255, 255, 0.18); font-size: 12px; padding: 7px 10px; }
+.sidebar-foot .btn:hover { background: rgba(255, 255, 255, 0.08); color: #fff; border-color: rgba(255, 255, 255, 0.28); }

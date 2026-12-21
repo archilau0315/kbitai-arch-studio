@@ -1,0 +1,136 @@
+// 画布卡片渲染：默认“点评模式”每张卡只留一个主操作，其余收进“⋯”；工作台步骤号相关操作合并成一条确认条。
+
+import { S, esc } from "./core.js";
+
+function openSteps() {
+  return (((S.boardProject || {}).steps) || []).filter((s) => s.status !== "confirmed");
+}
+
+function replyOf(card) {
+  return (S.board || []).find((c) => c.type === "reply" && c.parent_id === card.id);
+}
+
+function expanded(id) {
+  return !!(S.boardPro || S.boardMore[id]);
+}
+
+function moreBtn(id, hasMore) {
+  if (!hasMore || S.boardPro) return "";
+  return `<button class="btn bcard-more-btn" data-bd-more="${esc(id)}">${expanded(id) ? "收起" : "⋯"}</button>`;
+}
+
+function moreBox(id, html) {
+  return html && expanded(id) ? `<div class="bcard-more">${html}</div>` : "";
+}
+
+function imageCard(c) {
+  const more = moreBox(c.id, `<a class="btn" href="${esc(c.image_url || "")}" target="_blank" rel="noopener">看大图</a>
+    <button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
+  return cardShell(c, "image", "blue", c.label || "项目成果图", esc(c.title || ""), `
+    <div class="bcard-img-wrap">
+      <a href="${esc(c.image_url || "")}" target="_blank" rel="noopener"><img src="${esc(c.image_url || "")}" alt="${esc(c.title || "项目图纸或效果图")}" draggable="false" /></a>
+    </div>
+    <div class="bcard-actions">
+      <button class="btn primary" data-bd-aimg="${esc(c.id)}">就这张图提意见</button>
+      ${moreBtn(c.id, true)}
+    </div>
+    ${more}`);
+}
+
+// 意见卡：AI 已回应但未确认时，把“确认采用 + 交给某步”合并成一条确认条（1 次点击完成两件事）。
+function confirmBar(c, reply) {
+  if (!reply || reply.status === "confirmed") return "";
+  if (c.dispatch_step) {
+    return `<div class="bcard-cf done"><span class="chip green">已交办：${esc(c.dispatch_step_name || c.dispatch_step)}</span>
+      <button class="btn" data-bd-undispatch="${esc(c.id)}">撤回</button></div>`;
+  }
+  const steps = openSteps();
+  if (!steps.length) {
+    return `<div class="bcard-cf"><span class="cf-txt">AI 已回应；工作台步骤都已确认，暂时无处可交。</span>
+      <button class="btn primary" data-bd-confirm="${esc(reply.id)}">确认采用</button></div>`;
+  }
+  const opts = steps.map((s) => `<option value="${esc(s.id)}" ${s.id === c.dispatch_step ? "selected" : ""}>${esc(s.name)}</option>`).join("");
+  return `<div class="bcard-cf">
+    <span class="cf-txt">AI 已回应，下一步？</span>
+    <select class="select" data-bd-step-of="${esc(c.id)}">${opts}</select>
+    <button class="btn primary" data-bd-confirmstep="${esc(c.id)}">确认采用并交给该步</button>
+  </div>`;
+}
+
+function opinionCard(c) {
+  const reply = replyOf(c);
+  const steps = openSteps();
+  const stepOpts = steps.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+  // 有待确认的回应时，“交给某步”已在确认条里，这里不再重复。
+  const dispatchHtml = c.dispatch_step || (reply && reply.status !== "confirmed") || !stepOpts
+    ? ""
+    : `<select class="select" data-bd-step-of="${esc(c.id)}">${stepOpts}</select><button class="btn" data-bd-dispatch="${esc(c.id)}">交给这个步骤</button>`;
+  const more = moreBox(c.id, `
+    <button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>
+    <button class="btn" data-bd-resolve="${esc(c.id)}">${c.status === "resolved" ? "重新打开" : "标为已解决"}</button>
+    ${c.intent_at ? `<span class="chip green">已加为主创约束</span>` : `<button class="btn" data-bd-intent="${esc(c.id)}">加为主创约束</button>`}
+    ${dispatchHtml}
+    <button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
+  let body = `<div class="bcard-text">${esc(c.text || "")}</div>`;
+  if (S.boardEditing[c.id]) {
+    body = `<textarea class="textarea" data-bd-edit-text="${esc(c.id)}" maxlength="2500">${esc(c.text || "")}</textarea>
+      <div class="bcard-actions"><button class="btn primary" data-bd-save="${esc(c.id)}">保存修改</button><button class="btn" data-bd-cancel="${esc(c.id)}">取消</button></div>`;
+  }
+  const meta = [!reply && c.ref_title ? `关联：${esc(c.ref_title)}` : "", c.role_name ? `AI 员工：${esc(c.role_name)}` : "",
+    c.dispatch_step ? `已交给工作台：${esc(c.dispatch_step_name || c.dispatch_step)}` : "", c.intent_at ? "已加为主创约束" : "", c.at ? esc(c.at) : ""].filter(Boolean).join(" · ");
+  const ask = `<button class="btn primary" data-bd-ask="${esc(c.id)}" ${S.boardAsk[c.id] ? "disabled" : ""}>${S.boardAsk[c.id] ? "AI 回应中…" : (reply ? "再请 AI 回应" : "请 AI 回应")}</button>`;
+  return cardShell(c, "opinion", reply && reply.status === "confirmed" ? "green" : "amber",
+    c.label || "用户提出", meta, body + confirmBar(c, reply) + `
+    <div class="bcard-actions">${ask}${moreBtn(c.id, true)}</div>${more}`,
+    c.status === "resolved" ? `<span class="chip green">已解决</span>` : "");
+}
+
+function replyCard(c) {
+  const more = moreBox(c.id, `<button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>
+    <button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
+  let body = `<div class="bcard-text">${esc(c.text || "")}</div>`;
+  if (S.boardEditing[c.id]) {
+    body = `<textarea class="textarea" data-bd-edit-text="${esc(c.id)}" maxlength="2500">${esc(c.text || "")}</textarea>
+      <div class="bcard-actions"><button class="btn primary" data-bd-save="${esc(c.id)}">保存修改</button><button class="btn" data-bd-cancel="${esc(c.id)}">取消</button></div>`;
+  }
+  const meta = [c.role_name ? `AI 员工：${esc(c.role_name)}` : "", c.model_name ? `模型：${esc(c.model_name)}` : "",
+    c.status === "confirmed" ? "已带入后续 AI 对话" : "", c.edited ? "含手动修改" : "", c.at ? esc(c.at) : ""].filter(Boolean).join(" · ");
+  const main = c.status === "confirmed"
+    ? `<span class="chip green">已确认（用户）</span>`
+    : `<button class="btn primary" data-bd-confirm="${esc(c.id)}">确认采用</button>`;
+  return cardShell(c, "reply", c.status === "confirmed" ? "green" : "amber", c.label || "AI 建议（待确认）", meta,
+    body + `<div class="bcard-actions">${main}${moreBtn(c.id, true)}</div>${more}`);
+}
+
+function pluginCard(c) {
+  const more = moreBox(c.id, `<button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
+  return cardShell(c, "plugin", "slate", c.label || "插件结果（仅供参考）", esc(c.title || ""), `
+    <div class="bcard-text">${esc(c.text || "")}</div>
+    <div class="bcard-actions"><button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>${moreBtn(c.id, true)}</div>${more}`);
+}
+
+function cardShell(c, kind, chipCls, labelText, meta, body, extraHead) {
+  let cls = "bcard " + kind;
+  if (c.status === "confirmed") cls += " confirmed";
+  if (c.status === "resolved") cls += " resolved";
+  const x = Number(c.x) || 0;
+  const y = Number(c.y) || 0;
+  return `<div class="${cls}" data-bd-card="${esc(c.id)}" data-parent="${esc(c.parent_id || "")}" data-x="${x}" data-y="${y}" style="left:${x}px;top:${y}px">
+    <div class="bcard-head" title="按住这里可拖动卡片">
+      <span class="chip ${chipCls}">${esc(labelText)}</span>
+      ${extraHead || ""}
+      <span class="hint">${meta}</span>
+    </div>
+    ${body}
+  </div>`;
+}
+
+function renderBoardCard(c) {
+  const t = c.type;
+  if (t === "image") return imageCard(c);
+  if (t === "reply") return replyCard(c);
+  if (t === "plugin") return pluginCard(c);
+  return opinionCard(c);
+}
+
+export { renderBoardCard };

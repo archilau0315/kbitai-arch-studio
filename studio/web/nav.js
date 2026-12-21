@@ -1,6 +1,6 @@
 // 左侧导航与页面切换。
 
-import { $$, PAGE_META, S, setTitle } from "./core.js";
+import { $, $$, PAGE_META, S, setMoreOpen, setTitle } from "./core.js";
 import { loadChat, loadIntents, loadMinutes, loadModels, loadProjects, loadRoles, loadSkills, runDoctor, selectProject } from "./data.js";
 import { renderWorkbench } from "./workbench.js";
 import { renderModels } from "./models.js";
@@ -10,20 +10,38 @@ import { loadSkillFactory, renderSkills } from "./skills.js";
 import { loadPlugins, renderDoctor, renderPlugins } from "./plugins.js";
 import { loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, renderCollab } from "./board.js";
 import { bindInbox, closeInbox, loadInbox, setInboxGoto } from "./inbox.js";
+import { setLangRerender } from "./i18n.js";
+import { maybeStartOnboard, resetOnboard } from "./onboard.js";
+
+let winBound = false;
 
 // ---------- 导航 ----------
 function bindNav() {
-  $$(".nav-item").forEach((btn) => {
+  $$(".nav-item[data-page]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const page = btn.dataset.page;
       if (location.hash === "#" + page) showPage(page);
       else location.hash = "#" + page;
     });
   });
-  window.addEventListener("hashchange", () => {
-    const page = location.hash.replace(/^#\/?/, "");
-    showPage(page);
+  const moreBtn = $("#nav-more");
+  if (moreBtn) moreBtn.addEventListener("click", () => {
+    const sub = $("#nav-sub");
+    setMoreOpen(!(sub && sub.classList.contains("open")));
   });
+  const btnOnboard = $("#btn-onboard");
+  if (btnOnboard) btnOnboard.addEventListener("click", async () => {
+    if (S.page !== "workbench") location.hash = "#workbench";
+    await showPage("workbench");
+    resetOnboard();
+  });
+  if (!winBound) {
+    winBound = true;
+    window.addEventListener("hashchange", () => {
+      const page = location.hash.replace(/^#\/?/, "");
+      showPage(page);
+    });
+  }
   bindInbox();
   setInboxGoto(async (item) => {
     closeInbox();
@@ -64,9 +82,11 @@ async function showPage(page) {
     await loadProjects();
     if (!S.currentId && S.projects.length) {
       await selectProject(S.projects[0].id);
+      maybeStartOnboard();
       return;
     }
     renderWorkbench();
+    maybeStartOnboard();
   } else if (S.page === "team") {
     await loadProjects();
     await loadRoles();
@@ -106,5 +126,11 @@ async function showPage(page) {
     runDoctor();
   }
 }
+
+// 切语言时外壳被重画：重新绑定导航与收件箱，并按新语言重绘当前页（不刷新页面）。
+setLangRerender(async () => {
+  bindNav();
+  await showPage(S.page);
+});
 
 export { bindNav, showPage };

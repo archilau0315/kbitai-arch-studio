@@ -4,6 +4,7 @@ import { $, $$, S, api, esc } from "./core.js";
 import { t, tx } from "./i18n.js";
 
 let goto = () => {};
+let keyBound = false;
 
 function setInboxGoto(fn) { goto = fn; }
 
@@ -112,6 +113,8 @@ function bindInbox() {
     btn.title = t("待我确认");
     btn.addEventListener("click", () => { if (S.inboxOpen) closeInbox(); else openInbox(); });
   }
+  if (keyBound) return;
+  keyBound = true;
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.inboxOpen) closeInbox(); });
 }
 

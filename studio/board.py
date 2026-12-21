@@ -16,6 +16,7 @@ LABEL_AI = "AI 建议（待确认）"
 LABEL_CONFIRMED = "已确认（用户）"
 LABEL_IMAGE = "项目成果图"
 LABEL_PLUGIN = "插件结果（仅供参考）"
+LABEL_RUN = "运行对账（系统记录）"
 IMG_W = 420
 MAX_IMAGES = 12
 
@@ -202,6 +203,37 @@ def add_plugin_result(project_id: str, run: dict, x=None, y=None) -> dict:
             "text": text[:2500],
             "x": _clamp(x), "y": _clamp(y),
             "label": LABEL_PLUGIN,
+            "status": "done",
+            "at": now_text(),
+            "updated_at": now_text(),
+        }
+        cards.append(card)
+        _save(root, cards)
+    return _result(cards, card=card)
+
+
+def add_run_card(project_id: str, step_name: str, text: str, x=None, y=None) -> dict:
+    """把一次运行的执行对账摘要贴到画布上（用户点一下才生成，不改动任何成果文件）。"""
+    root = _root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    text = (text or "").strip()
+    if not text:
+        raise ValueError("这次运行还没有可放上画布的对账内容")
+    with _LOCK:
+        cards = _load(root)
+        if x is None:
+            x = 120
+        if y is None:
+            bottoms = [float(c.get("y", 0)) + (float(c.get("h") or 300) if c.get("type") == "image" else 280) for c in cards]
+            y = (max(bottoms) + 60) if cards else 120
+        card = {
+            "id": "bd" + uuid.uuid4().hex[:8],
+            "type": "plugin",
+            "title": str(step_name or "运行对账")[:80],
+            "text": text[:2500],
+            "x": _clamp(x), "y": _clamp(y),
+            "label": LABEL_RUN,
             "status": "done",
             "at": now_text(),
             "updated_at": now_text(),

@@ -172,3 +172,35 @@ def summaries(project_id: str) -> dict:
     with _LOCK:
         steps = _load(root).get("steps", {})
     return {sid: public(rec) for sid, rec in steps.items()}
+
+
+def _summary_lines(record: dict) -> list[str]:
+    req = record.get("requirement_count") or 0
+    added, updated = record.get("added") or 0, record.get("updated") or 0
+    lines = [f"本次要求 {req} 条；产出新增 {added} 个、更新 {updated} 个文件。"]
+    if record.get("finished_at"):
+        lines.append(f"运行：{record.get('started_at', '')} → {record['finished_at']}")
+    if record.get("requirements"):
+        lines.append("要求：")
+        lines += [f"- {r.get('text')}" for r in record["requirements"][:5]]
+    changed = record.get("changed") or []
+    if changed:
+        lines.append("产出变化：")
+        lines += [f"- {c.get('path')}（{'新增' if c.get('kind') == 'added' else '更新'}）" for c in changed[:8]]
+    else:
+        lines.append("产出文件未见变化。")
+    return lines
+
+
+def push_to_canvas(project_id: str, step_id: str) -> dict:
+    """把该步最近一次运行的对账摘要贴到画布上（只加一张记录卡，不动任何成果）。"""
+    root = projects.project_root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    with _LOCK:
+        record = _load(root).get("steps", {}).get(step_id) or {}
+    if not record:
+        raise ValueError("这一步还没跑过，没有对账内容可放上画布")
+    text = "\n".join(_summary_lines(record))
+    result = board.add_run_card(project_id, record.get("step_name") or step_id, text)
+    return result

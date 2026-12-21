@@ -112,6 +112,7 @@ function runHtml(n) {
       ${run.started_at ? kv("最近一次运行", esc(run.started_at)) : ""}
       ${reqLines ? `<div class="binsp-run">${reqLines}</div>` : ""}
       ${fileLines ? `<div class="binsp-run">${fileLines}</div>` : ""}
+      <div class="btn-row"><button class="btn" data-bf-canvas="${esc(n.ref)}">把本次变化放到画布</button></div>
     </div>`;
 }
 
@@ -222,6 +223,21 @@ function bindFlow(onChange) {
       toast("已重跑这一步：画布意见会带上，跑完会停下来等你确认", "ok");
       repaint();
       schedulePoll();
+    } catch (e) {
+      toast(e.message, "bad");
+      repaint();
+    }
+  }));
+  // 把这次运行的对账摘要贴成一张记录卡（用户点一下才生成）
+  $$("[data-bf-canvas]").forEach((b) => b.addEventListener("click", async () => {
+    const sid = b.dataset.bfCanvas;
+    b.disabled = true;
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId || "")}/steps/${encodeURIComponent(sid)}/to-canvas`, { method: "POST", body: {} });
+      if (data.card) S.board = [...(S.board || []), data.card];
+      toast("已把这次变化放到画布上", "ok");
+      repaint();
+      if (data.card) setTimeout(() => focusCard(data.card.id), 80);
     } catch (e) {
       toast(e.message, "bad");
       repaint();

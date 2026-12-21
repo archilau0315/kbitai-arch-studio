@@ -824,3 +824,19 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   2. 390px 无横向溢出（`scrollWidth - clientWidth = 0`），深色主题正常；控制台除 mock 任务的 404 轮询外无报错。
   3. 自检保持 **196/196**（本轮只改前端投影层，后端未动）。演示用 `step_runs.json` 已删除，服务已停。
 - 备注：本轮刻意没做“自动往画布生成一张本次变化卡”——投影层保持只读、不写项目文件是这一层的既定边界；要生成卡片应该走用户点一下的动作，留作后续增量。
+
+### 78. 变化卡：把这次对账贴到画布上（v0.44.0，M3 第三步收尾）
+- 时间：2026-12-21 21:35
+- 模块：`studio/board.py`、`studio/step_run.py`、`studio/server.py`、`studio/web/{board_flow.js,i18n_dict_board.js,i18n_dict_ask.js,index.html}`、`studio/selftest_cases_collab.py`、`studio/__init__.py`、`readme.md`
+- 变更：
+  1. **后端生成卡片**：`board.add_run_card(project_id, step_name, text)` 复用 `type="plugin"` 的渲染路径，只把 `label` 换成新常量 `LABEL_RUN = "运行对账（系统记录）"`，标题为该步名称（截 80 字）、正文为对账摘要（截 2500 字），默认纵向排到现有卡下方（图片按真实高度、其它按 280），不改任何成果文件。
+  2. **对账转文案**：`step_run.push_to_canvas()` 从 `step_runs.json` 取该步快照，用 `_summary_lines()` 拼成“本次要求 N 条 / 产出变化：新增 a、更新 b / 变更文件清单”，没跑过的步骤直接拒绝（“这一步还没跑过，没有对账内容可放上画布”）。
+  3. **接口**：`POST /api/projects/{pid}/steps/{sid}/to-canvas`，与 `rerun` 相邻，返回 `{ok, card}`。
+  4. **画布入口**：`board_flow.js` 的检查器“运行对账”段末尾加按钮“把本次变化放到画布”（`data-bf-canvas`），点击后把返回卡片追加进 `S.board`、toast、重绘并 `focusCard` 定位到新卡；样式沿用插件卡，不新增视觉体系。
+  5. **词条**：`i18n_dict_board.js` 补 `运行对账（系统记录）`、`把本次变化放到画布`、`产出变化 N 个文件`、`共 N 条` 等；`i18n_dict_ask.js` 补英文页脚；版本升 `0.44.0`，页脚“变化卡：对账结果留在画布上”，README 新增“当前阶段”，v0.43 降为“上一阶段”。
+  6. **自检**：`selftest_cases_collab.py` 的 `part_step_rerun` 末尾加两项——“可把本次变化放到画布”（校验 `card.label` 与正文含要求条数）、“没跑过的步骤不能放变化卡”（`strategy` 步应抛错）。
+- 验证：
+  1. `python -X utf8 -m studio.selftest` → **198/198 通过**。
+  2. Playwright（1440×900，演示项目 + 手工 `step_runs.json`）：检查器里就 1 个按钮、文案“把本次变化放到画布”，切英文为 “Put these changes on the canvas”；点击只发出 `POST /api/projects/riverfront-creative-center/steps/design/to-canvas` 一个请求，toast “已把这次变化放到画布上”，画布新增 1 张卡，卡片文本含“运行对账（系统记录）…本次要求 2 条；产出新增 1 个、更新 1 个文件。”；390px 无横向溢出，控制台无报错。
+  3. 演示用 `step_runs.json` 已删除、验证服务已停止，演示项目其它文件未改动。
+- 备注：变化卡刻意不做成“跑完自动贴一张”——投影层保持只读、只有用户点一下才写 `board.json`，避免每次重跑都往画布堆系统卡；也不引用新卡片类型，复用 `plugin` 渲染路径 + 自定义 `label` 是最小改动。已知取舍：`parse` 重跑若输出文件未改写，卡片会如实写“产出未见变化”。

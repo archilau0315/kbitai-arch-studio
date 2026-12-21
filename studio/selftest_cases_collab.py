@@ -47,6 +47,12 @@ def part_step_rerun(ctx: Ctx) -> None:
     code, detail = _req(base, "GET", f"/api/projects/{RERUN_PROJECT}")
     parse_step = next((s for s in detail["project"]["steps"] if s["id"] == "parse"), {})
     check("重跑后该步回到“AI 建议（待确认）”", parse_step.get("label") == "AI 建议（待确认）", str(parse_step.get("label")))
+    code, canvas = _req(base, "POST", f"/api/projects/{RERUN_PROJECT}/steps/parse/to-canvas", {})
+    card = canvas.get("card") or {}
+    check("可把本次变化放到画布", code == 200 and card.get("type") == "plugin" and "运行对账" in str(card.get("label")),
+          str(canvas)[:110])
+    code, blocked2 = _req(base, "POST", f"/api/projects/{RERUN_PROJECT}/steps/strategy/to-canvas", {})
+    check("没跑过的步骤不能放变化卡", code != 200, str(blocked2)[:90])
     _req(base, "POST", f"/api/tasks/{rid}/reject", {"comment": "自检结束"})
     _req(base, "DELETE", f"/api/projects/{RERUN_PROJECT}")
 

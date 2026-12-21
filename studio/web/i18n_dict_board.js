@@ -159,6 +159,8 @@ const exact = {
   "这一步还没跑过；跑到它之后，这里会显示本次带上几条画布要求、产出变了什么。": "This step has not run yet. Once it runs, this panel shows how many canvas requirements it carried and what changed in the outputs.",
   "正在执行，产出待核对": "Running, outputs pending review",
   "产出未见变化": "No output change detected",
+  "把本次变化放到画布": "Put these changes on the canvas",
+  "运行对账（系统记录）": "Run reconciliation (system record)",
   "新增": "added",
   "更新": "updated",
   "定位相关意见": "Locate related opinions",

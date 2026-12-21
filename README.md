@@ -4,7 +4,19 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：对账回到画布（v0.43.0，2026-12-21）
+## 当前阶段：变化卡（v0.44.0，2026-12-21）
+
+> **English brief** — Reconciliation can now be **kept on the canvas**. The step inspector has a *Put these changes on the canvas* button: it writes one record card (chip: run reconciliation / system record) listing how many canvas requirements the run carried, when it ran, the requirement texts, and every file added or updated. The card is an ordinary canvas card — draggable, editable, deletable — and the view jumps to it. Nothing is auto-generated: it only happens when you click, so the projection layer stays read-only by default and the canvas is never flooded. A step that has never run is refused with a plain message.
+
+本轮（v0.44.0）把对账结果变成画布上可讨论的一张卡。
+
+- **点一下才生成**：检查器“运行对账”段末尾多了“把本次变化放到画布”，生成一张标签为“运行对账（系统记录）”的卡片，内容是本次要求几条、运行时间、要求原文（最多 5 条）与产出变化清单（最多 8 个文件，标新增 / 更新）。
+- **是普通卡片**：可拖动、可编辑、可删除，和意见卡一样参与后续讨论；生成后画布自动定位并闪一下。
+- **不自动、不刷屏**：只有你点才生成；跑过才允许生成，没跑过的步骤直接提示“这一步还没跑过”。
+- **接口**：`POST /api/projects/{pid}/steps/{sid}/to-canvas`；卡片落在 `studio/board.json`，不覆盖任何成果文件。
+- **验证**：自检新增 2 项（可放变化卡、没跑过的步骤不能放），共 **198/198 通过**；Playwright 实测按钮中英文案（`Put these changes on the canvas`）、点击命中接口、卡片渲染出“运行对账（系统记录）”、390px 无横向溢出、控制台无报错。
+
+## 上一阶段：对账回到画布（v0.43.0，2026-12-21）
 
 > **English brief** — The canvas and the workbench now read from **the same reconciliation record**. Each step node on the canvas flow strip carries a small badge (`requirements/output-changes`, e.g. `2/2`), and clicking the node opens the inspector with a **Run reconciliation** section: how many canvas requirements that run carried (with up to three of them listed), what changed in the outputs (up to five files, each marked added or updated), and when it last ran. A **Re-run this step** button sits right in the inspector, so you can act from the canvas without switching pages; the backend still refuses to re-run while a task is running or a step is waiting for confirmation. The canvas page now loads the reconciliation data together with the board, so the badges stay in sync after a re-run. Nothing on the canvas is writable by this layer — it projects facts only.
 

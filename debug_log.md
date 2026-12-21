@@ -525,3 +525,26 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   3. 逐页深色审计（`workbench`、`team`、`collab`、`kb`、`models`、`skills`、`plugins`，含带 9 个步骤的项目详情、工具抽屉、待我确认收件箱）：扫描所有可见元素的底色与文字色，浅色块 0 处、对比度 < 3.2 的文字 0 处；高对比同样 0 / 0。首轮审计发现 5 处（`.local-badge` 仍白底、`.role-avatar` 橙底白字、`.intent-del`、插件卡 `.bcard.plugin .bcard-head`、`.msg-image`），已逐条补掉后复测清零。
   4. `python -m studio.selftest` 162 项全部通过；测试写脏的 4 个 json 已 `git checkout --` 还原。
 - 备注：主题只作用于界面外观，不改任何数据与流程；`theme.css` 全部用 `[data-theme=...]` 前缀，不带前缀时自然回落 `styles.css` 的浅色，所以旧浏览器或禁用 JS 时仍是原来的浅色界面。以后新增组件若用了硬编码浅色，在 `theme.css` 对应分组里补一条即可，不必改原样式表。
+
+### 59. 阶段 7 全链路验收：补齐 PDF/网址导入、技能进上下文、备份恢复与版本回看（v0.30.0）
+- 时间：2026-12-21 18:40
+- 模块：`studio/backup.py`（新增）、`studio/webimport.py`（新增）、`studio/kbdedupe.py`（新增）、`studio/overrides.py`、`studio/knowledge.py`、`studio/kb_auto.py`、`studio/skillfactory.py`、`studio/chat.py`、`studio/server.py`、`studio/selftest_cases_kb.py`、`studio/web/plugins.js`、`studio/web/workbench_output.js`、`studio/web/nav.js`、`studio/web/core.js`、`studio/web/kb.js`、`studio/web/kb_bind.js`、三个词典、`studio/__init__.py`、`.gitignore`、`readme.md`、`docs/v1-acceptance-report.html`（新增）
+- 变更：
+  1. **备份与恢复（第 12 项）**：新增 `studio/backup.py`，把 `projects / settings / custom_skills / custom_templates / plugins` 与知识库两个 json 打成一个 zip，图片/视频/PPT/PDF 用 STORED、文本用 DEFLATE（613 MB 包实测数十秒完成）；`restore()` 只覆盖不删除、路径经 `_safe_join` 限制在工作区内、恢复前自动 create 一份安全备份；保留最近 10 份。接口 `GET/POST /api/backups`、`POST /api/backups/<name>/restore`、`DELETE /api/backups/<name>`；界面在“环境自检”页新增备份卡（列表 + 立即备份 + 恢复到这一份 + 删除），`backups/` 已加入 `.gitignore`。
+  2. **版本回看（第 15 项）**：`overrides.py` 新增历史目录 `studio/overrides_history/<key>/`，保存与“恢复 AI 原版”时都把旧内容归档（最多 10 份）；新增 `list_history / read_history / restore_history` 与接口 `GET /api/projects/<pid>/overrides/<key>/history`、`GET/POST .../history/<name>`；编辑框下方列出历史版本，点一下载入编辑框再保存即可恢复。
+  3. **PDF 与网址导入（第 6 项）**：`knowledge.py` 的 PDF 分支改用 pypdf，区分“缺解析组件”与“可能是扫描件”；新增 `studio/webimport.py`（只允许 http/https、20 s 超时、4 MB 上限、去脚本样式、4 万字截断、正文 <100 字报错）与 `POST /api/kb/from-url`，知识库导入区加网址输入行与“从网址取回正文”按钮。
+  4. **重复导入不重复**：新增 `studio/kbdedupe.py`（文本规范化后 md5、记录来源与卡片数、保留 200 条），重复判断只在“自动入库”路径触发（`kb_auto.intake()`），谨慎模式与自检不受影响；命中时返回 `duplicate / message`，前端 toast 说明上次入库时间。
+  5. **自定义技能真正生效（第 7 项）**：`skillfactory.enabled_skills()/context_line()` 把已启用技能的“名称 + 步骤”写入 `chat.build_context()`，AI 会主动建议按它执行；停用或删除后不再出现。
+  6. 版本 `0.30.0`；侧栏版本行改为“备份恢复与版本回看 · v0.30.0”；新增中英词条与动态句式（备份卡、版本回看）。
+- 验证：
+  1. `python -X utf8 -m py_compile` 与 `node --check`（复制为 `.mjs`）全部通过；`backup.py` 173 行、`overrides.py` 约 215 行，均 < 500。
+  2. **全链路**：示例项目 9 步约 185 s 跑完，5 个确认闸门全部停下等确认，8 项交付物 HTTP 200（report.html 105 KB、PPT 29.9 MB、canvas 41 KB、presentation 109 文件 190 MB），`final_confirmed` false → true。
+  3. **第 6 项**：md/txt/docx/pdf（0.3 s）/图片（16.5 s）/网址（9497 字）六路通过；同一份资料二次导入 `duplicate=true`、`auto_added=0` 并给出提示；工作区根目录无副本。
+  4. **第 7/8/9 项**：技能“无障碍检查”生成 → 确认 → 对话回复含净宽/坡道/扶手/盲道 → 删除后不再引用；参考图解读卡 6.3 s 生成 → 确认 → 追问立面得到“玻璃界面后退 + 连续骑楼”的具体调整 → 删除关闭；模板拆解 → 确认 → 套用重排页，图片 200。
+  5. **第 10/14 项**：新增 100 张意见卡 1.9 s、读取 101 张 0.01 s、重排 <0.1 s，无头浏览器渲染 101 张卡无控制台报错；图纸局部意见（ref_rel）、@AI 回执、转长期约束、派发到步骤（该步骤要求清单 +1）、撤销派发、手改、保存位置、删除、任务停止全部实测通过。
+  6. **第 12 项**：备份 613 MB → 手工删 `studio/overrides.json` → 恢复返回恢复文件数与安全备份名，文件回来、项目可继续打开。
+  7. **第 15 项**：7 份文字成果可编辑；连存两版后历史出现 1 个旧版本，可回看、可恢复，点“恢复 AI 原版”覆盖撤下。
+  8. **第 3 项**：把所有候选模型换成不可达地址后对话返回中文提示、进程不崩；同一时段 96 张图纸、10 张效果图、视频、PPT、网页报告、画布页均为本机生成，不依赖模型。
+  9. `python -m studio.selftest` 162 项全部通过（新增 `kbdedupe.forget()`，避免自检资料被上次运行的重复记录误伤）。
+  10. 清理：删除联调项目目录两个、`backups/` 两份共约 1.2 GB、临时插件 `plugins/demo-deliverables`；`kb.json`、`kb_folders.json`、`custom_skills.json`、`custom_templates.json` 已 `git checkout --` 还原，`settings/` 下草稿与导入日志已清空。
+- 备注：备份为整包快照（无增量、无定时），600 MB 级项目约占同等磁盘；项目删除仍无界面入口；语言切换后个别页面加载时直接绑定的按钮需刷新一次——两条已写入验收报告的“已知限制”。

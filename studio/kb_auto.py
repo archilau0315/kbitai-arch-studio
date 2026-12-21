@@ -1,11 +1,30 @@
 """导入资料自动入库：可直接用的卡片直接进知识库（标 AI 建议待确认），其余留草稿。"""
 from __future__ import annotations
 
-from . import knowledge
+from . import kbdedupe, knowledge
 
 AUTO_SOURCE_TYPE = "AI 自动入库，待确认"
 MIN_SUMMARY = 24
 MIN_TITLE = 4
+
+
+def intake(text: str, source_name: str = "", folder_id: str = "", drafts_only: bool = False) -> dict:
+    """一次导入的总入口：只有“自动入库”才做重复判断，谨慎模式允许对同一份资料再出草稿。"""
+    body = (text or "").strip()
+    text_hash = kbdedupe.text_hash(body) if body else ""
+    if text_hash and not drafts_only:
+        dup = kbdedupe.find(text_hash)
+        if dup:
+            return {"auto_added": [], "auto_kept": 0, "duplicate": True,
+                    "message": kbdedupe.message(dup), **knowledge.get_state()}
+    before = new_draft_ids()
+    state = knowledge.extract_drafts(body, source_name, folder_id)
+    if drafts_only:
+        return {"auto_added": [], "auto_kept": 0, **state}
+    out = auto_intake(state, before)
+    if text_hash and out.get("auto_added"):
+        kbdedupe.mark(text_hash, source_name, len(out["auto_added"]))
+    return out
 
 
 def _auto_ok(draft: dict) -> bool:
@@ -37,7 +56,9 @@ def auto_intake(state: dict, before: set[str]) -> dict:
                 kept += 1
         except Exception:
             kept += 1
-    return {**knowledge.get_state(), "auto_added": added, "auto_kept": kept}
+    # 重复导入等提示要带回去，否则前端看不到“不再重复入库”的说明
+    extra = {k: v for k, v in state.items() if k in ("duplicate", "message")}
+    return {**knowledge.get_state(), **extra, "auto_added": added, "auto_kept": kept}
 
 
 def revoke(ids) -> dict:

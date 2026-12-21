@@ -1,13 +1,18 @@
 """文字成果的人工修改/覆盖：用户修改版单独保存，优先展示；AI 重跑不会静默覆盖。"""
 from __future__ import annotations
 
+import re
 import threading
+from datetime import datetime
 from pathlib import Path
 
 from .store import now_text, read_json, write_json
 
 _LOCK = threading.RLock()
 OVERRIDES_REL = "studio/overrides"
+HISTORY_REL = "studio/overrides_history"
+HISTORY_NAME_RE = re.compile(r"^[0-9a-zA-Z\-]+$")
+MAX_HISTORY = 10
 META_REL = "studio/overrides.json"
 LABEL_CONFIRMED = "已确认（用户）"
 
@@ -31,6 +36,73 @@ def _root(project_id: str) -> Path:
 
 def _override_path(root: Path, key: str) -> Path:
     return root / OVERRIDES_REL / f"{key}.md"
+
+
+def _history_dir(root: Path, key: str) -> Path:
+    return root / HISTORY_REL / key
+
+
+def _push_history(root: Path, key: str, text: str) -> str:
+    """把即将被替换的旧版本存入历史目录，最多保留 MAX_HISTORY 份。"""
+    text = (text or "").strip()
+    if not text:
+        return ""
+    folder = _history_dir(root, key)
+    folder.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    target = folder / f"{stamp}.md"
+    n = 2
+    while target.exists():
+        target = folder / f"{stamp}-{n}.md"
+        n += 1
+    target.write_text(text + "\n", encoding="utf-8")
+    olds = sorted(folder.glob("*.md"))
+    for old in olds[:-MAX_HISTORY]:
+        try:
+            old.unlink()
+        except Exception:
+            pass
+    return target.stem
+
+
+def list_history(project_id: str, key: str) -> list[dict]:
+    if key not in SOURCES:
+        raise ValueError("这个成果不支持在线编辑")
+    root = _root(project_id)
+    folder = _history_dir(root, key)
+    if not folder.exists():
+        return []
+    items = []
+    for path in folder.glob("*.md"):
+        try:
+            stat = path.stat()
+        except OSError:
+            continue
+        items.append({
+            "name": path.stem,
+            "chars": stat.st_size,
+            "at": datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M:%S"),
+            "url": f"/files/{project_id}/{HISTORY_REL}/{key}/{path.name}",
+        })
+    items.sort(key=lambda x: x["name"], reverse=True)
+    return items
+
+
+def read_history(project_id: str, key: str, name: str) -> str:
+    if key not in SOURCES:
+        raise ValueError("这个成果不支持在线编辑")
+    if not HISTORY_NAME_RE.match(name or ""):
+        raise ValueError("版本号不正确")
+    path = _history_dir(_root(project_id), key) / f"{name}.md"
+    if not path.exists():
+        raise FileNotFoundError("这一版本已不在历史里")
+    return path.read_text(encoding="utf-8", errors="replace")
+
+
+def restore_history(project_id: str, key: str, name: str) -> dict:
+    """把历史版本恢复为当前用户版本（当前版本会先进入历史，可再换回）。"""
+    content = read_history(project_id, key, name)
+    return save_override(project_id, key, content, note=f"从历史版本 {name} 恢复")
 
 
 def _load_meta(root: Path) -> dict:
@@ -117,6 +189,8 @@ def save_override(project_id: str, key: str, content: str, note: str = "") -> di
         ov = _override_path(root, key)
         if not src.exists() and not ov.exists():
             raise FileNotFoundError("成果文件还没有生成")
+        if ov.exists() and ov.stat().st_size > 0:
+            _push_history(root, key, ov.read_text(encoding="utf-8", errors="replace"))
         ov.parent.mkdir(parents=True, exist_ok=True)
         ov.write_text(content + "\n", encoding="utf-8")
         meta = _load_meta(root)
@@ -138,6 +212,8 @@ def revert_override(project_id: str, key: str) -> dict:
     with _LOCK:
         ov = _override_path(root, key)
         if ov.exists():
+            if ov.stat().st_size > 0:
+                _push_history(root, key, ov.read_text(encoding="utf-8", errors="replace"))
             ov.unlink()
         meta = _load_meta(root)
         meta["items"].pop(key, None)

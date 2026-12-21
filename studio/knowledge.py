@@ -181,7 +181,7 @@ def delete_entry(entry_id: str) -> dict:
 
 
 def parse_file(filename: str, data_url: str) -> dict:
-    """解析上传的资料文件为纯文本：支持 .docx / .md / .txt；PDF 本机暂不支持。"""
+    """解析上传的资料文件为纯文本：支持 .docx / .pdf / .md / .txt。"""
     import io
 
     name = Path(str(filename or "")).name
@@ -220,7 +220,20 @@ def parse_file(filename: str, data_url: str) -> dict:
             except UnicodeDecodeError as exc:
                 raise ValueError("文本文件编码无法识别，请另存为 UTF-8 后再试") from exc
     elif suffix == ".pdf":
-        raise ValueError("当前本机暂未安装 PDF 解析组件，请把 PDF 另存为 .docx 或 .txt 后再导入")
+        try:
+            from pypdf import PdfReader  # type: ignore
+        except Exception as exc:  # noqa: BLE001
+            raise ValueError("本机缺少 PDF 解析组件，请先运行 pip install pypdf，或把 PDF 另存为 .docx 后再导入") from exc
+        try:
+            reader = PdfReader(io.BytesIO(raw))
+            pages = []
+            for page in reader.pages[:40]:
+                pages.append((page.extract_text() or "").strip())
+            text = "\n".join(p for p in pages if p)
+        except Exception as exc:  # noqa: BLE001
+            raise ValueError("无法读取这个 PDF，可能是扫描件；请改用“上传图片生成知识草稿”") from exc
+        if len(text) < 20:
+            raise ValueError("这个 PDF 里可读文字太少（可能是扫描件）；请改用“上传图片生成知识草稿”")
     else:
         raise ValueError("暂不支持这种文件格式，请使用 .md / .txt / .docx")
     text = re.sub(r"[ \t]+\n", "\n", text).strip()

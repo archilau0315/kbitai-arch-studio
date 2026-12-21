@@ -105,11 +105,11 @@ function bindKb() {
   if (dirInput) dirInput.addEventListener("change", async () => {
     if (S.kbExtractBusy) return;
     const picked = Array.from(dirInput.files || []);
-    const files = picked.filter((f) => /\.(md|markdown|txt|docx)$/i.test(f.name));
+    const files = picked.filter((f) => /\.(md|markdown|txt|docx|pdf)$/i.test(f.name));
     const skipped = picked.length - files.length;
     if (!files.length) {
       dirInput.value = "";
-      return toast("所选文件夹里没有可读的 .md / .txt / .docx 文件（图片暂不支持）", "bad");
+      return toast("所选文件夹里没有可读的 .md / .txt / .docx / .pdf 文件", "bad");
     }
     if (files.length > 20) {
       dirInput.value = "";
@@ -143,7 +143,7 @@ function bindKb() {
       if (st) st.textContent = S.kbImportMsg;
       try {
         let text = "";
-        if (/\.docx$/i.test(f.name)) {
+        if (/\.(docx|pdf)$/i.test(f.name)) {
           const parsed = await api("/api/kb/parse-file", { method: "POST", body: { filename: f.name, file_data: await readDataUrl(f) } });
           text = parsed.text || "";
         } else {
@@ -155,6 +155,7 @@ function bindKb() {
           body: { text: text.slice(0, 12000), source_name: f.name.replace(/\.[^.]+$/, ""), folder_id: folderId },
         });
         lastState = data;
+        if (data.duplicate) { fails.push(f.name + "（这份资料已经导入过）"); continue; }
         autoIds.push(...(data.auto_added || []));
         keptTotal += data.auto_kept || 0;
         okCount += 1;
@@ -191,11 +192,15 @@ function bindKb() {
       fileInput.value = "";
       toast(note || "已读入文件内容，点右侧按钮让 AI 整理", "ok");
     };
-    if (/\.docx$/i.test(file.name)) {
+    if (/\.(docx|pdf)$/i.test(file.name)) {
+      const isPdf = /\.pdf$/i.test(file.name);
       reader.onload = async () => {
         try {
           const data = await api("/api/kb/parse-file", { method: "POST", body: { filename: file.name, file_data: reader.result } });
-          fill(data.text || "", data.truncated ? "已读入 Word 内容（超出部分已截断），可点右侧按钮让 AI 整理" : "已读入 Word 内容，点右侧按钮让 AI 整理");
+          const name = isPdf ? "PDF" : "Word";
+          fill(data.text || "", data.truncated
+            ? `已读入 ${name} 内容（超出部分已截断），可点右侧按钮让 AI 整理`
+            : `已读入 ${name} 内容，点右侧按钮让 AI 整理`);
         } catch (e) {
           fileInput.value = "";
           toast(e.message, "bad");
@@ -207,7 +212,31 @@ function bindKb() {
       reader.readAsText(file, "utf-8");
     } else {
       fileInput.value = "";
-      toast("目前支持 .md / .txt / .docx；PDF 请先另存为 Word 或文本", "bad");
+      toast("目前支持 .md / .txt / .docx / .pdf；扫描版 PDF 请改用图片导入", "bad");
+    }
+  });
+
+  const btnUrl = $("#btn-kb-url");
+  if (btnUrl) btnUrl.addEventListener("click", async () => {
+    const url = ((($("#kb-import-url") || {}).value) || "").trim();
+    if (!url) return toast("请先粘贴网址", "bad");
+    S.kbUrlBusy = true;
+    renderKb();
+    const inputAfter = $("#kb-import-url"); if (inputAfter) inputAfter.value = url;
+    try {
+      const data = await api("/api/kb/from-url", { method: "POST", body: { url } });
+      S.kbUrlBusy = false;
+      renderKb();
+      const ta = $("#kb-import-text"); if (ta) ta.value = data.text || "";
+      const src = $("#kb-import-source"); if (src && !src.value.trim()) src.value = data.title || data.url || "";
+      const urlAfter = $("#kb-import-url"); if (urlAfter) urlAfter.value = url;
+      toast(data.truncated
+        ? "已取回网页正文（超出部分已截断），点“AI 整理为知识卡片”继续"
+        : "已取回网页正文，点“AI 整理为知识卡片”继续", "ok");
+    } catch (e) {
+      S.kbUrlBusy = false;
+      renderKb();
+      toast(e.message, "bad");
     }
   });
 
@@ -227,6 +256,7 @@ function bindKb() {
       S.kbAuto = data.auto_added || [];
       S.kbExtractBusy = false;
       renderKb();
+      if (data.duplicate) return toast(data.message || "同一份资料已经导入过，本次不重复入库");
       const n = S.kbAuto.length;
       toast(n
         ? t("AI 已整理并自动入库 {n} 条（AI 建议，待确认，可一键撤回）", { n })

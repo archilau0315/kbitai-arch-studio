@@ -11,6 +11,7 @@ import urllib.request
 
 from .selftest_support import (Ctx, req as _req, TEST_PROJECT, TINY_PNG_DATAURL)
 from .paths import WORKSPACE_ROOT
+from . import kbdedupe
 
 # 7 与 7b 两个分区共用的导入资料样例
 SAMPLE = ("某市规划管理技术规定：建筑退让道路红线距离按道路等级确定，主要道路不少于 10 米；"
@@ -20,6 +21,7 @@ SAMPLE = ("某市规划管理技术规定：建筑退让道路红线距离按道
 def part_kb(ctx: Ctx) -> None:
     base = ctx.base
     check = ctx.check
+    kbdedupe.forget(kbdedupe.text_hash(SAMPLE))  # 自检资料不受上次运行的重复记录影响
     print("7. 知识库：导入资料生成 AI 建议卡片，可修改、确认后入库、可删")
     code, kb0 = _req(base, "GET", "/api/kb")
     total0 = kb0.get("total", 0)

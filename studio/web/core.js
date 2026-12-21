@@ -34,6 +34,7 @@ const S = {
   kbAuto: [],
   kbEditing: null,
   kbExtractBusy: false,
+  kbUrlBusy: false,
   kbImportMsg: "",
   sf: { drafts: [], custom: [] },
   sfBusy: false,
@@ -74,6 +75,8 @@ const S = {
   boardImgBusy: false,
   doctor: null,
   doctorLoading: false,
+  backups: [],
+  backupBusy: false,
   pollTimer: null,
 };
 

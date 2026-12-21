@@ -88,6 +88,8 @@ const exact = {
   "已保存您的修改，成果预览现在优先显示您的版本": "Changes saved; the preview now shows your version first",
   "确认恢复 AI 原版吗？您的手动修改版本将被删除。": "Restore the original AI version? Your edited version will be deleted.",
   "已恢复 AI 原版": "Original AI version restored",
+  "还没有历史版本：每次保存都会把上一版存进历史，可随时回看与恢复。": "No history yet: each save pushes the previous version into history so you can review and restore it.",
+  "已载入这个历史版本，点“保存我的修改”即可用它覆盖当前版本": "This historical version is loaded; click “Save my version” to make it current",
 
   // ---------- 工作台提示 ----------
   "已载入示例任务书，可直接创建项目": "Sample brief loaded — you can create the project now",
@@ -275,6 +277,7 @@ const patterns = [
   [/^已按模板生成 (\d+) 张排版图（AI 建议，待您确认）$/, "Generated $1 re-laid-out sheet(s) (AI suggestion, pending your confirmation)"],
   [/^AI 模板草案，确认后才可复用 · 模型 ([\s\S]+)$/, "AI template draft; usable after confirmation · model $1"],
   [/^AI 模板草案，确认后才可复用$/, "AI template draft; usable after confirmation"],
+  [/^版本回看（共 (\d+) 个旧版本，点一下载入编辑框，确认无误再保存）：$/, "Version history ($1 older versions; click one to load it into the editor, then save):"],
 ];
 
 export default { exact, patterns };

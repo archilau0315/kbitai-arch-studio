@@ -2,6 +2,9 @@
 .tmp_test/
 .screenshots/
 
+# 本机数据备份（体积大，只留在本地）
+backups/
+
 # 工作室本地运行日志（会话确认记录保留）
 projects/*/studio/logs/
 
@@ -32,3 +35,6 @@ desktop.ini
 # 临时记录的接口密钥（必须在本地保存，不能进仓库）
 apiforkbitai.txt
 api*.txt
+
+# 报告分享打包产物（自动生成）
+.trae-html-share-packages/

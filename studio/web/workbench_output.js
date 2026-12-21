@@ -32,6 +32,28 @@ function renderDeliverables(project) {
   </div>`;
 }
 
+async function paintHistory(key) {
+  const box = $("#ov-history");
+  if (!box || !S.currentId) return;
+  let items = [];
+  try {
+    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/overrides/${encodeURIComponent(key)}/history`);
+    items = data.items || [];
+  } catch (e) { items = []; }
+  box.innerHTML = items.length
+    ? tx(`<span class="hint">版本回看（共 ${items.length} 个旧版本，点一下载入编辑框，确认无误再保存）：</span>`) + items.map((h) =>
+        `<button class="btn" data-ov-hist="${esc(h.name)}">${esc(h.at)}</button>`).join("")
+    : tx(`<span class="hint">还没有历史版本：每次保存都会把上一版存进历史，可随时回看与恢复。</span>`);
+  box.querySelectorAll("[data-ov-hist]").forEach((btn) => btn.addEventListener("click", async () => {
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/overrides/${encodeURIComponent(key)}/history/${encodeURIComponent(btn.dataset.ovHist)}`);
+      const editor = $("#ov-editor");
+      if (editor) editor.value = data.content || "";
+      toast("已载入这个历史版本，点“保存我的修改”即可用它覆盖当前版本", "ok");
+    } catch (e) { toast(e.message, "bad"); }
+  }));
+}
+
 async function openOverrideEditor(key) {
   if (!S.currentId) return;
   try {
@@ -53,6 +75,7 @@ async function openOverrideEditor(key) {
         <button class="btn" id="ov-close">关闭</button>
       </div>
       <textarea class="textarea" id="ov-editor" style="min-height:420px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:1.55">${esc(it.content || "")}</textarea>
+      <div class="btn-row" id="ov-history" style="margin-top:8px;flex-wrap:wrap"></div>
       <div class="btn-row" style="margin-top:10px">
         <button class="btn primary" id="ov-save">保存我的修改（覆盖 AI 版本）</button>
         ${it.has_override ? `<button class="btn" id="ov-revert">恢复 AI 原版</button>` : ""}
@@ -63,6 +86,7 @@ async function openOverrideEditor(key) {
     const close = () => { modal.style.display = "none"; };
     const btnClose = $("#ov-close"); if (btnClose) btnClose.addEventListener("click", close);
     modal.onclick = (e) => { if (e.target === modal) close(); };
+    paintHistory(key);
     const btnSave = $("#ov-save");
     if (btnSave) btnSave.addEventListener("click", async () => {
       const content = (($("#ov-editor") || {}).value || "").trim();

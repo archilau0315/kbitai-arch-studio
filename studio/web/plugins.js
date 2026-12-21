@@ -109,6 +109,21 @@ function bindPlugins() {
 function renderDoctor() {
   const view = $("#view");
   const d = S.doctor;
+  const backups = S.backups || [];
+  const rows = backups.length ? backups.map((b) => `<div class="model-item">
+      <div class="model-top">
+        <div>
+          <span class="model-name">${esc(b.name)}</span>
+          <span class="chip gray" style="margin-left:6px">${esc(b.created_at)}</span>
+          <span class="chip slate" style="margin-left:4px">${Math.round((b.size || 0) / 1048576)} MB</span>
+          ${b.note ? `<span class="hint" style="margin-left:6px">${esc(b.note)}</span>` : ""}
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-bk-restore="${esc(b.name)}">恢复到这一份</button>
+          <button class="btn danger" data-bk-del="${esc(b.name)}">删除</button>
+        </div>
+      </div>
+    </div>`).join("") : `<div class="empty">还没有备份。建议每次大改前先点一次“立即备份”。</div>`;
   view.innerHTML = tx(`<div class="card">
     <div class="card-head">
       <div><h3 class="card-title">环境自检</h3><p class="card-desc">检查 Python、绘图组件、浏览器、视频工具、知识库与本机加密是否可用。</p></div>
@@ -116,9 +131,60 @@ function renderDoctor() {
     </div>
     <div class="doctor-pre" id="doctor-output">${d ? esc(d.text) : (S.doctorLoading ? "正在检查…" : "点击“重新检查”开始。")}</div>
     <p class="hint" style="margin-top:12px">说明：没有模型或断网时，本地绘图、视频、汇报仍可运行；AI 对话与识图需要配置模型。所有 AI 结论仍需您确认后才生效。</p>
+  </div>
+  <div class="card">
+    <div class="card-head">
+      <div><h3 class="card-title">数据备份与恢复（${backups.length}）</h3><p class="card-desc">把项目、模型设置、自定义技能与模板、插件、知识库打包成一份 zip，存在本机 backups 目录；恢复只覆盖不删除，且恢复前会自动再做一份安全备份。密钥在备份里是加密状态。</p></div>
+      <button class="btn primary" id="btn-bk-create" ${S.backupBusy ? "disabled" : ""}>${S.backupBusy ? "备份中…" : "立即备份"}</button>
+    </div>
+    <div class="model-list">${rows}</div>
   </div>`);
   const btn = $("#btn-run-doctor");
   if (btn) btn.addEventListener("click", runDoctor);
+  bindBackupEvents();
 }
 
-export { bindPlugins, loadPlugins, renderDoctor, renderPlugins };
+async function loadBackups() {
+  try {
+    const data = await api("/api/backups");
+    S.backups = data.items || [];
+  } catch (e) { S.backups = []; }
+}
+
+function bindBackupEvents() {
+  const create = $("#btn-bk-create");
+  if (create) create.addEventListener("click", async () => {
+    S.backupBusy = true;
+    renderDoctor();
+    try {
+      await api("/api/backups", { method: "POST", body: { note: "手动备份" } });
+      await loadBackups();
+      toast("备份已完成，文件在工作区 backups 目录", "ok");
+    } catch (e) { toast(e.message, "bad"); }
+    S.backupBusy = false;
+    renderDoctor();
+  });
+  $$("[data-bk-restore]").forEach((btn) => btn.addEventListener("click", async () => {
+    const name = btn.dataset.bkRestore;
+    if (!window.confirm(`确认用「${name}」覆盖当前数据吗？恢复前会先自动备份当前数据。`)) return;
+    btn.disabled = true;
+    try {
+      const data = await api(`/api/backups/${encodeURIComponent(name)}/restore`, { method: "POST", body: {} });
+      await loadBackups();
+      toast(`已恢复 ${data.restored} 个文件（恢复前的数据已自动备份为 ${data.safety}）`, "ok");
+    } catch (e) { toast(e.message, "bad"); }
+    btn.disabled = false;
+    renderDoctor();
+  }));
+  $$("[data-bk-del]").forEach((btn) => btn.addEventListener("click", async () => {
+    if (!window.confirm("确认删除这份备份吗？")) return;
+    try {
+      await api(`/api/backups/${encodeURIComponent(btn.dataset.bkDel)}`, { method: "DELETE" });
+      await loadBackups();
+      renderDoctor();
+      toast("已删除备份", "ok");
+    } catch (e) { toast(e.message, "bad"); }
+  }));
+}
+
+export { bindPlugins, loadBackups, loadPlugins, renderDoctor, renderPlugins };

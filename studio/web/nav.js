@@ -7,7 +7,7 @@ import { renderModels } from "./models.js";
 import { renderTeam } from "./team.js";
 import { loadKb, renderKb } from "./kb.js";
 import { loadSkillFactory, renderSkills } from "./skills.js";
-import { loadPlugins, renderDoctor, renderPlugins } from "./plugins.js";
+import { loadBackups, loadPlugins, renderDoctor, renderPlugins } from "./plugins.js";
 import { loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, renderCollab } from "./board.js";
 import { bindInbox, closeInbox, loadInbox, setInboxGoto } from "./inbox.js";
 import { setLangRerender } from "./i18n.js";
@@ -122,6 +122,7 @@ async function showPage(page) {
     if (!S.pluginProjectId) S.pluginProjectId = S.currentId || ((S.projects[0] || {}).id || "");
     renderPlugins();
   } else if (S.page === "doctor") {
+    await loadBackups();
     renderDoctor();
     runDoctor();
   }

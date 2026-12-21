@@ -45,6 +45,22 @@ def _public(skill: dict) -> dict:
     return out
 
 
+def enabled_skills() -> list[dict]:
+    """已确认且启用的自定义技能：对话与方案讨论时提供给 AI 员工参考。"""
+    return [s for s in _load_list(CUSTOM_FILE, "skills") if s.get("enabled", True)]
+
+
+def context_line() -> str:
+    items = enabled_skills()
+    if not items:
+        return ""
+    parts = []
+    for skill in items[:6]:
+        steps = "、".join(_as_list(skill.get("steps"))[:5])
+        parts.append(f"{skill.get('name') or '未命名技能'}" + (f"（步骤：{steps}）" if steps else ""))
+    return "用户已启用的自定义技能（可主动建议按它执行）：" + "；".join(parts)
+
+
 def get_state() -> dict:
     with _LOCK:
         drafts = [_public(d) for d in _load_list(DRAFTS_FILE, "drafts")]

@@ -76,6 +76,11 @@ def build_context(project_id: str) -> str:
     ref_line = refcards.context_line(project_id)
     if ref_line:
         lines.append(ref_line)
+    from . import skillfactory
+
+    skill_line = skillfactory.context_line()
+    if skill_line:
+        lines.append(skill_line)
     try:
         from . import board
 

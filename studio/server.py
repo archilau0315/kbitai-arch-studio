@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, aigen, board, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, skillfactory, skills, tasks, templates, vision
+from . import __version__, aigen, backup, board, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, skillfactory, skills, tasks, templates, vision, webimport
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 # Windows 的注册表常把 .js 认成 text/plain，浏览器会拒绝加载 ES 模块，这里显式指定
@@ -260,6 +260,23 @@ class StudioHandler(BaseHTTPRequestHandler):
                     pid, key, str(body.get("content") or ""), str(body.get("note") or ""))})
             if method == "DELETE":
                 return self._json({"ok": True, "item": overrides.revert_override(pid, key)})
+        if len(parts) == 5 and parts[0] == "projects" and parts[2] == "overrides" and parts[4] == "history" and method == "GET":
+            return self._json({"ok": True, "items": overrides.list_history(parts[1], parts[3])})
+        if len(parts) == 6 and parts[0] == "projects" and parts[2] == "overrides" and parts[4] == "history":
+            pid, key, hid = parts[1], parts[3], parts[5]
+            if method == "GET":
+                return self._json({"ok": True, "content": overrides.read_history(pid, key, hid)})
+            if method == "POST":
+                return self._json({"ok": True, "item": overrides.restore_history(pid, key, hid)})
+        if parts == ["backups"]:
+            if method == "GET":
+                return self._json({"ok": True, "items": backup.list_backups()})
+            if method == "POST":
+                return self._json({"ok": True, "item": backup.create(str(self._body().get("note") or ""))})
+        if len(parts) == 3 and parts[0] == "backups" and parts[2] == "restore" and method == "POST":
+            return self._json({"ok": True, **backup.restore(parts[1])})
+        if len(parts) == 2 and parts[0] == "backups" and method == "DELETE":
+            return self._json({"ok": True, **backup.delete(parts[1])})
         if len(parts) == 3 and parts[0] == "projects" and parts[2] == "intents":
             if method == "GET":
                 return self._json({"ok": True, "items": intents.list_intents(parts[1])})
@@ -329,14 +346,13 @@ class StudioHandler(BaseHTTPRequestHandler):
             body = self._body()
             return self._json({"ok": True, **knowledge.parse_file(
                 str(body.get("filename") or ""), str(body.get("file_data") or ""))})
+        if parts == ["kb", "from-url"] and method == "POST":
+            return self._json({"ok": True, **webimport.fetch(str(self._body().get("url") or ""))})
         if parts == ["kb", "drafts", "extract"] and method == "POST":
             body = self._body()
-            before = kb_auto.new_draft_ids()
-            state = knowledge.extract_drafts(
-                str(body.get("text") or ""), str(body.get("source_name") or ""), str(body.get("folder_id") or ""))
-            if body.get("drafts_only"):  # 只看草稿、不自动入库（谨慎模式）
-                return self._json({"ok": True, "auto_added": [], "auto_kept": 0, **state})
-            return self._json({"ok": True, **kb_auto.auto_intake(state, before)})
+            return self._json({"ok": True, **kb_auto.intake(
+                str(body.get("text") or ""), str(body.get("source_name") or ""),
+                str(body.get("folder_id") or ""), bool(body.get("drafts_only")))})
         if parts == ["kb", "drafts", "from-image"] and method == "POST":
             body = self._body()
             before = kb_auto.new_draft_ids()

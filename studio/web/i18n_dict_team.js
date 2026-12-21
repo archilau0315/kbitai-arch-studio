@@ -131,6 +131,17 @@ const exact = {
   "正在检查…": "Checking…",
   "点击“重新检查”开始。": "Click “Check again” to start.",
   "说明：没有模型或断网时，本地绘图、视频、汇报仍可运行；AI 对话与识图需要配置模型。所有 AI 结论仍需您确认后才生效。": "Note: without a model or network, local drawing, video and reporting still work; AI chat and vision need a configured model. Every AI conclusion still waits for your confirmation.",
+
+  // ---------- 数据备份与恢复 ----------
+  "把项目、模型设置、自定义技能与模板、插件、知识库打包成一份 zip，存在本机 backups 目录；恢复只覆盖不删除，且恢复前会自动再做一份安全备份。密钥在备份里是加密状态。": "Packs projects, model settings, custom skills & templates, plugins and the knowledge base into one zip under the local backups folder. Restore only overwrites (never deletes), and a safety backup is taken first. Keys stay encrypted inside the backup.",
+  "立即备份": "Back up now",
+  "备份中…": "Backing up…",
+  "还没有备份。建议每次大改前先点一次“立即备份”。": "No backups yet. A backup before big changes is recommended.",
+  "恢复到这一份": "Restore this one",
+  "删除": "Delete",
+  "备份已完成，文件在工作区 backups 目录": "Backup finished; the file is in the workspace backups folder",
+  "确认删除这份备份吗？": "Delete this backup?",
+  "已删除备份": "Backup deleted",
 };
 
 const patterns = [
@@ -146,6 +157,9 @@ const patterns = [
   [/^连接成功（(\d+) ms）· 回复：([\s\S]*)$/, "Connected ($1 ms) · reply: $2"],
   [/^连接失败：([\s\S]+)$/, "Connection failed: $1"],
   [/^已配置的模型（(\d+)）$/, "Configured models ($1)"],
+  [/^数据备份与恢复（(\d+)）$/, "Data backup & restore ($1)"],
+  [/^确认用「([\s\S]+)」覆盖当前数据吗？恢复前会先自动备份当前数据。$/, "Restore “$1” over the current data? The current data is backed up first."],
+  [/^已恢复 (\d+) 个文件（恢复前的数据已自动备份为 ([\s\S]+)）$/, "Restored $1 files (current data saved as $2 first)"],
 ];
 
 export default { exact, patterns };

@@ -202,10 +202,10 @@ function renderKb() {
       <div class="card-head">
         <div>
           <h3 class="card-title">导入资料，让 AI 整理成知识卡片</h3>
-          <p class="card-desc">支持粘贴文字、选择多个文件，或直接选择整个资料文件夹导入（.md / .txt / .docx，一次最多 20 份；PDF 请先另存为 Word 或文本，图片暂不支持）。整理后够完整的卡片会直接入库并标“AI 建议（待确认）”，可一键撤回；不够完整的留作草稿等您确认。</p>
+          <p class="card-desc">支持粘贴文字、选择文件、选择整个资料文件夹，或直接粘贴网址导入（.md / .txt / .docx / .pdf，一次最多 20 份）；扫描版 PDF 与图片请用“上传图片生成知识草稿”。整理后够完整的卡片会直接入库并标“AI 建议（待确认）”，可一键撤回；不够完整的留作草稿等您确认。</p>
         </div>
         <div class="btn-row">
-          <label class="btn" style="cursor:pointer">选择资料文件<input type="file" id="kb-import-file" accept=".md,.txt,.markdown,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none" /></label>
+          <label class="btn" style="cursor:pointer">选择资料文件<input type="file" id="kb-import-file" accept=".md,.txt,.markdown,.docx,.pdf,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none" /></label>
           <label class="btn" style="cursor:pointer">选择文件夹导入<input type="file" id="kb-import-dir" webkitdirectory multiple style="display:none" /></label>
         </div>
       </div>
@@ -224,6 +224,11 @@ function renderKb() {
         <span class="hint">支持 JPG / PNG / WebP（10MB 内）；图片只存本机、不进 Git；规范条文截图请务必核对原文。</span>
       </div>
       <textarea class="textarea" id="kb-import-text" placeholder="把资料文字粘贴到这里（至少 20 字；单次建议不超过 12000 字）…" style="min-height:110px;margin-top:8px"></textarea>
+      <div class="kb-import-row" style="margin-top:9px">
+        <input class="input" id="kb-import-url" placeholder="粘贴网址（http / https），自动取回网页正文" style="max-width:400px" />
+        <button class="btn" id="btn-kb-url" ${S.kbUrlBusy ? "disabled" : ""}>${S.kbUrlBusy ? "取回中…" : "从网址取回正文"}</button>
+        <span class="hint">只取网页里的文字，图片和脚本不会导入；需要登录的页面请直接粘贴文字。</span>
+      </div>
       <div class="kb-draft-list" style="margin-top:12px">${autoHtml}${batchHtml}${draftHtml}</div>
     </div>
 

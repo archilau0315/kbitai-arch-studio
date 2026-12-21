@@ -150,6 +150,29 @@ def graph(project_id: str) -> dict:
     return {"nodes": nodes, "links": links, "types": PORT_LABEL}
 
 
+def downstream(project_id: str, step_id: str) -> list[str]:
+    """选中这一步 + 沿连线能走到的所有下游，按流程顺序返回。
+
+    只负责算范围，不决定怎么跑；执行仍交给任务队列，确认点照常停下。
+    """
+    data = graph(project_id)
+    order = {n["ref"]: n["order"] for n in data["nodes"]}
+    if step_id not in order:
+        raise ValueError("这一步不在当前项目的流程里，请刷新后重试")
+    edges = [(l["from"], l["to"]) for l in data["links"]]
+    seen = {step_id}
+    stack = [node_id(step_id)]
+    while stack:
+        cur = stack.pop()
+        for src, dst in edges:
+            if src == cur:
+                sid = _step_of(dst)
+                if sid not in seen:
+                    seen.add(sid)
+                    stack.append(dst)
+    return sorted(seen, key=lambda s: order.get(s, 99))
+
+
 def add_link(project_id: str, from_node: str, to_node: str) -> dict:
     """加一条依赖：先查节点、再查类型、最后查会不会成环，任何一项不过都给可读的原因。"""
     root = _root(project_id)

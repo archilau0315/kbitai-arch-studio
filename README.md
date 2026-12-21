@@ -4,7 +4,20 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：连线有类型（v0.45.0，2026-12-21）
+## 当前阶段：下游范围执行（v0.46.0，2026-12-21）
+
+> **English brief** — You can now run **a scope, not just a step**. Each step node has *Run downstream from here*: the scope is computed from the dependency graph (built-in flow links plus the ones you added), shown before anything runs, and confirmed in a dialog that lists the exact steps. Execution reuses the existing task queue, so confirmation gates still pause, opinions dispatched on the canvas are still carried into each step, and every step writes its own reconciliation record. While a task is running or waiting for confirmation, starting another scope is refused with a plain reason.
+
+本轮（v0.46.0）把“重跑这一步”扩成“从这一步往下跑”：范围由依赖图说了算，不用整项目重来。
+
+- **范围先给人看**：检查器按钮下方直接写“从这一步往下跑共 N 步，确认点照常停下”；点按钮后确认框列出完整链路，例如「演示视频 → 汇报文件 → 无限画布成果 → 交付完整性检查」，取消就什么都不执行。
+- **你加的连线算数**：给「演示视频」加一条到「汇报文件」的依赖后，它的下游范围立刻从 1 步变 4 步；没加之前它只有自己（流程里它本来没有自带下游）。
+- **执行还是原来那套**：`tasks.start_downstream()` 只负责把依赖图算出的范围交给 `start_task`，逐步执行、确认点暂停、画布意见交办、每步对账全部沿用，不另起一套执行器。
+- **不会撞车**：已有任务在跑或等确认时，再起下游范围会被拒（“当前还有任务在跑或等您确认，请先确认或停止，再执行下游范围”）。
+- **接口**：`POST /api/projects/{pid}/steps/{sid}/downstream`；范围算法在 `board_links.downstream()`（含本步，沿连线取可达节点，按流程顺序返回）。
+- **验证**：自检 **214/214 通过**，新增 `part_downstream` 7 项（九步全覆盖、确认点停下、等确认时拒起、无下游只跑自己、加连线后范围变大、未知步骤被拒、项目可清理）；Playwright 实测范围提示 1 步 → 4 步、中文与英文确认框文案、取消后不产生任务、390px 无溢出、控制台无报错。
+
+## 上一阶段：连线有类型（v0.45.0，2026-12-21）
 
 > **English brief** — Connections on the canvas are now **typed**. Every step node declares what it accepts and what it produces (task brief, brief analysis, strategy, direction, scheme comparison, drawings, film, report, canvas). The inspector shows those ports and the step's upstream dependencies: the ten built-in flow links are marked *Built-in* and cannot be removed, while the ones you add can be disconnected at will. A new dependency is checked on the server first — wrong type, self-link, duplicate, or a link that would loop the flow back are all refused **with a plain-language reason**, and nothing is written when it fails. Extra dependencies show as a small `＋n` badge on the node.
 
@@ -18,7 +31,7 @@
 - **接口**：`POST /api/projects/{pid}/links`（`{from, to}`）、`DELETE /api/projects/{pid}/links/{id}`；画布数据 `/board` 一并返回 `links`（节点端口 + 全部连线）。
 - **验证**：离线逐条实测五种情况（类型不符 / 自连 / 重复 / 成环 / 自带不可删）提示与预期一致；界面实测检查器渲染“接口（端口）”与“上游依赖”两段、端口文案为“设计方向、方案比选”。自检新增分区 `part_links`（9 项）——全量自检本轮被本机套接字资源占满挡住，详见 debug_log 第 79 节。
 
-## 上一阶段：变化卡（v0.44.0，2026-12-21）
+## 更早阶段：变化卡（v0.44.0，2026-12-21）
 
 > **English brief** — Reconciliation can now be **kept on the canvas**. The step inspector has a *Put these changes on the canvas* button: it writes one record card (chip: run reconciliation / system record) listing how many canvas requirements the run carried, when it ran, the requirement texts, and every file added or updated. The card is an ordinary canvas card — draggable, editable, deletable — and the view jumps to it. Nothing is auto-generated: it only happens when you click, so the projection layer stays read-only by default and the canvas is never flooded. A step that has never run is refused with a plain message.
 

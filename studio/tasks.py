@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from . import projects, sessions, skills, step_run
+from . import board_links, projects, sessions, skills, step_run
 from .paths import ARCH_SCRIPT, WORKSPACE_ROOT
 from .store import now_text
 
@@ -140,6 +140,29 @@ def start_step(project_id: str, step_id: str, payload: dict | None = None) -> di
         record = _TASKS.get(task["id"])
     if record:
         _append(record, f"单步重跑：{skills.skill_info(step_id).get('name', step_id)}。跑完会回到“待确认”，画布意见会一并带上。")
+    return task
+
+
+def start_downstream(project_id: str, step_id: str, payload: dict | None = None) -> dict:
+    """下游范围执行：从某一步开始，把它和依赖它的下游一起跑，确认点照常停下。"""
+    payload = payload or {}
+    steps = board_links.downstream(project_id, step_id)
+    current = active_task_for_project(project_id)
+    if current and current.get("status") in ("queued", "running", "awaiting_confirmation"):
+        raise ValueError("当前还有任务在跑或等您确认，请先确认或停止，再执行下游范围")
+    root = projects.project_root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    if "parse" in steps:
+        detail = projects.get_project(project_id)
+        if not (root / detail.get("brief_file", "inputs/brief.md")).exists():
+            raise ValueError("这一步需要任务书文件，当前项目没有，无法执行")
+    task = start_task(project_id, {"steps": steps, "workers": payload.get("workers")})
+    with _LOCK:
+        record = _TASKS.get(task["id"])
+    if record:
+        names = " → ".join(skills.skill_info(s)["name"] for s in steps)
+        _append(record, f"下游范围执行：共 {len(steps)} 步（{names}）。每到一个确认点会停下来等您确认，不会擅自跳过。")
     return task
 
 

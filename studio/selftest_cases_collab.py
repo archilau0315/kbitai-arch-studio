@@ -10,6 +10,7 @@ from .selftest_support import Ctx, req as _req, wait as _wait, TEST_PROJECT, TIN
 
 RERUN_PROJECT = "selftest-rerun"
 LINKS_PROJECT = "selftest-links"
+DOWN_PROJECT = "selftest-downstream"
 
 
 def part_step_rerun(ctx: Ctx) -> None:
@@ -97,6 +98,50 @@ def part_links(ctx: Ctx) -> None:
     code, fixed = _req(base, "DELETE", f"/api/projects/{LINKS_PROJECT}/links/flow:design-draw")
     check("流程自带的依赖不能删", code != 200 and "自带" in str(fixed), str(fixed)[:110])
     _req(base, "DELETE", f"/api/projects/{LINKS_PROJECT}")
+
+
+def part_downstream(ctx: Ctx) -> None:
+    """下游范围执行：范围由依赖图决定；确认点照常停下；任务在跑时不能再起。"""
+    base = ctx.base
+    check = ctx.check
+    print("3e. 下游范围执行：按依赖图算范围")
+    _req(base, "DELETE", f"/api/projects/{DOWN_PROJECT}")
+    code, created = _req(base, "POST", "/api/projects",
+                         {"name": "自检下游范围", "use_sample": True, "folder": DOWN_PROJECT})
+    check("可创建下游范围用项目",
+          code == 200 and (created.get("project") or {}).get("id") == DOWN_PROJECT, str(created)[:100])
+    code, first = _req(base, "POST", f"/api/projects/{DOWN_PROJECT}/steps/parse/downstream", {})
+    task = first.get("task") or {}
+    tid = task.get("id")
+    check("从第一步往下跑覆盖全部九步",
+          code == 200 and task.get("steps") == ["parse", "strategy", "workshop", "design", "draw",
+                                                "film", "present", "canvas", "check"], str(task.get("steps")))
+
+    stopped = _wait(base, tid, ("awaiting_confirmation", "failed"), 90) if tid else {}
+    check("下游范围会在确认点停下等确认",
+          stopped.get("status") == "awaiting_confirmation" and stopped.get("pending_step") == "parse",
+          str(stopped)[:160])
+    code, busy = _req(base, "POST", f"/api/projects/{DOWN_PROJECT}/steps/film/downstream", {})
+    check("等确认时不能再起下游范围", code != 200 and "确认" in str(busy), str(busy)[:110])
+    if tid:
+        _req(base, "POST", f"/api/tasks/{tid}/cancel", {})
+    # 演示视频没有流程自带的下游，范围只有自己
+    code, single = _req(base, "POST", f"/api/projects/{DOWN_PROJECT}/steps/film/downstream", {})
+    one = single.get("task") or {}
+    check("没有下游时只跑这一步", code == 200 and one.get("steps") == ["film"], str(one.get("steps")))
+    if one.get("id"):
+        _req(base, "POST", f"/api/tasks/{one['id']}/cancel", {})
+    # 自己加一条「演示视频 → 汇报文件」，下游范围应跟着变大
+    _req(base, "POST", f"/api/projects/{DOWN_PROJECT}/links", {"from": "step:film", "to": "step:present"})
+    code, more = _req(base, "POST", f"/api/projects/{DOWN_PROJECT}/steps/film/downstream", {})
+    two = more.get("task") or {}
+    check("加上连线后下游范围跟着变大",
+          code == 200 and two.get("steps") == ["film", "present", "canvas", "check"], str(two.get("steps")))
+    if two.get("id"):
+        _req(base, "POST", f"/api/tasks/{two['id']}/cancel", {})
+    code, unknown = _req(base, "POST", f"/api/projects/{DOWN_PROJECT}/steps/nope/downstream", {})
+    check("不存在的步骤不能起下游范围", code != 200, str(unknown)[:100])
+    _req(base, "DELETE", f"/api/projects/{DOWN_PROJECT}")
 
 
 def part_roles(ctx: Ctx) -> None:

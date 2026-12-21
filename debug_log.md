@@ -860,3 +860,18 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   1. `python -X utf8 -m studio.selftest` → **207/207 通过**（含新增 `part_links` 9 项）。
   2. Playwright 实测通过：默认「解读任务书 → 方案比选」弹出后端原话“接不上…”；换到「汇报文件」加「演示视频 → 汇报文件」成功，toast“已加上这条依赖”，节点徽标 `＋1`，依赖行显示“演示视频 / 演示视频 / 断开”，其余两行标“流程自带”；点“断开”后 toast“已断开这条依赖”、徽标归零。英文下为 “Ports / Upstream dependencies”；390px 无横向溢出；控制台唯一 400 是故意制造类型不符的那次请求，属预期。
   3. 演示项目 `studio/links.json`（断开后的空文件）已删除，8795 服务已停止，临时脚本已清理。
+### 80. 下游范围执行：从这一步往下跑（v0.46.0，M3 第五步）
+- 时间：2026-12-21 23:40
+- 模块：`studio/board_links.py`、`studio/tasks.py`、`studio/server.py`、`studio/web/{board_flow.js,i18n_dict_board.js,i18n_dict_ask.js,index.html}`、`studio/selftest.py`、`studio/selftest_cases_collab.py`、`studio/__init__.py`、`readme.md`
+- 变更：
+  1. **范围算法**：`board_links.downstream(project_id, step_id)` 在连图（流程自带 + 用户自加）上从本步做可达遍历，含本步，按节点 `order` 排序返回步骤号列表；步骤不存在直接报错。只算范围，不碰执行。
+  2. **执行复用**：`tasks.start_downstream()` 先算范围、再按 `start_step` 的同款守卫拒绝“任务在跑 / 等确认”，含 `parse` 时仍要求任务书；随后把范围交给现成的 `start_task({steps})`，并在日志里写清“下游范围执行：共 N 步（A → B → C）”。逐步执行、gate 暂停、意见交办、`step_run` 对账全部沿用，没有第二套执行器。
+  3. **接口**：`POST /api/projects/{pid}/steps/{sid}/downstream`。
+  4. **前端**：检查器按钮行加“从这一步往下跑”，下方提示“从这一步往下跑共 N 步，确认点照常停下”；`downstreamOf()` 在前端用同一张图算范围用于展示；点击弹确认框列出完整链路（模板先进 `t()` 再替换 `{first}/{n}/{names}`，步骤名单独 `t()`，所以英文确认框也是全英文）；确认后才 POST，成功 toast + `schedulePoll()`，取消不发请求。
+  5. **词条**：`从这一步往下跑`、`正在往下跑…`、范围提示正则、确认框模板（含 `\n`）等中英对照。
+  6. **自检**：新增 `part_downstream` 7 项——从 `parse` 起范围覆盖九步、会在 `parse` 确认点停下、等确认时拒起新范围、`film` 无下游时只跑自己、加 `film → present` 后范围变 `film/present/canvas/check`、未知步骤被拒、项目可清理；任务都用 `/api/tasks/{id}/cancel` 收尾，不留后台执行。
+- 验证：
+  1. `python -X utf8 -m studio.selftest` → **214/214 通过**。
+  2. Playwright（演示项目，只验证不真跑）：`演示视频` 初始提示“共 1 步”；在「汇报文件」加 `演示视频 → 汇报文件` 后回到 `演示视频` 提示“共 4 步”；确认框为“将从「演示视频」往下跑 4 步：演示视频 → 汇报文件 → 无限画布成果 → 交付完整性检查。每到一个确认点会停下来等您确认。要开始吗？”，取消后无新任务 toast；英文为 “Run 4 steps from "Presentation video": Presentation video → Presentation package → Infinite canvas → Delivery completeness check.”；随后断开依赖徽标归零，390px 无溢出，控制台无报错。
+  3. 演示项目 `studio/links.json` 已删除、8795 已停止、临时脚本已清理。
+- 备注：本轮**没有**做“只跑变化的部分”——范围内每一步都会真跑，成本控制靠确认框与确认门；失败恢复（从失败那步接着跑）与“上游变更标待更新”是后续两件事。`start_task` 内部会按九步既定顺序重排 steps，因此自加连线即便指向前面的步骤，也不会打乱执行先后，只影响“哪些步被纳入范围”。

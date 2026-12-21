@@ -165,6 +165,9 @@ class StudioHandler(BaseHTTPRequestHandler):
         if len(parts) == 5 and parts[0] == "projects" and parts[2] == "steps" and parts[4] == "rerun" and method == "POST":
             task = tasks.start_step(parts[1], parts[3], self._body())
             return self._json({"ok": True, "task": task})
+        if len(parts) == 5 and parts[0] == "projects" and parts[2] == "steps" and parts[4] == "downstream" and method == "POST":
+            task = tasks.start_downstream(parts[1], parts[3], self._body())
+            return self._json({"ok": True, "task": task})
         if len(parts) == 5 and parts[0] == "projects" and parts[2] == "steps" and parts[4] == "to-canvas" and method == "POST":
             result = step_run.push_to_canvas(parts[1], parts[3])
             return self._json({"ok": True, "card": result.get("card")})

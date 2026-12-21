@@ -3,6 +3,7 @@
 
 import { $, $$, S, api, esc, toast } from "./core.js";
 import { schedulePoll } from "./data.js";
+import { t } from "./i18n.js";
 
 const STEP_TONE = { confirmed: "ok", pending: "wait", done: "wait", rejected: "bad", failed: "bad", cancelled: "idle", not_started: "idle" };
 
@@ -36,6 +37,21 @@ function upstreamOf(nodeId) {
 function extraBadge(n) {
   const extra = (linkData().nodes.find((x) => x.id === n.id) || {}).extra || 0;
   return extra ? `<i class="bf-dep" title="您额外加的依赖">＋${extra}</i>` : "";
+}
+
+// 从这一步沿连线往下能走到哪些步骤（含自己），按流程顺序排；与后端 board_links.downstream 同一套图
+function downstreamOf(ref) {
+  const { links, nodes } = linkData();
+  const seen = new Set([ref]);
+  const queue = ["step:" + ref];
+  while (queue.length) {
+    const cur = queue.shift();
+    links.filter((l) => l.from === cur).forEach((l) => {
+      const sid = String(l.to).slice(5);
+      if (!seen.has(sid)) { seen.add(sid); queue.push(l.to); }
+    });
+  }
+  return nodes.filter((n) => seen.has(n.ref)).sort((a, b) => (a.order || 0) - (b.order || 0));
 }
 
 function nodes() {
@@ -187,8 +203,10 @@ function stepInsp(n) {
     <div class="binsp-sec"><div class="btn-row">
       <a class="btn primary" href="#workbench">去工作台处理这一步</a>
       <button class="btn" data-bf-rerun="${esc(n.ref)}">重跑这一步</button>
+      <button class="btn" data-bf-downstream="${esc(n.ref)}">从这一步往下跑</button>
       ${rel.length ? `<button class="btn" data-bf-card="${esc(rel[0].id)}">定位相关意见</button>` : ""}
-    </div></div>`;
+    </div>
+    <p class="hint">从这一步往下跑共 ${downstreamOf(n.ref).length} 步，确认点照常停下。</p></div>`;
 }
 
 function outputInsp(n) {
@@ -324,6 +342,28 @@ function bindFlow(onChange) {
       toast(e.message, "bad");
       repaint();
     }
+  }));
+  // 下游范围执行：先让用户看清会跑哪几步，再交给后端按依赖图执行
+  $$("[data-bf-downstream]").forEach((b) => b.addEventListener("click", async () => {
+    const scope = downstreamOf(b.dataset.bfDownstream);
+    if (!scope.length) return;
+    const names = scope.map((n) => n.title);
+    const tpl = t("将从「{first}」往下跑 {n} 步：{names}。\n每到一个确认点会停下来等您确认。要开始吗？");
+    const msg = tpl.replace("{first}", t(names[0]))
+      .replace("{n}", String(names.length))
+      .replace("{names}", names.map(t).join(" → "));
+    if (!window.confirm(msg)) return;
+    b.disabled = true;
+    b.textContent = "正在往下跑…";
+    try {
+      await api(`/api/projects/${encodeURIComponent(S.currentId || "")}/steps/${encodeURIComponent(b.dataset.bfDownstream)}/downstream`,
+        { method: "POST", body: {} });
+      toast("已开始往下跑，确认点会停下来等您", "ok");
+      schedulePoll();
+    } catch (e) {
+      toast(e.message, "bad");
+    }
+    repaint();
   }));
   // 左侧“看节点”：直接选中第一个等您确认的步骤节点
   $$("[data-bf-first]").forEach((b) => b.addEventListener("click", () => {

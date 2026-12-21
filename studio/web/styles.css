@@ -215,6 +215,8 @@ html.nav-collapsed .sidebar-foot { display: none; }
   .ask-sel-name { max-width: 100%; }
   .ask-sel-acts { margin-left: 0; }
   .ask-preview, .ask-clarify { margin-left: 0; }
+  .bcmp { left: 8px; right: 8px; width: auto; max-height: 54%; bottom: 8px; }
+  .bcmp-grid { grid-auto-flow: row; grid-auto-columns: auto; }
 }
 
 /* 通用卡片与按钮 */
@@ -514,6 +516,26 @@ html.nav-collapsed .sidebar-foot { display: none; }
 .plugin-card.bad { border-color: #e0b5a6; background: #fdf8f5; }
 .bcard.plugin { border-color: #a9bfd3; }
 .bcard.plugin .bcard-head { background: #eef3f8; }
+/* 候选版本：虚线边框表示“还没采纳”，与左边的原件成对出现 */
+.bcard.candidate { width: 320px; border-style: dashed; border-color: #c8a561; background: #fffdf6; }
+.bcard.candidate .bcard-head { background: #fdf7e8; }
+.bcard.cand-adopted { border-style: solid; border-color: #b9d7bd; background: #f8fcf8; }
+.bcard.cand-dropped { opacity: 0.55; }
+/* 并排比较：只读面板，贴在画布右下、命令条上方 */
+.bcmp { position: absolute; z-index: 8; right: 14px; bottom: 14px; width: min(620px, 94%); max-height: 62%; overflow: auto;
+  border: 1px solid #e0d0bb; border-radius: 12px; background: rgba(255, 253, 249, 0.98); box-shadow: 0 10px 28px rgba(34, 28, 20, 0.16); font-size: 12px; }
+.bcmp-bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #efe3d3; }
+.bcmp-bar .hint { font-size: 10.5px; color: var(--muted); }
+.bcmp-bar .btn { margin-left: auto; padding: 3px 9px; font-size: 11.5px; }
+.bcmp-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; padding: 9px 10px; }
+.bcmp-col { padding: 7px 8px; border: 1px solid #eadfce; border-radius: 10px; background: #fff; }
+.bcmp-head { margin-bottom: 4px; }
+.bcmp-title { font-weight: 700; color: var(--ink); margin-bottom: 5px; }
+.bcmp-row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; color: var(--muted); }
+.bcmp-row b { color: var(--ink); font-weight: 600; }
+.bcmp-diff { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 7px 10px 9px; border-top: 1px dashed #efe3d3; color: var(--muted); }
+.bcmp-diff b { color: var(--ink); margin-left: 4px; }
+.bcmp-diff i { font-style: normal; font-size: 11px; color: #7a4a26; background: #fdf7e8; padding: 1px 6px; border-radius: 999px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plugin-result { margin: 0; padding: 12px 14px; background: #faf6ef; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 13px; line-height: 1.75; color: var(--ink); white-space: pre-wrap; word-break: break-word; max-height: 420px; overflow: auto; }
 @media (max-width: 1120px) {
   .kb-columns { grid-template-columns: 1fr; }

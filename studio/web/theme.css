@@ -196,6 +196,12 @@
 [data-theme="dark"] .ask-clarify { background: rgba(201, 153, 106, 0.14); border-color: #43525f; }
 [data-theme="dark"] .ask-risk { background: rgba(255, 255, 255, 0.08); }
 [data-theme="dark"] .bcard.ctx { outline-color: #c9996a; }
+[data-theme="dark"] .bcard.candidate { background: #2a2620; border-color: #6a5a3a; }
+[data-theme="dark"] .bcard.candidate .bcard-head { background: #332d24; }
+[data-theme="dark"] .bcard.cand-adopted { background: #22301f; border-color: #4c6b4f; }
+[data-theme="dark"] .bcmp { background: rgba(30, 27, 23, 0.98); border-color: #43525f; }
+[data-theme="dark"] .bcmp-col { background: #241f1a; border-color: #43525f; }
+[data-theme="dark"] .bcmp-diff i { background: rgba(201, 153, 106, 0.16); color: #e0b98c; }
 
 /* ---------- 高对比：白底黑线，去掉阴影，字重加强 ---------- */
 [data-theme="contrast"] {
@@ -329,3 +335,8 @@
 [data-theme="contrast"] .ask-risk { background: #fff; border: 1px solid #000; }
 [data-theme="contrast"] .ask-sel-acts .btn.on { background: #000; border-color: #000; color: #fff; }
 [data-theme="contrast"] .bcard.ctx { outline-color: #000; }
+[data-theme="contrast"] .bcard.candidate { background: #fff; border: 2px dashed #000; }
+[data-theme="contrast"] .bcard.cand-adopted { border-style: solid; }
+[data-theme="contrast"] .bcmp { background: #fff; border: 2px solid #000; }
+[data-theme="contrast"] .bcmp-col { background: #fff; border-color: #000; }
+[data-theme="contrast"] .bcmp-diff i { background: #fff; border: 1px solid #000; color: #000; }

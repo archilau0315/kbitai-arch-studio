@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, aigen, backup, board, board_groups, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, tasks, templates, vision, webimport
+from . import __version__, aigen, backup, board, board_candidate, board_groups, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, tasks, templates, vision, webimport
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 # Windows 的注册表常把 .js 认成 text/plain，浏览器会拒绝加载 ES 模块，这里显式指定
@@ -236,6 +236,16 @@ class StudioHandler(BaseHTTPRequestHandler):
             return self._json({"ok": True, **board_groups.delete_group(parts[1], parts[4])})
         if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and parts[5] == "ask" and method == "POST":
             return self._json({"ok": True, **board.ask_ai(parts[1], parts[4])})
+        if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and parts[5] == "candidates" and method == "POST":
+            return self._json({"ok": True, **board_candidate.add_candidate(
+                parts[1], parts[4], str(self._body().get("text") or ""))})
+        if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "candidates" and method == "POST":
+            if parts[5] == "adopt":
+                return self._json({"ok": True, **board_candidate.adopt(parts[1], parts[4])})
+            if parts[5] == "drop":
+                return self._json({"ok": True, **board_candidate.drop(parts[1], parts[4])})
+        if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "compare" and method == "POST":
+            return self._json({"ok": True, **board_candidate.compare(parts[1], self._body().get("ids") or [])})
         if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and parts[5] == "dispatch" and method == "POST":
             body = self._body()
             return self._json({"ok": True, **board.dispatch_note(parts[1], parts[4], str(body.get("step_id") or ""))})

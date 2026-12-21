@@ -110,6 +110,51 @@ def part_board(ctx: Ctx) -> None:
     _board_ref_and_layout(ctx)
 
 
+def part_candidates(ctx: Ctx) -> None:
+    """候选版本与并排比较：全程不调模型，采纳也只是打标、原件不被覆盖。"""
+    base = ctx.base
+    check = ctx.check
+    src_text = "自检：入口雨棚太重\n希望更轻\n保留檐口比例"
+    code, made = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {
+        "text": src_text, "role_id": "form", "x": 200, "y": 200})
+    src = (made.get("card") or {}).get("id", "")
+    check("候选前置：建一张意见卡", code == 200 and bool(src), str(made.get("error", "")))
+    code, cand = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{src}/candidates", {})
+    card = cand.get("card") or {}
+    cid = card.get("id", "")
+    check("生成候选：类型/父卡/并排坐标正确",
+          code == 200 and card.get("type") == "candidate" and card.get("parent_id") == src
+          and float(card.get("x", 0)) > 200 and card.get("text") == src_text, str(cand.get("error", "")))
+    code, again = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{cid}/candidates", {})
+    check("候选卡不能再建候选", code == 400, str(again.get("error", "")))
+    code, cmp1 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/compare", {"ids": [src, cid]})
+    diff = cmp1.get("diff") or {}
+    check("并排比较：两张卡 + 行级差异",
+          code == 200 and len(cmp1.get("items") or []) == 2 and diff.get("same") == 3
+          and diff.get("only_a") == 0 and diff.get("only_b") == 0, str(cmp1.get("error", "")))
+    code, cmp_bad = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/compare", {"ids": [src]})
+    check("比较至少需要两张卡", code == 400, str(cmp_bad.get("error", "")))
+    code, adopt = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/candidates/{cid}/adopt", {})
+    cards = {c.get("id"): c for c in (adopt.get("cards") or [])}
+    check("采纳候选：候选打标 + 原件只标注不改文字",
+          code == 200 and cards.get(cid, {}).get("status") == "adopted"
+          and cards.get(src, {}).get("superseded_by") == cid
+          and cards.get(src, {}).get("text") == src_text, str(adopt.get("error", "")))
+    code, cand2 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{src}/candidates", {})
+    card2 = cand2.get("card") or {}
+    cid2 = card2.get("id", "")
+    check("多版候选并排不重叠（第二版更靠右）",
+          code == 200 and float(card2.get("x", 0)) > float(card.get("x", 0)), str(card2.get("x")))
+    code, dropped = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/candidates/{cid2}/drop", {})
+    check("丢弃候选：状态为 dropped", code == 200 and (dropped.get("card") or {}).get("status") == "dropped",
+          str(dropped.get("error", "")))
+    code, bad = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/candidates/{src}/adopt", {})
+    check("非候选卡不能采纳", code == 400, str(bad.get("error", "")))
+    for x in (cid2, cid, src):
+        if x:
+            _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{x}")
+
+
 def _board_ref_and_layout(ctx: Ctx) -> None:
     """意见卡关联图纸/成果 + 按方案分区一键整理。"""
     base = ctx.base

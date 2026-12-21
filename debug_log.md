@@ -743,3 +743,22 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   5. 点流程节点 → “已选中：步骤节点 解读任务书 问这一步 改这一步”，关掉检查器后命令条自动隐藏。
   6. 英文为 “Selected: / Image card / Ask about this / Change this / Clear selection”；深色 `.ask-sel` 为 `rgba(201,153,106,.14)`、高对比白底黑框；390px 下命令条换行到 76px 高、页面无横向溢出（`scrollW=390=clientW`）；全程无控制台错误。
 - 备注：M2 门禁（选中感知命令条 / 意图预览 / 低置信澄清）第一增量完成，验收核心“选中成果 → 生成非覆盖候选整条链路不离开画布”已满足；剩余“选中即出候选卡片”的快捷动作与比较视图留到下一增量。首版澄清规则只覆盖“图片/确认”，实测发现插件结果卡上说短句会直接聊天，遂把“选中对象优先”从 `is_output` 放宽到任意选中卡片。
+
+### 73. 候选版本与并排比较（v0.39.0，M2 第二增量）
+- 时间：2026-12-21 18:10
+- 模块：`studio/board_candidate.py`（新建）、`studio/server.py`、`studio/selftest.py`、`studio/selftest_cases_collab.py`、`studio/web/board_compare.js`（新建）、`board.js`、`board_card.js`、`board_bind.js`、`ask.js`、`core.js`、`styles.css`、`theme.css`、`i18n_dict_ask.js`、`index.html`、`studio/__init__.py`、`readme.md`
+- 变更：
+  1. **新模块**：候选生成 / 采纳 / 丢弃 / 本地比较拆到 `board_candidate.py`（约 150 行），复用 `board.py` 的 `_root/_load/_save/_result/_clamp` 与 `now_text`，主模块不再膨胀。
+  2. **生成候选**：`add_candidate()` 复制原件文字（可带初始文本）生成 `type=candidate` 卡，`parent_id` 指向原件，并排放在原件右侧（每版 +360px，依次右移不重叠），继承专业与关联图纸；候选卡本身不许再建候选，无文字卡拒绝。
+  3. **采纳只打标**：`adopt()` 把候选标为 `adopted`（“已采纳的新版本”），原件加 `superseded_by / superseded_at` 并显示“已出新版本（仅标注）”，**原件文字与正式成果文件一个字都不改**；`drop()` 只置 `dropped`，已丢弃的候选不能再采纳。
+  4. **只读比较**：`compare(ids)` 取 2~3 张卡，返回类型/专业/状态/字数/关联，以及行级差异（相同行 / 只在左 / 只在右 + 各一条样例），全程不调模型、零费用。
+  5. **接口**：`POST .../board/cards/{id}/candidates`、`POST .../board/candidates/{id}/adopt|drop`、`POST .../board/compare`，路径按段匹配，与既有画布路由同风格。
+  6. **前端**：`board_card.js` 新增 `candidateCard()`（原件名、就地编辑、`采纳这一版 / 和原件比较 / 丢弃 / 编辑`，已采纳/已丢弃各有对应按钮组）；`board_compare.js` 出右下浮层比较面板；`board.js` 导出 `openCompare(ids)`；`board_bind.js` 绑采纳 / 丢弃 / 比较；`ask.js` 在“改这张”且草稿为空时调 `makeCandidate()`，一次点击并排生成候选并进入编辑态。
+  7. **样式与词条**：新增 `.bcard.candidate / .cand-adopted / .cand-dropped`、`.bcmp*` 与深色、高对比、680px 断点规则；补约 25 条中英词条；版本升 `0.39.0`，页脚“候选版本与并排比较”，README 新增“当前阶段”、v0.38 降为“上一阶段”。
+- 验证：
+  1. 自检：`python -X utf8 -m studio.selftest` **180/180 通过**（新增 9 项：候选前置、生成候选字段与并排坐标、候选不能再建候选、两张比较 + 行级差异、比较至少两张、采纳后原件只标注不改字、丢弃、非候选不能采纳、多版候选不重叠）。
+  2. Playwright（1440×900）：点卡片 → 命令条出“改这张” → 点击并排生成候选（`parent` 正确、`x=560`、直接进编辑态）→ 改文字保存（原件仍是原三行）→ 点“和原件比较”出两列面板，`相同行 2 / 只在左 1 / 只在右 1`，样例“改成轻钢悬挑 / 希望更轻”，原件文字未被改。
+  3. 采纳后候选为 `cand-adopted`（“已采纳（原件未改动）”），原件头出现“已出新版本（仅标注）”且文字不变；再生成第二版并丢弃 → `cand-dropped`（“已丢弃”），第二版 `x=920` 不压住第一版。
+  4. 英文下比较面板为 “Side by side / Read-only; nothing is changed / Close compare”；深色列底色 `rgb(36,31,26)`、高对比白底；390px 下面板宽 334px、右缘 359px、页面无横向溢出；控制台无报错。
+  5. 测试卡片与演示画布数据已还原（`git checkout -- projects/riverfront-creative-center/studio/board.json`）。
+- 备注：初版把多版候选按 y+40 叠放，实测第二版几乎完全盖住第一版（连按钮都点不到），改为按 x+360 依次右排，并在自检里加了一条“多版候选不重叠”防止回退。整条链路全部走本地接口，不触发模型调用、不产生费用。

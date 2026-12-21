@@ -4,7 +4,21 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：选中感知的统一命令条（v0.38.0，2026-12-21）
+## 当前阶段：候选版本与并排比较（v0.39.0，2026-12-21）
+
+> **English brief** — A selected card can now grow a **candidate version** instead of overwriting anything. Press *Change this* with an empty input and the board copies the card into an editable **candidate** placed beside the original (360px to the right, so several versions sit side by side instead of stacking). Edit it in place, press *Compare with original* to open a read-only **side-by-side panel**: discipline, status, word count, linked drawing for each version, plus a line-level diff (*same lines / only on the left / only on the right* with one sample line each). *Adopt this version* only **labels** the candidate as adopted and marks the original as “new version exists (label only)” — the original text is never rewritten, no official output is touched; *Drop* merely marks a candidate discarded and it can still be deleted. Candidates never ask the model, so nothing is billed. Works in Chinese/English, three themes, and at 390px without horizontal overflow.
+
+本轮（v0.39.0）让“改这张”落成可以并排挑选的候选，而不是覆盖原件：
+
+- **选中即出候选**：选中一张卡点`改这张`（输入框留空），画布在原件右侧并排复制出一版**候选卡**（虚线浅黄、标“候选版本（待采纳）”），并且直接进入编辑态，改完点`保存修改`。
+- **多版并排不重叠**：第二、第三版候选依次再往右排（每版 360px），不会互相盖住，最多三版可以一起比较。
+- **并排比较（只读）**：候选卡上点`和原件比较`，右下浮出比较面板——每版一列，列出专业、状态、字数、关联图纸，下方给出**行级差异**：`相同行 / 只在左 / 只在右`，并各给一条样例；面板只读，不改任何文字和文件。
+- **采纳只打标**：点`采纳这一版`确认后，候选标为“已采纳（原件未改动）”，原件头上一行加“已出新版本（仅标注）”，**原件文字一个字都不改**，正式成果文件也不动。
+- **丢弃可复原**：`丢弃`只是把这个候选标成“已丢弃的候选”，随时可以再`删除`，不影响原件。
+- **后端**：新增 `studio/board_candidate.py`（生成候选 / 采纳 / 丢弃 / 本地比较），接口 `POST .../board/cards/{id}/candidates`、`POST .../board/candidates/{id}/adopt`、`POST .../board/candidates/{id}/drop`、`POST .../board/compare`；比较全程不调模型。自检新增 9 项，共 180 项全部通过。
+- **适配**：中英文词条补齐，三主题（浅色 / 深色 / 高对比）与 390px 窄屏实测通过，控制台无报错。
+
+## 上一阶段：选中感知的统一命令条（v0.38.0，2026-12-21）
 
 > **English brief** — Selecting anything on the canvas now feeds the bottom command bar. Click a card or a step node and a strip appears showing **what** is selected with one-tap intents: *Ask about this / Change this / Compare these* (two or more) / *Clear selection*. The router receives the selection, binds the target, inherits the card's discipline when no keyword matches, and treats a short imperative on a selected output as an **adjustment**. Before acting it returns an **intent preview** — discipline, intent, target, and what will be touched: *new candidate only, official outputs untouched*, *uses image generation*, *needs your confirmation*, *answer only*, *references the drawing but never overwrites it*. When a high-cost action is uncertain the bar **asks instead of acting**, offering at most two intent candidates plus “use the detected intent”. Selecting an image card auto-associates it as the drawing to change, so the project, discipline and reference are never re-picked. Works in Chinese/English, three themes and at 390px width.
 

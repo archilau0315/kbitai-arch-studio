@@ -77,7 +77,8 @@ function opinionCard(c) {
       <div class="bcard-actions"><button class="btn primary" data-bd-save="${esc(c.id)}">保存修改</button><button class="btn" data-bd-cancel="${esc(c.id)}">取消</button></div>`;
   }
   const meta = [!reply && c.ref_title ? `关联：${esc(c.ref_title)}` : "", c.role_name ? `AI 员工：${esc(c.role_name)}` : "",
-    c.dispatch_step ? `已交给工作台：${esc(c.dispatch_step_name || c.dispatch_step)}` : "", c.intent_at ? "已加为主创约束" : "", c.at ? esc(c.at) : ""].filter(Boolean).join(" · ");
+    c.dispatch_step ? `已交给工作台：${esc(c.dispatch_step_name || c.dispatch_step)}` : "", c.intent_at ? "已加为主创约束" : "",
+    c.superseded_by ? "<span>已出新版本（仅标注）</span>" : "", c.at ? esc(c.at) : ""].filter(Boolean).join(" · ");
   const ask = `<button class="btn primary" data-bd-ask="${esc(c.id)}" ${S.boardAsk[c.id] ? "disabled" : ""}>${S.boardAsk[c.id] ? "AI 回应中…" : (reply ? "再请 AI 回应" : "请 AI 回应")}</button>`;
   return cardShell(c, "opinion", reply && reply.status === "confirmed" ? "green" : "amber",
     c.label || "用户提出", meta, body + confirmBar(c, reply) + `
@@ -94,12 +95,36 @@ function replyCard(c) {
       <div class="bcard-actions"><button class="btn primary" data-bd-save="${esc(c.id)}">保存修改</button><button class="btn" data-bd-cancel="${esc(c.id)}">取消</button></div>`;
   }
   const meta = [c.role_name ? `AI 员工：${esc(c.role_name)}` : "", c.model_name ? `模型：${esc(c.model_name)}` : "",
-    c.status === "confirmed" ? "已带入后续 AI 对话" : "", c.edited ? "含手动修改" : "", c.at ? esc(c.at) : ""].filter(Boolean).join(" · ");
+    c.status === "confirmed" ? "已带入后续 AI 对话" : "", c.edited ? "含手动修改" : "",
+    c.superseded_by ? "<span>已出新版本（仅标注）</span>" : "", c.at ? esc(c.at) : ""].filter(Boolean).join(" · ");
   const main = c.status === "confirmed"
     ? `<span class="chip green">已确认（用户）</span>`
     : `<button class="btn primary" data-bd-confirm="${esc(c.id)}">确认采用</button>`;
   return cardShell(c, "reply", c.status === "confirmed" ? "green" : "amber", c.label || "AI 建议（待确认）", meta,
     body + `<div class="bcard-actions">${main}${moreBtn(c.id, true)}</div>${more}`);
+}
+
+function candidateCard(c) {
+  const parent = (S.board || []).find((x) => x.id === c.parent_id);
+  const adopted = c.status === "adopted";
+  const dropped = c.status === "dropped";
+  let body = `<div class="bcard-text">${esc(c.text || "")}</div>`;
+  if (S.boardEditing[c.id]) {
+    body = `<textarea class="textarea" data-bd-edit-text="${esc(c.id)}" maxlength="2500">${esc(c.text || "")}</textarea>
+      <div class="bcard-actions"><button class="btn primary" data-bd-save="${esc(c.id)}">保存修改</button><button class="btn" data-bd-cancel="${esc(c.id)}">取消</button></div>`;
+  }
+  const meta = [parent ? `<span>原件：</span>${esc(parent.title || parent.label || "")}` : "",
+    c.role_name ? `AI 员工：${esc(c.role_name)}` : "", c.at ? esc(c.at) : ""].filter(Boolean).join(" · ");
+  const cmp = `<button class="btn" data-bd-cmp="${esc(c.id)}" data-bd-cmp2="${esc(c.parent_id || "")}">和原件比较</button>`;
+  const acts = dropped
+    ? `<span class="chip slate">已丢弃</span><button class="btn" data-bd-del="${esc(c.id)}">删除</button>`
+    : adopted
+      ? `<span class="chip green">已采纳（原件未改动）</span>${cmp}`
+      : `<button class="btn primary" data-bd-adopt="${esc(c.id)}">采纳这一版</button>${cmp}
+         <button class="btn" data-bd-drop="${esc(c.id)}">丢弃</button>
+         <button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>`;
+  return cardShell(c, "candidate", adopted ? "green" : dropped ? "slate" : "amber",
+    c.label || "候选版本（待采纳）", meta, body + `<div class="bcard-actions">${acts}</div>`);
 }
 
 function pluginCard(c) {
@@ -113,6 +138,7 @@ function cardShell(c, kind, chipCls, labelText, meta, body, extraHead) {
   let cls = "bcard " + kind;
   if (c.status === "confirmed") cls += " confirmed";
   if (c.status === "resolved") cls += " resolved";
+  if (c.type === "candidate") cls += " cand-" + (c.status || "draft");
   if (S.boardCtx === c.id) cls += " ctx";
   const x = Number(c.x) || 0;
   const y = Number(c.y) || 0;
@@ -130,6 +156,7 @@ function renderBoardCard(c) {
   const t = c.type;
   if (t === "image") return imageCard(c);
   if (t === "reply") return replyCard(c);
+  if (t === "candidate") return candidateCard(c);
   if (t === "plugin") return pluginCard(c);
   return opinionCard(c);
 }

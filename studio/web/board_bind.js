@@ -1,7 +1,7 @@
 // 协作画布的指针与表单交互。
 
 import { $, $$, S, api, toast } from "./core.js";
-import { applyBoard, applyBoardView, askBoardCard, loadBoardAssets, loadBoardPlugins, renderCollab } from "./board.js";
+import { applyBoard, applyBoardView, askBoardCard, loadBoardAssets, loadBoardPlugins, openCompare, renderCollab } from "./board.js";
 
 let selBound = false;
 
@@ -309,6 +309,27 @@ function bindCollab() {
     updateStatus(b.dataset.bdResolve, next, next === "resolved" ? "已标为已解决" : "意见卡已重新打开");
   }));
   $$("[data-bd-del]").forEach((b) => b.addEventListener("click", () => removeCard(b.dataset.bdDel)));
+  // 候选版本：采纳只打标、原件不改；丢弃只是标记；比较走只读面板
+  $$("[data-bd-adopt]").forEach((b) => b.addEventListener("click", async () => {
+    if (!window.confirm("采纳这一版候选吗？原件内容不会被覆盖，只会标注“已出新版本”。")) return;
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/candidates/${encodeURIComponent(b.dataset.bdAdopt)}/adopt`, { method: "POST", body: {} });
+      applyBoard(data);
+      renderCollab();
+      toast("已采纳这一版（原件未改动，只做了标注）", "ok");
+    } catch (e) { toast(e.message, "bad"); }
+  }));
+  $$("[data-bd-drop]").forEach((b) => b.addEventListener("click", async () => {
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/candidates/${encodeURIComponent(b.dataset.bdDrop)}/drop`, { method: "POST", body: {} });
+      applyBoard(data);
+      renderCollab();
+      toast("已丢弃这版候选（可随时删除）", "ok");
+    } catch (e) { toast(e.message, "bad"); }
+  }));
+  $$("[data-bd-cmp]").forEach((b) => b.addEventListener("click", () => {
+    openCompare([b.dataset.bdCmp, b.dataset.bdCmp2]);
+  }));
 }
 
 export { bindCollab };

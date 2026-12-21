@@ -3,7 +3,7 @@
 import { $, S, api, esc, toast } from "./core.js";
 import { t, tx } from "./i18n.js";
 import { showPage } from "./nav.js";
-import { applyBoard, askBoardCard } from "./board.js";
+import { applyBoard, askBoardCard, openCompare, renderCollab } from "./board.js";
 import { refreshProject, schedulePoll } from "./data.js";
 import { loadInbox } from "./inbox.js";
 
@@ -217,6 +217,29 @@ function actionOf(hint) {
   return INTENT_ACTION[hint] || (ACTION_LABELS[hint] ? hint : "");
 }
 
+// “改这张”没写要求时：并排复制出一版候选草稿，直接改右边，不覆盖原件
+let candBusy = false;
+
+async function makeCandidate(cardId) {
+  if (!S.currentId || candBusy) return;
+  candBusy = true;
+  try {
+    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(cardId)}/candidates`, {
+      method: "POST", body: {},
+    });
+    applyBoard(data);
+    const cid = (data.card || {}).id;
+    if (cid) { S.boardCtx = cid; S.boardEditing[cid] = true; }
+    renderCollab();
+    window.dispatchEvent(new CustomEvent("kbitai:selchange"));
+    toast("已并排生成候选版本：直接改右侧这张，改完点“采纳这一版”", "ok");
+  } catch (e) {
+    toast(e.message, "bad");
+  } finally {
+    candBusy = false;
+  }
+}
+
 async function sendAsk(actionHint) {
   const text = (S.askDraft || "").trim();
   if (S.askBusy) return;
@@ -310,8 +333,22 @@ function mountAsk() {
     const ib = e.target.closest ? e.target.closest("[data-ask-intent]") : null;
     if (ib) {
       const intent = ib.dataset.askIntent;
-      S.askIntent = S.askIntent === intent ? "" : intent;
+      const sel = selectionOf();
       const has = (S.askDraft || "").trim();
+      // 改这张：没写要求时并排出一版候选草稿；写了要求就按“调整”发出去
+      if (intent === "adjust" && !has && sel && sel.kind === "card" && sel.id && sel.type !== "candidate") {
+        makeCandidate(sel.id);
+        return;
+      }
+      // 和它比较：只读面板，不动任何卡片
+      if (intent === "compare") {
+        const ids = (S.boardPick || []).slice();
+        if (!ids.length && S.boardCtx) ids.push(S.boardCtx);
+        if (ids.length < 2) return toast("请先框选两张以上卡片再比较", "bad");
+        openCompare(ids);
+        return;
+      }
+      S.askIntent = S.askIntent === intent ? "" : intent;
       renderAsk();
       if (has) sendAsk(S.askIntent);
       else focusAsk();

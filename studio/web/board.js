@@ -7,6 +7,7 @@ import { renderBoardCard } from "./board_card.js";
 import { bindFlow, boardFlowHtml, boardInspHtml } from "./board_flow.js";
 import { bindGroups, boardBatchHtml, groupLayerHtml } from "./board_group.js";
 import { bindMini, boardMiniHtml } from "./board_minimap.js";
+import { bindCompare, boardCompareHtml } from "./board_compare.js";
 import { boardSideHtml, renderZones } from "./board_zone.js";
 import { selectProject } from "./data.js";
 import { createAndStart, renderNewProjectForm, sampleRun } from "./workbench.js";
@@ -208,6 +209,7 @@ function renderCollab() {
         ${boardFlowHtml()}
         ${boardInspHtml()}
         ${boardBatchHtml()}
+        ${boardCompareHtml()}
         ${boardMiniHtml()}
       </div>
     </div>`);
@@ -218,7 +220,23 @@ function renderCollab() {
   bindCollab();
   bindFlow(renderCollab);
   bindGroups(renderCollab);
+  bindCompare(renderCollab);
   bindMini(renderCollab);
+}
+
+// 并排比较：拿 2~3 张卡的字段和行级差异（本地算，不调模型）
+async function openCompare(ids) {
+  const list = (ids || []).filter(Boolean);
+  if (list.length < 2) return toast("请先框选两张以上卡片再比较", "bad");
+  if (!S.currentId) return;
+  try {
+    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/compare`, {
+      method: "POST", body: { ids: list },
+    });
+    S.boardCmp = { items: data.items || [], diff: data.diff || {} };
+    renderCollab();
+    toast("已打开并排比较（只读，不改任何文件）", "ok");
+  } catch (e) { toast(e.message, "bad"); }
 }
 
 async function askBoardCard(cid) {
@@ -289,4 +307,4 @@ function bindBoardPointer() {
   });
 }
 
-export { applyBoard, applyBoardView, askBoardCard, bindBoardPointer, drawBoardLines, loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, renderBoardCard, renderCollab };
+export { applyBoard, applyBoardView, askBoardCard, bindBoardPointer, drawBoardLines, loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, openCompare, renderBoardCard, renderCollab };

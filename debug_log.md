@@ -302,3 +302,10 @@
 - 接口：`POST /api/projects/<pid>/board/plugins/<plugin_id>/run`，先调用 `plugins.run_plugin`（自然继承停用/不健康/异常的中文提示），成功后再把结果作为卡片落到画布，返回 `run`、`card`、`cards`。
 - 前端协作画布：加载画布时同步拉取已启用且健康的插件列表；工具栏新增“插件面板（数量）”按钮，展开显示插件按钮与权限说明；点运行后刷新画布并提示结果卡片位置；渲染新增插件卡片样式（蓝灰标题栏、chip `slate`），提供“编辑/删除”按钮，不提供确认采用之类会改变正式状态的按钮。
 - 验证：`python -m studio.selftest` 通过 134 项（新增 4 项：画布运行插件生成“插件结果”卡片且文字含交付清单、卡片可手动编辑、插件停用后画布接口返回 400 并提示“停用”、卡片可删除）；前端 JS 语法检查通过。
+
+### 39. 修复 README 成果链接的失效绝对路径
+- 时间：2026-12-21
+- 模块：`README.md`（文档链接，不涉及运行代码）
+- 变更：换机后工作区路径已从 `g:\Archilau\Aidev\kbitai` 变为 `e:\works\Aidev\kbitai-arch-studio`，README 中 10 处绝对链接（`computer:///` 8 处、`file:///` 2 处）仍指向旧盘符，点击全部打不开。统一替换为新路径前缀：`computer:///e:/works/Aidev/kbitai-arch-studio/`、`file:///e:/works/Aidev/kbitai-arch-studio/`。
+- 验证：脚本遍历全仓库所有 `.md` 的链接目标并逐个 `Test-Path`，结果 0 处缺失；全仓库再检索 `g:/Archilau`、`g:\Archilau` 均为 0 命中，旧路径已彻底清除。链接语义与目标文件均未改动，只改了路径前缀。
+- 备注：今后移动工作区目录，只需批量替换 README 中的绝对路径前缀，其余文档使用相对链接（`交接说明.md`、`.trae/skills/...`）不受影响。

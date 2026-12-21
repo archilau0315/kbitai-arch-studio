@@ -8,8 +8,8 @@
 
 主创设计师已确认“开工”。阶段 1（本地优先工作台底座 + 模型网关 + 分步确认）已用示例任务书完整跑通 9 个步骤并通过验证；同时启动阶段 2 第一批：AI 员工角色卡与对话。计划文档与对齐结论见：
 
-- [项目开发计划 V0.3 原则对齐稿（Word 版）](computer:///g:/Archilau/Aidev/kbitai/项目开发计划_v0.3.docx)
-- [项目开发计划 V0.3 原则对齐稿（Markdown 源稿）](file:///g:/Archilau/Aidev/kbitai/项目开发计划_v0.3.md)
+- [项目开发计划 V0.3 原则对齐稿（Word 版）](computer:///e:/works/Aidev/kbitai-arch-studio/项目开发计划_v0.3.docx)
+- [项目开发计划 V0.3 原则对齐稿（Markdown 源稿）](file:///e:/works/Aidev/kbitai-arch-studio/项目开发计划_v0.3.md)
 - 核心定位：应用是 **AI 辅助助手**，绝不替代用户决策；关键结论与方案均标“AI 建议”，用户确认后生效；画布以人机协作为核心；所有 AI 内容可编辑、可覆盖（详见计划 1.6、3.8）。
 - 计划要点：8 个阶段（0~7）、约 12 周净开发 + 1 周春节/机动缓冲、P0/P1/P2 优先级、18 条风险应对、16 条最终验收项。
 
@@ -70,19 +70,19 @@ python .trae\skills\arch-concept-design\scripts\arch.py doctor
 
 | 成果 | 文件链接 |
 | --- | --- |
-| 标准化汇报 PPTX（41 页） | [design_report.pptx](computer:///g:/Archilau/Aidev/kbitai/projects/riverfront-creative-center/presentation/design_report.pptx) |
-| 离线网页成果展示页 | [report.html](computer:///g:/Archilau/Aidev/kbitai/projects/riverfront-creative-center/presentation/report.html) |
-| 无限画布（可拖拽/标注/缩放） | [canvas/index.html](computer:///g:/Archilau/Aidev/kbitai/projects/riverfront-creative-center/canvas/index.html) |
-| 方案比选说明 | [comparison.md](computer:///g:/Archilau/Aidev/kbitai/projects/riverfront-creative-center/comparison/comparison.md) |
-| 推荐方案 A 说明 | [summary.md](computer:///g:/Archilau/Aidev/kbitai/projects/riverfront-creative-center/directions/A/summary.md) |
+| 标准化汇报 PPTX（41 页） | [design_report.pptx](computer:///e:/works/Aidev/kbitai-arch-studio/projects/riverfront-creative-center/presentation/design_report.pptx) |
+| 离线网页成果展示页 | [report.html](computer:///e:/works/Aidev/kbitai-arch-studio/projects/riverfront-creative-center/presentation/report.html) |
+| 无限画布（可拖拽/标注/缩放） | [canvas/index.html](computer:///e:/works/Aidev/kbitai-arch-studio/projects/riverfront-creative-center/canvas/index.html) |
+| 方案比选说明 | [comparison.md](computer:///e:/works/Aidev/kbitai-arch-studio/projects/riverfront-creative-center/comparison/comparison.md) |
+| 推荐方案 A 说明 | [summary.md](computer:///e:/works/Aidev/kbitai-arch-studio/projects/riverfront-creative-center/directions/A/summary.md) |
 
 ### 三个设计方向
 
 | 编号 | 方案名 | 核心思路 | 演示视频 |
 | --- | --- | --- | --- |
-| A | 曲水云院（推荐） | 低层围合院落 + 中央水院 + 月洞门，白墙木格栅灰瓦的新江南气质 | [A 视频](computer:///g:/Archilau/Aidev/kbitai/projects/riverfront-creative-center/directions/A/film/design_film.mp4) |
-| B | 双翼叠台 | 南北双翼板式 + 退台露台 + 中央下沉花园与连桥，云白铝板的现代气质 | [B 视频](computer:///g:/Archilau/Aidev/kbitai/projects/riverfront-creative-center/directions/B/film/design_film.mp4) |
-| C | 创意聚落 | 多个小体量沿创意主街分布 + 口袋庭院，红砖与耐候钢的工业记忆 | [C 视频](computer:///g:/Archilau/Aidev/kbitai/projects/riverfront-creative-center/directions/C/film/design_film.mp4) |
+| A | 曲水云院（推荐） | 低层围合院落 + 中央水院 + 月洞门，白墙木格栅灰瓦的新江南气质 | [A 视频](computer:///e:/works/Aidev/kbitai-arch-studio/projects/riverfront-creative-center/directions/A/film/design_film.mp4) |
+| B | 双翼叠台 | 南北双翼板式 + 退台露台 + 中央下沉花园与连桥，云白铝板的现代气质 | [B 视频](computer:///e:/works/Aidev/kbitai-arch-studio/projects/riverfront-creative-center/directions/B/film/design_film.mp4) |
+| C | 创意聚落 | 多个小体量沿创意主街分布 + 口袋庭院，红砖与耐候钢的工业记忆 | [C 视频](computer:///e:/works/Aidev/kbitai-arch-studio/projects/riverfront-creative-center/directions/C/film/design_film.mp4) |
 
 每个方案均包含：总平面图、地下一层平面图、各层平面图、屋顶平面图、四向立面图、两个剖面图（共 15~17 张 A3 图纸）、2 张场地鸟瞰 + 3 张关键空间效果图、设计演示视频、合规校核表与方案说明。
 

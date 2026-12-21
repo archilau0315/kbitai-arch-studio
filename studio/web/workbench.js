@@ -184,24 +184,26 @@ function inferName(text) {
   return line.replace(/^#+\s*/, "").replace(/^(项目名称|项目名|工程名称|名称)\s*[:：]\s*/, "").trim().slice(0, 40);
 }
 
-async function startFlow() {
+async function startFlow(paint) {
   if (!S.currentId) return;
+  const rerender = paint || renderWorkbench;
   const btn = $("#btn-start-flow");
   if (btn) { btn.disabled = true; btn.textContent = "正在启动…"; }
   try {
     const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/start`, { method: "POST", body: { workers: 3 } });
     S.task = data.task;
-    renderWorkbench();
+    rerender();
     toast("已开始：AI 完成关键步骤后会停下等您确认", "ok");
     schedulePoll();
     loadInbox();
   } catch (e) {
     toast(e.message, "bad");
-    renderWorkbench();
+    rerender();
   }
 }
 
-async function createAndStart(btn, briefText) {
+async function createAndStart(btn, briefText, paint) {
+  const rerender = paint || renderWorkbench;
   const brief = briefText != null ? briefText : (($("#new-brief") || {}).value || "");
   const typed = (($("#new-name") || {}).value || "").trim();
   if (!brief.trim()) return toast("请粘贴任务书，或点“用示例任务书跑一遍”", "bad");
@@ -219,12 +221,12 @@ async function createAndStart(btn, briefText) {
   }
   await selectProject(pid);
   S.wbTab = "todo";
-  renderWorkbench();
+  rerender();
   toast("项目已创建，正在开始执行…", "ok");
-  await startFlow();
+  await startFlow(rerender);
 }
 
-async function sampleRun(btn) {
+async function sampleRun(btn, paint) {
   if (btn) { btn.disabled = true; btn.textContent = "载入示例…"; }
   try {
     const data = await api("/api/sample-brief");
@@ -232,7 +234,7 @@ async function sampleRun(btn) {
     const ta = $("#new-brief"); if (ta) ta.value = text;
     const nameEl = $("#new-name");
     if (nameEl && !nameEl.value.trim()) nameEl.value = "滨江创意文化中心（示例）";
-    await createAndStart(btn, text);
+    await createAndStart(btn, text, paint);
   } catch (e) {
     if (btn) { btn.disabled = false; btn.textContent = "用示例任务书跑一遍"; }
     toast(e.message, "bad");
@@ -369,4 +371,4 @@ function bindWorkbenchEvents() {
 
 setWbRerender(renderWorkbench);
 
-export { renderWorkbench };
+export { createAndStart, renderNewProjectForm, renderWorkbench, sampleRun };

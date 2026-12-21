@@ -1,0 +1,36 @@
+// 统一输入与智能路由词条 / Unified input and routing translations.
+
+const exact = {
+  "统一 AI 输入": "Unified AI input",
+  "直接说问题或修改要求，Enter 发送，Shift+Enter 换行": "Ask or request a change. Enter to send, Shift+Enter for a new line",
+  "处理中…": "Working…",
+  "当前项目：": "Project: ",
+  "请先在项目画布新建或选择项目": "Create or select a project on the project canvas first",
+  "自动匹配专业与动作": "Automatic role and action matching",
+  "专业": "Role",
+  "自动匹配（默认）": "Auto match (default)",
+  "手动指定：": "Manual role: ",
+  "正在识别意图…": "Understanding your request…",
+  "专业对话": "Specialist chat",
+  "画布意见": "Canvas opinion",
+  "确认当前步骤": "Confirm current step",
+  "否决当前步骤": "Reject current step",
+  "请先写下问题或修改要求": "Write a question or change request first",
+  "当前没有等待确认的步骤": "No step is waiting for confirmation",
+  "已否决本步，任务已停止": "Step rejected; the task has stopped",
+  "已确认，继续下一步": "Confirmed; continuing to the next step",
+  "已生成图片并铺到项目画布（AI 建议，待您确认）": "Image generated and placed on the project canvas (AI suggestion, pending your confirmation)",
+  "自动匹配": "Auto match",
+  "输入一句话，自动交给合适的 AI 员工。": "One request goes straight to the right AI specialist.",
+  "项目讨论": "Project discussion",
+  "当前项目": "Current project",
+  "在上方统一输入，自动匹配专业；点左侧角色可手动指定。": "Use the unified input above. Pick a role on the left only for manual override.",
+  "看图提建议": "Ask AI about an image",
+  "已关联这张图，请补充意见后发送": "Image linked. Add your opinion and send.",
+  "画布还是空的，在上方统一输入第一条意见。": "The canvas is empty. Add your first opinion in the unified input above.",
+  "关联图纸 / 成果（可选）": "Link drawing / output (optional)",
+  "无限协作画布": "Infinite collaboration canvas",
+  "统一输入与智能路由 · v0.32.0": "Unified input & smart routing · v0.32.0",
+};
+
+export default { exact, patterns: [] };

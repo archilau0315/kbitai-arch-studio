@@ -20,9 +20,9 @@
       </div>
 
       <nav class="nav" id="nav">
-        <button class="nav-item" data-page="workbench"><span>◻</span> 工作台</button>
-        <button class="nav-item" data-page="team"><span>◎</span> AI 员工</button>
-        <button class="nav-item" data-page="collab"><span>◫</span> 协作画布</button>
+        <button class="nav-item" data-page="collab"><span>◫</span> 项目画布</button>
+        <button class="nav-item" data-page="workbench"><span>◻</span> 流程与成果</button>
+        <button class="nav-item" data-page="team"><span>◎</span> 专业团队</button>
         <button class="nav-item" data-page="kb"><span>▤</span> 知识库</button>
         <button class="nav-item" id="nav-more" aria-expanded="false"><span>⋯</span> 更多<i class="nav-more-caret">▾</i></button>
         <div class="nav-sub" id="nav-sub">
@@ -34,15 +34,15 @@
       </nav>
 
       <div class="sidebar-foot">
-        <div class="version">备份恢复与版本回看 · v0.30.4</div>
+        <div class="version">统一输入与智能路由 · v0.32.0</div>
       </div>
     </aside>
 
     <main class="main">
       <header class="topbar">
         <div>
-          <h1 id="page-title">工作台</h1>
-          <p id="page-subtitle" class="subtitle">AI 提建议、做执行；您来确认、修改与拍板。</p>
+          <h1 id="page-title">项目画布</h1>
+          <p id="page-subtitle" class="subtitle">一个项目，一张画布；直接输入问题或修改要求，自动匹配专业与动作。</p>
         </div>
         <div class="top-actions">
           <button class="btn ghost kbd-btn" id="btn-palette" title="命令面板（Ctrl / ⌘ + K）">⌘K</button>
@@ -56,6 +56,7 @@
           <span class="local-badge">仅本机运行</span>
         </div>
       </header>
+      <div id="ask-root"></div>
       <div id="view" class="view"><div class="loading">正在加载工作室…</div></div>
     </main>
   </div>

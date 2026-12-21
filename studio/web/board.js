@@ -1,10 +1,12 @@
 ﻿// 协作画布：卡片渲染、连线、缩放与提问。
 
-import { $, $$, S, api, esc, toast } from "./core.js";
+import { $, $$, S, TASK_STATUS, api, esc, toast } from "./core.js";
 import { tx } from "./i18n.js";
 import { bindCollab } from "./board_bind.js";
 import { renderBoardCard } from "./board_card.js";
 import { boardSideHtml, renderZones } from "./board_zone.js";
+import { selectProject } from "./data.js";
+import { createAndStart, renderNewProjectForm, sampleRun } from "./workbench.js";
 
 // ---------- 协作画布视图 ----------
 function applyBoard(data) {
@@ -72,17 +74,55 @@ function drawBoardLines() {
 
 // 卡片渲染已拆到 board_card.js（点评模式 / 进阶模式分层）。
 
+function bindProjectEntry() {
+  const picker = $("#board-project");
+  if (picker) picker.addEventListener("change", () => selectProject(picker.value));
+  const newBtn = $("#btn-board-new");
+  if (newBtn) newBtn.addEventListener("click", () => { S.showNew = true; renderCollab(); });
+  ["#btn-cancel-new", "#btn-cancel-new2"].forEach((sel) => {
+    const btn = $(sel);
+    if (btn) btn.addEventListener("click", () => { S.showNew = false; renderCollab(); });
+  });
+  const createBtn = $("#btn-create-project");
+  if (createBtn) createBtn.addEventListener("click", () => createAndStart(createBtn, null, renderCollab));
+  const sampleBtn = $("#btn-sample-brief");
+  if (sampleBtn) sampleBtn.addEventListener("click", () => sampleRun(sampleBtn, renderCollab));
+  $$("[data-board-wb]").forEach((btn) => btn.addEventListener("click", () => {
+    S.wbTab = btn.dataset.boardWb;
+    S.showNew = false;
+    location.hash = "#workbench";
+  }));
+}
+
+function projectEntryHtml(project) {
+  const status = S.task ? TASK_STATUS[S.task.status] : null;
+  const waiting = S.task && S.task.status === "awaiting_confirmation";
+  return `<div class="board-entrybar">
+    <div class="board-project-picker">
+      <span class="board-project-label">当前项目</span>
+      <select class="select" id="board-project" aria-label="切换项目">${S.projects.map((p) =>
+        `<option value="${esc(p.id)}" ${p.id === project.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>
+      <button class="btn primary" id="btn-board-new">＋ 新建项目</button>
+    </div>
+    <div class="btn-row">
+      ${status ? `<span class="chip ${status[1]}">${esc(status[0])}</span>` : ""}
+      <button class="btn ${waiting ? "primary" : ""}" data-board-wb="todo">${waiting ? "去确认当前步骤" : "步骤与确认"}</button>
+      <button class="btn" data-board-wb="output">成果管理</button>
+    </div>
+  </div>`;
+}
+
 function renderCollab() {
   const view = $("#view");
   if (!S.projects.length) {
-    view.innerHTML = tx(`<div class="card"><div class="empty">还没有项目。请先到“工作台”新建项目（可载入示例任务书），再来协作画布提意见。</div></div>`);
+    view.innerHTML = tx(`<div class="board-start">
+      <div class="next-bar"><div class="next-txt"><b>从一个任务书开始：</b>创建后直接进入项目画布，关键步骤仍由您确认。</div></div>
+      ${renderNewProjectForm()}
+    </div>`);
+    bindProjectEntry();
     return;
   }
   const project = S.projects.find((p) => p.id === S.currentId) || S.projects[0];
-  const roles = S.roles.length ? S.roles : [{ id: "assistant", name: "主创助理" }];
-  if (!roles.some((r) => r.id === S.boardRole)) S.boardRole = roles[0].id;
-  const projOptions = S.projects.map((p) => `<option value="${esc(p.id)}" ${p.id === project.id ? "selected" : ""}>${esc(p.name)}</option>`).join("");
-  const roleOptions = roles.map((r) => `<option value="${esc(r.id)}" ${r.id === S.boardRole ? "selected" : ""}>${esc(r.name)}</option>`).join("");
   const cards = S.board || [];
   const cardsHtml = cards.length ? cards.map(renderBoardCard).join("") : "";
   const assets = S.boardAssets || [];
@@ -94,37 +134,24 @@ function renderCollab() {
   const refChip = refRel
     ? `<span class="chip blue">已关联：${esc(refTitle)}</span><button class="btn" data-bd-ref-clear="1">取消关联</button>`
     : "";
-  const emptyHtml = cards.length ? "" : `<div class="board-empty">画布还是空的，在上方写下第一条意见。</div>`;
+  const emptyHtml = cards.length ? "" : `<div class="board-empty">画布还是空的，在上方统一输入第一条意见。</div>`;
   view.innerHTML = tx(`
-    <div class="card collab-top">
-      <div class="collab-row">
-        <label class="collab-field">项目<select class="select" id="bd-project">${projOptions}</select></label>
-        <label class="collab-field">回应您的 AI 员工<select class="select" id="bd-role">${roleOptions}</select></label>
-      </div>
-      <div class="collab-row" style="margin-top:9px">
-        <textarea class="textarea" id="bd-text" maxlength="1500" placeholder="写下您的意见或修改要求，例如：入口不要高层塔楼，只借鉴参考图的材质、灯光和屋顶绿化…">${esc(S.boardDraft || "")}</textarea>
-      </div>
-      <div class="collab-row" style="margin-top:9px">
-        <div class="btn-row">
-          ${refRel ? refChip : `<button class="btn ghost" id="btn-bd-ref-toggle">${S.boardRefOpen ? "收起关联" : "关联图纸 / 成果（可选）"}</button>`}
-        </div>
-        ${S.boardRefOpen ? `<label class="collab-field" style="margin-top:7px">关联图纸 / 成果（可选）<select class="select" id="bd-ref">${refOptions}</select></label>` : ""}
-      </div>
-      <div class="btn-row" style="margin-top:8px">
-        <button class="btn primary" data-bd-add="ask" ${S.boardBusy ? "disabled" : ""}>${S.boardBusy ? "添加中…" : "添加意见卡并请 AI 回应"}</button>
-        <button class="btn" data-bd-add="only" ${S.boardBusy ? "disabled" : ""}>只添加意见卡</button>
-        <span class="hint">AI 回应需要已配置文本模型；没有模型时也可以先添加意见卡，之后随时再请 AI 回应。</span>
-      </div>
-    </div>
+    ${projectEntryHtml(project)}
+    ${S.showNew ? renderNewProjectForm() : ""}
     <div class="board-toolbar">
       <div class="card-head" style="margin:0;flex:1">
-        <div><h3 class="card-title">无限协作画布（${cards.length}）</h3></div>
+        <div>
+          <h3 class="card-title">创作画布（${cards.length}）</h3>
+          <div class="board-context"><span>选中图片可关联修改对象</span><i>·</i><span>专业默认自动匹配，也可在上方手动指定</span></div>
+        </div>
       </div>
       <div class="btn-row">
+        ${refRel ? refChip : `<button class="btn ghost" id="btn-bd-ref-toggle">${S.boardRefOpen ? "收起关联" : "关联图纸 / 成果（可选）"}</button>`}
         <button class="btn" id="btn-bd-tools">${S.boardTools ? "收起画布工具" : "画布工具"}</button>
         <button class="btn" id="btn-bd-pro" title="打开后每张卡片显示全部按钮">${S.boardPro ? "进阶模式：开" : "进阶模式"}</button>
       </div>
     </div>
+    ${S.boardRefOpen ? `<div class="card board-refbar"><label class="collab-field">关联图纸 / 成果（可选）<select class="select" id="bd-ref">${refOptions}</select></label></div>` : ""}
     ${S.boardTools ? `<aside class="tool-drawer">
       <div class="tool-head"><b>画布工具</b><button class="btn ghost" id="btn-bd-tools-close">收起</button></div>
       <div class="tool-body">
@@ -171,11 +198,11 @@ function renderCollab() {
         </div>
         ${emptyHtml}
       </div>
-    </div>
-    <p class="hint" style="margin-top:8px">说明：您可以在画布上铺开项目图纸/效果图，在旁边写意见，再请 AI 员工回应；所有内容都可随时拖动、修改、确认或删除，AI 只提建议、不替您拍板。您点“确认采用”的 AI 回应会自动带入后续 AI 对话（必须遵守）；删掉或取消确认后不再带入。</p>`);
+    </div>`);
   applyBoardView();
   renderZones();
   drawBoardLines();
+  bindProjectEntry();
   bindCollab();
 }
 

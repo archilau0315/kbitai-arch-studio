@@ -1,7 +1,7 @@
 // AI 员工视图：团队分工、对话与会议纪要。
 
 import { $, $$, S, api, esc, formatChat, toast } from "./core.js";
-import { loadChat, loadIntents, loadMinutes, renderIntents } from "./data.js";
+import { renderIntents } from "./data.js";
 import { tx } from "./i18n.js";
 
 // ---------- AI 员工与对话视图 ----------
@@ -47,8 +47,15 @@ function renderTeam() {
     return;
   }
   const project = S.projects.find((p) => p.id === S.currentId) || S.projects[0];
-  const activeRole = S.roles.find((r) => r.id === S.chatRoleId) || { id: "", name: "AI 员工", duty: "", boundary: "", strengths: "" };
-  const roleCards = S.roles.map((r) => `
+  const auto = S.chatRoleId === "auto";
+  const activeRole = auto
+    ? { id: "auto", name: "自动匹配", duty: "输入一句话，自动交给合适的 AI 员工。", boundary: "", strengths: "" }
+    : (S.roles.find((r) => r.id === S.chatRoleId) || { id: "", name: "AI 员工", duty: "", boundary: "", strengths: "" });
+  const autoCard = `<button class="role-card ${auto ? "active" : ""}" data-role="auto">
+    <div class="role-head"><span class="role-avatar">AI</span><span class="role-name">自动匹配</span></div>
+    <div class="role-duty">输入一句话，自动交给合适的 AI 员工。</div>
+  </button>`;
+  const roleCards = autoCard + S.roles.map((r) => `
     <button class="role-card ${r.id === S.chatRoleId ? "active" : ""}" data-role="${esc(r.id)}">
       <div class="role-head">
         <span class="role-avatar">${esc(r.short || r.name.slice(0, 2))}</span>
@@ -75,7 +82,6 @@ function renderTeam() {
       <div class="msg-bubble">${formatChat(m.content)}</div>
     </div>`;
   }).join("") : `<div class="chat-empty">这是您和「${esc(activeRole.name)}」的讨论区，直接提问即可。</div>`;
-  const projOptions = S.projects.map((p) => `<option value="${esc(p.id)}" ${p.id === project.id ? "selected" : ""}>${esc(p.name)}</option>`).join("");
   view.innerHTML = tx(`
     <div class="team-layout">
       <div class="card" style="padding:15px">
@@ -88,23 +94,17 @@ function renderTeam() {
       <div class="card chat-panel">
         <div class="chat-top">
           <div>
-            <h3 class="card-title">与「${esc(activeRole.name)}」讨论</h3>
+            <h3 class="card-title">${auto ? "项目讨论" : `与「${esc(activeRole.name)}」讨论`}</h3>
             <p class="card-desc">${esc(activeRole.duty || "")}</p>
           </div>
-          <div class="btn-row">
-            <span class="hint">项目：</span>
-            <select class="select" id="chat-project" style="max-width:230px;padding:6px 9px">${projOptions}</select>
-          </div>
+          <span class="chip gray"><span>当前项目：</span>${esc(project.name)}</span>
         </div>
         ${renderIntents()}
         ${S.models.length ? "" : `<div class="principle-banner" style="margin:8px 0 10px"><span>!</span><div>尚未配置文本模型，暂时不能对话。请先到 <a href="#models" style="color:#9a4312;font-weight:700">模型设置</a> 添加并测试连接；不配置模型仍可使用工作台的本地离线出图。</div></div>`}
         <div class="chat-messages" id="chat-messages">${msgs}</div>
-        <div class="chat-compose">
-          <textarea class="textarea" id="chat-input" placeholder="向 ${esc(activeRole.name)} 提问或提出您的想法…（Ctrl+Enter 发送）"></textarea>
-          <div class="compose-actions">
-            <button class="btn" id="btn-vision" ${S.visionBusy ? "disabled" : ""} title="上传草图、参考图或成果图，让 AI 看图提建议">${S.visionBusy ? "看图分析中…" : "看图提建议"}</button>
-            <button class="btn primary" id="chat-send" ${S.chatBusy ? "disabled" : ""}>${S.chatBusy ? "思考中…" : "发送"}</button>
-          </div>
+        <div class="chat-tools">
+          <span class="hint">在上方统一输入，自动匹配专业；点左侧角色可手动指定。</span>
+          <button class="btn" id="btn-vision" ${S.visionBusy ? "disabled" : ""} title="上传草图、参考图或成果图，让 AI 看图提建议">${S.visionBusy ? "看图分析中…" : "看图提建议"}</button>
         </div>
         <input type="file" id="vision-file" accept="image/*" style="display:none" />
       </div>
@@ -116,42 +116,13 @@ function renderTeam() {
   if (box) box.scrollTop = box.scrollHeight;
 }
 
-async function sendChat() {
-  const ta = $("#chat-input");
-  const text = ((ta && ta.value) || "").trim();
-  if (!text) return toast("请先写下您的问题或想法", "bad");
-  if (!S.currentId) return toast("请先选择项目", "bad");
-  S.chatBusy = true;
-  renderTeam();
-  const ta2 = $("#chat-input"); if (ta2) ta2.value = text;
-  try {
-    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/chat`, {
-      method: "POST", body: { role_id: S.chatRoleId, text },
-    });
-    S.chatMessages = data.messages || [];
-    S.chatBusy = false;
-    renderTeam();
-  } catch (e) {
-    S.chatBusy = false;
-    renderTeam();
-    const ta3 = $("#chat-input"); if (ta3) ta3.value = text;
-    toast(e.message, "bad");
-  }
-}
-
 function bindTeam() {
   $$("[data-role]").forEach((btn) => btn.addEventListener("click", () => {
     S.chatRoleId = btn.dataset.role;
+    S.askRoute = null;
     renderTeam();
+    window.dispatchEvent(new CustomEvent("kbitai:rolemode"));
   }));
-  const sel = $("#chat-project");
-  if (sel) sel.addEventListener("change", async () => {
-    S.currentId = sel.value;
-    await loadChat();
-    await loadMinutes();
-    await loadIntents();
-    renderTeam();
-  });
   const intentInput = $("#intent-input");
   const addIntent = async () => {
     const text = ((intentInput && intentInput.value) || "").trim();
@@ -180,8 +151,6 @@ function bindTeam() {
       toast("约束已删除", "ok");
     } catch (e) { toast(e.message, "bad"); }
   }));
-  const btn = $("#chat-send");
-  if (btn) btn.addEventListener("click", sendChat);
   const btnVision = $("#btn-vision");
   const fileVision = $("#vision-file");
   if (btnVision && fileVision) {
@@ -194,16 +163,21 @@ function bindTeam() {
       const file = fileVision.files && fileVision.files[0];
       if (!file) return;
       if (!S.currentId) return toast("请先选择项目", "bad");
-      const question = (($("#chat-input") || {}).value || "").trim();
+      const question = (S.askDraft || "").trim();
       const reader = new FileReader();
       reader.onload = async () => {
         fileVision.value = "";
         S.visionBusy = true;
         renderTeam();
         try {
+          let roleId = S.chatRoleId;
+          if (roleId === "auto") {
+            const routed = await api("/api/route", { method: "POST", body: { text: question || "请分析这张图", pending: false } });
+            roleId = routed.route.role;
+          }
           const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/vision`, {
             method: "POST",
-            body: { role_id: S.chatRoleId, filename: file.name, question, image_data: reader.result },
+            body: { role_id: roleId, filename: file.name, question, image_data: reader.result },
           });
           S.chatMessages = data.messages || [];
           S.visionBusy = false;
@@ -212,17 +186,12 @@ function bindTeam() {
         } catch (e) {
           S.visionBusy = false;
           renderTeam();
-          const ta4 = $("#chat-input"); if (ta4 && question) ta4.value = question;
           toast(e.message, "bad");
         }
       };
       reader.readAsDataURL(file);
     });
   }
-  const ta = $("#chat-input");
-  if (ta) ta.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); sendChat(); }
-  });
   const btnGen = $("#btn-minutes-gen");
   if (btnGen) btnGen.addEventListener("click", async () => {
     if (!S.currentId) return toast("请先选择项目", "bad");
@@ -267,4 +236,4 @@ function bindTeam() {
   });
 }
 
-export { bindTeam, renderMinutes, renderTeam, sendChat };
+export { bindTeam, renderMinutes, renderTeam };

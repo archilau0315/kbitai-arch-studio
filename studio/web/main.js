@@ -1,4 +1,5 @@
 // 入口：装配各界面模块并启动。index.html 以 ES 模块方式加载本文件。
+import { mountAsk } from "./ask.js";
 import { bindBoardPointer } from "./board.js";
 import { PAGE_META, S } from "./core.js";
 import { applyShell } from "./i18n.js";
@@ -13,8 +14,9 @@ async function init() {
   bindPalette();
   bindBoardPointer();
   const page = location.hash.replace(/^#\/?/, "");
-  S.page = PAGE_META[page] ? page : "workbench";
+  S.page = PAGE_META[page] ? page : "collab";
   await showPage(S.page);
+  mountAsk();
 }
 
 document.addEventListener("DOMContentLoaded", init);

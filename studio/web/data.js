@@ -22,6 +22,9 @@ async function loadProjects() {
 
 async function selectProject(id) {
   S.currentId = id;
+  S.chatRoleId = "auto";
+  S.boardRef = null;
+  window.dispatchEvent(new CustomEvent("kbitai:projectchange"));
   try {
     const data = await api("/api/projects/" + encodeURIComponent(id));
     S.project = data.project;
@@ -31,7 +34,8 @@ async function selectProject(id) {
     await loadRefcards();
     await loadAigen();
     await loadTemplateExtras();
-    renderWorkbench();
+    const { showPage } = await import("./nav.js");
+    await showPage(S.page);
     if (S.task && ["queued", "running"].includes(S.task.status)) schedulePoll();
   } catch (e) {
     toast(e.message, "bad");
@@ -50,6 +54,20 @@ async function refreshProject(keepTask) {
   } catch (e) { toast(e.message, "bad"); }
 }
 
+async function paintProjectPage(reloadCanvas) {
+  if (S.page === "workbench") {
+    renderWorkbench();
+  } else if (S.page === "collab") {
+    const board = await import("./board.js");
+    if (reloadCanvas) {
+      await board.loadBoard();
+      await board.loadBoardAssets();
+      await board.loadBoardProject();
+    }
+    board.renderCollab();
+  }
+}
+
 function schedulePoll() {
   clearTimeout(S.pollTimer);
   const tid = S.task && S.task.id;
@@ -61,11 +79,11 @@ function schedulePoll() {
       const prevStatus = S.task.status;
       S.task = data.task;
       if (["queued", "running"].includes(data.task.status)) {
-        renderWorkbench();
+        if (S.page === "workbench" || prevStatus !== data.task.status) await paintProjectPage(false);
         schedulePoll();
       } else {
         await refreshProject(true);
-        renderWorkbench();
+        await paintProjectPage(true);
         loadInbox();
         if (prevStatus !== data.task.status) {
           if (data.task.status === "awaiting_confirmation") toast("AI 建议已生成，等待您确认后才继续", "ok");
@@ -97,7 +115,7 @@ async function loadRoles() {
   try {
     const data = await api("/api/roles");
     S.roles = data.roles || [];
-    if (!S.roles.some((r) => r.id === S.chatRoleId) && S.roles.length) S.chatRoleId = S.roles[0].id;
+    if (S.chatRoleId !== "auto" && !S.roles.some((r) => r.id === S.chatRoleId)) S.chatRoleId = "auto";
   } catch (e) { toast(e.message, "bad"); }
 }
 

@@ -77,6 +77,18 @@ const exact = {
   "画布上还没有卡片": "The canvas has no cards yet",
   "AI 已回应（AI 建议，待您确认）": "AI responded (AI suggestion, pending your confirmation)",
 
+  // ---------- 项目画布统一入口 ----------
+  "切换项目": "Switch project",
+  "＋ 新建项目": "+ New project",
+  "步骤与确认": "Steps & confirmation",
+  "去确认当前步骤": "Confirm current step",
+  "成果管理": "Manage outputs",
+  "创作画布": "Creative canvas",
+  "选中图片可关联修改对象": "Select an image to link the object you want to change",
+  "专业默认自动匹配，也可在上方手动指定": "Roles are matched automatically, with manual override above",
+  "从一个任务书开始：": "Start with a brief:",
+  "创建后直接进入项目画布，关键步骤仍由您确认。": "Create it and continue on the project canvas; you still confirm every key step.",
+
   // ---------- 画布分层：工具抽屉 / 卡片“⋯” / 确认并交办 ----------
   "画布工具": "Canvas tools",
   "收起画布工具": "Hide canvas tools",
@@ -111,6 +123,7 @@ const exact = {
 };
 
 const patterns = [
+  [/^创作画布（(\d+)）$/, "Creative canvas ($1)"],
   [/^插件：([\s\S]+)$/, "Plugin: $1"],
   [/^关联：([\s\S]+)$/, (m, n) => `Linked: ${t(n)}`],
   [/^方案 ([\s\S]+)$/, "Scheme $1"],

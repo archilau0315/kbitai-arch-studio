@@ -68,7 +68,7 @@ function bindNav() {
 }
 
 async function showPage(page) {
-  S.page = PAGE_META[page] ? page : "workbench";
+  S.page = PAGE_META[page] ? page : "collab";
   setTitle();
   loadInbox();
   if (S.page === "workbench") {
@@ -91,7 +91,10 @@ async function showPage(page) {
     await loadProjects();
     await loadRoles();
     await loadModels();
-    if (!S.currentId && S.projects.length) S.currentId = S.projects[0].id;
+    if (!S.currentId && S.projects.length) {
+      await selectProject(S.projects[0].id);
+      return;
+    }
     await loadBoard();
     await loadBoardAssets();
     await loadBoardPlugins();

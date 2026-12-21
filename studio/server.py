@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, aigen, backup, board, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, skillfactory, skills, tasks, templates, vision, webimport
+from . import __version__, aigen, backup, board, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, tasks, templates, vision, webimport
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 # Windows 的注册表常把 .js 认成 text/plain，浏览器会拒绝加载 ES 模块，这里显式指定
@@ -119,6 +119,14 @@ class StudioHandler(BaseHTTPRequestHandler):
             return self._json({"ok": True, "text": projects.sample_brief_text()})
         if parts == ["roles"] and method == "GET":
             return self._json({"ok": True, "roles": roles.list_roles()})
+        if parts == ["route"] and method == "POST":
+            body = self._body()
+            text = str(body.get("text") or "").strip()
+            if not text:
+                raise ValueError("请先写下问题或修改要求")
+            if len(text) > 1500:
+                raise ValueError("单次输入请控制在 1500 字以内")
+            return self._json({"ok": True, "route": router.route(text, bool(body.get("pending")))})
 
         if parts == ["projects"]:
             if method == "GET":

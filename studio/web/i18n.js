@@ -7,16 +7,17 @@ import board from "./i18n_dict_board.js";
 import team from "./i18n_dict_team.js";
 import kb from "./i18n_dict_kb.js";
 import ux from "./i18n_dict_ux.js";
+import ask from "./i18n_dict_ask.js";
 
 const STORE_KEY = "kbitai.lang";
 let current = (localStorage.getItem(STORE_KEY) || "zh") === "en" ? "en" : "zh";
 let shellZh = "";       // 中文原始外壳，切回中文时直接还原
 let rerenderHook = null;
 
-const EXACT = Object.assign({}, shell.exact, workbench.exact, board.exact, team.exact, kb.exact, ux.exact);
+const EXACT = Object.assign({}, shell.exact, workbench.exact, board.exact, team.exact, kb.exact, ux.exact, ask.exact);
 const PATTERNS = [].concat(
   shell.patterns || [], workbench.patterns || [], board.patterns || [], team.patterns || [], kb.patterns || [],
-  ux.patterns || [],
+  ux.patterns || [], ask.patterns || [],
 );
 
 // 纯文本翻译：先查整句，再查动态句式，最后原样返回（未收录的中文保持中文，不会变成空白）。
@@ -50,7 +51,7 @@ function t(text, vars) {
   return out;
 }
 
-const ATTRS = ["placeholder", "title", "alt", "value"];
+const ATTRS = ["placeholder", "title", "alt", "value", "aria-label"];
 
 // 就地翻译一段 DOM：文本节点 + 常见提示属性，不重建元素，事件不受影响。
 function translateTree(root) {

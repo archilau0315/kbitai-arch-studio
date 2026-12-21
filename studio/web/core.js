@@ -3,7 +3,7 @@
 import { t } from "./i18n.js";
 
 const S = {
-  page: "workbench",
+  page: "collab",
   projects: [],
   currentId: null,
   project: null,
@@ -19,8 +19,10 @@ const S = {
   skills: [],
   roles: [],
   chatMessages: [],
-  chatRoleId: "assistant",
-  chatBusy: false,
+  chatRoleId: "auto",
+  askBusy: false,
+  askDraft: "",
+  askRoute: null,
   minutes: { draft: null, confirmed: [] },
   minutesBusy: false,
   visionBusy: false,
@@ -63,13 +65,10 @@ const S = {
   boardMore: {},
   boardLayoutBusy: false,
   stepNotes: {},
-  boardBusy: false,
   boardAsk: {},
   boardEditing: {},
   boardView: { tx: 40, ty: 40, z: 1 },
   boardDrag: null,
-  boardRole: "assistant",
-  boardDraft: "",
   boardAssets: [],
   boardPicker: false,
   boardImgBusy: false,
@@ -81,9 +80,9 @@ const S = {
 };
 
 const PAGE_META = {
-  workbench: ["工作台", "AI 提建议、做执行；您来确认、修改与拍板。"],
-  team: ["AI 员工", "和 AI 员工讨论方案：它们只提建议，最终由您拍板。"],
-  collab: ["协作画布", "在画布任意位置写下意见，AI 员工按您的指令回应；您可随时改、确认或删除。"],
+  workbench: ["流程与成果", "管理项目步骤、确认节点、执行日志与交付成果。"],
+  team: ["专业团队", "查看专业对话、讨论纪要与已确认约束。"],
+  collab: ["项目画布", "一个项目，一张画布；直接输入问题或修改要求，自动匹配专业与动作。"],
   models: ["模型设置", "用您自己的模型账号；密钥只在本机加密保存。"],
   kb: ["知识库", "随时增删改查设计知识；导入资料由 AI 整理为建议卡片，您确认后才入库。"],
   skills: ["技能清单", "把大流程拆成 9 个小步骤，可单独执行、单独确认。"],
@@ -151,7 +150,7 @@ function toast(msg, type) {
 }
 
 function setTitle() {
-  const meta = PAGE_META[S.page] || PAGE_META.workbench;
+  const meta = PAGE_META[S.page] || PAGE_META.collab;
   $("#page-title").textContent = t(meta[0]);
   $("#page-subtitle").textContent = t(meta[1]);
   $$(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.page === S.page));

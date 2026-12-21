@@ -21,6 +21,9 @@ const exact = {
 
   // ---------- 导航 ----------
   "工作台": "Workbench",
+  "项目画布": "Project Canvas",
+  "流程与成果": "Flow & Outputs",
+  "专业团队": "Specialist Team",
   "更多": "More",
   "AI 员工": "AI Team",
   "协作画布": "Collab Canvas",
@@ -32,6 +35,9 @@ const exact = {
 
   // ---------- 页面标题与副标题 ----------
   "AI 提建议、做执行；您来确认、修改与拍板。": "AI suggests and executes; you confirm, revise and decide.",
+  "管理项目步骤、确认节点、执行日志与交付成果。": "Manage project steps, confirmation gates, execution logs and deliverables.",
+  "查看专业对话、讨论纪要与已确认约束。": "Review specialist chats, meeting minutes and confirmed constraints.",
+  "一个项目，一张画布；直接输入问题或修改要求，自动匹配专业与动作。": "One project, one canvas. Ask or request a change and the right role and action are matched automatically.",
   "和 AI 员工讨论方案：它们只提建议，最终由您拍板。": "Discuss the scheme with AI teammates: they only advise, you decide.",
   "在画布任意位置写下意见，AI 员工按您的指令回应；您可随时改、确认或删除。": "Write opinions anywhere on the canvas; AI teammates respond to your instructions. Revise, confirm or delete at any time.",
   "用您自己的模型账号；密钥只在本机加密保存。": "Use your own model accounts; keys are encrypted and stored on this machine only.",

@@ -1,7 +1,7 @@
 // 协作画布的指针与表单交互。
 
 import { $, $$, S, api, toast } from "./core.js";
-import { applyBoard, applyBoardView, askBoardCard, loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, renderCollab } from "./board.js";
+import { applyBoard, applyBoardView, askBoardCard, loadBoardAssets, loadBoardPlugins, renderCollab } from "./board.js";
 
 function bindCollab() {
   const stage = $("#board-stage");
@@ -45,18 +45,6 @@ function bindCollab() {
       toast(e.message, "bad");
     }
   }));
-  const projSel = $("#bd-project");
-  if (projSel) projSel.addEventListener("change", async () => {
-    S.currentId = projSel.value;
-    S.boardEditing = {};
-    S.boardMore = {};
-    S.boardPicker = false;
-    S.boardRef = null;
-    await loadBoard();
-    await loadBoardAssets();
-    await loadBoardProject();
-    renderCollab();
-  });
   const layoutBtn = $("#btn-bd-layout");
   if (layoutBtn) layoutBtn.addEventListener("click", async () => {
     if (!S.currentId || S.boardLayoutBusy) return;
@@ -188,58 +176,13 @@ function bindCollab() {
   $$("[data-bd-aimg]").forEach((b) => b.addEventListener("click", () => {
     const card = (S.board || []).find((c) => c.id === b.dataset.bdAimg);
     if (!card) return;
-    S.boardDraft = `关于《${card.title || "这张图"}》：`;
+    S.askDraft = `关于《${card.title || "这张图"}》：`;
     S.boardRef = { rel: card.source_rel || "", title: card.title || "这张图" };
     S.boardPicker = false;
     renderCollab();
-    const ta = $("#bd-text");
-    if (ta) {
-      ta.focus();
-      ta.setSelectionRange(ta.value.length, ta.value.length);
-      ta.scrollIntoView({ block: "center", behavior: "smooth" });
-    }
-    toast("请在意见框里补充您的具体意见，再点“添加意见卡并请 AI 回应”", "ok");
+    window.dispatchEvent(new CustomEvent("kbitai:askdraft"));
+    toast("已关联这张图，请补充意见后发送", "ok");
   }));
-  const roleSel = $("#bd-role");
-  if (roleSel) roleSel.addEventListener("change", () => { S.boardRole = roleSel.value; });
-  const textBox = $("#bd-text");
-  if (textBox) textBox.addEventListener("input", () => { S.boardDraft = textBox.value; });
-
-  const addOpinion = async (autoAsk) => {
-    const ta = $("#bd-text");
-    const text = ((ta && ta.value) || "").trim();
-    if (!text) return toast("请先写下您的意见或修改要求", "bad");
-    if (!S.currentId) return toast("请先选择项目", "bad");
-    S.boardDraft = text;
-    let x = 120, y = 120;
-    if (stage) {
-      const n = (S.board || []).length;
-      x = Math.max(20, Math.round((stage.clientWidth / 2 - S.boardView.tx) / S.boardView.z - 150 + (n % 4) * 28));
-      y = Math.max(20, Math.round((stage.clientHeight / 2 - S.boardView.ty) / S.boardView.z - 80 + (n % 4) * 24));
-    }
-    const roleId = (roleSel && roleSel.value) || S.boardRole || "assistant";
-    const ref = S.boardRef || {};
-    S.boardBusy = true;
-    renderCollab();
-    try {
-      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards`, {
-        method: "POST", body: { text, role_id: roleId, x, y, ref_rel: ref.rel || "", ref_title: ref.title || "" },
-      });
-      applyBoard(data);
-      const cid = (data.card || {}).id;
-      S.boardBusy = false;
-      S.boardDraft = "";
-      renderCollab();
-      toast("意见卡已添加到画布", "ok");
-      if (autoAsk && cid) await askBoardCard(cid);
-    } catch (e) {
-      S.boardBusy = false;
-      renderCollab();
-      toast(e.message, "bad");
-    }
-  };
-  $$("[data-bd-add]").forEach((btn) => btn.addEventListener("click", () => addOpinion(btn.dataset.bdAdd === "ask")));
-
   const zoomBtn = (action) => {
     if (action === "reset") S.boardView = { tx: 40, ty: 40, z: 1 };
     if (action === "in") S.boardView.z = Math.min(2, Math.round((S.boardView.z + 0.1) * 100) / 100);

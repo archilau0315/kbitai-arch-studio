@@ -306,6 +306,49 @@ function bindKb() {
       } catch (e) { toast(e.message, "bad"); }
     });
   });
+  // 草稿勾选与批量处理：省掉逐条点五次
+  $$("[data-draft-pick]").forEach((box) => box.addEventListener("change", () => {
+    const id = box.dataset.draftPick;
+    if (box.checked) S.kbPick[id] = true;
+    else delete S.kbPick[id];
+    renderKb();
+  }));
+  const allBox = $("[data-draft-all]");
+  if (allBox) allBox.addEventListener("change", () => {
+    const drafts = (S.kb || {}).drafts || [];
+    S.kbPick = {};
+    if (allBox.checked) drafts.forEach((d) => { S.kbPick[d.id] = true; });
+    renderKb();
+  });
+  $$("[data-draft-batch]").forEach((btn) => btn.addEventListener("click", async () => {
+    const ids = Object.keys(S.kbPick).filter((id) => S.kbPick[id]);
+    if (!ids.length) return toast("请先勾选草稿", "bad");
+    const mode = btn.dataset.draftBatch;
+    const word = t(mode === "del" ? "删除" : "确认入库");
+    if (!window.confirm(t(`确认对已勾选的 ${ids.length} 条草稿执行“${word}”吗？`))) return;
+    S.kbBatchBusy = true;
+    renderKb();
+    try {
+      const url = mode === "del" ? "/api/kb/drafts/discard-batch" : "/api/kb/drafts/confirm-batch";
+      const data = await api(url, { method: "POST", body: { ids } });
+      S.kb = data;
+      S.kbPick = {};
+      S.kbBatchBusy = false;
+      renderKb();
+      if (mode === "del") {
+        toast(`已删除 ${data.discarded || 0} 条草稿`, "ok");
+      } else {
+        const failed = (data.failed || []).length;
+        toast(failed
+          ? `已确认 ${data.confirmed || 0} 条；${failed} 条失败（多为类别或标题为空，请单独处理）`
+          : `已确认 ${data.confirmed || 0} 条知识卡片入库`, failed ? "bad" : "ok");
+      }
+    } catch (e) {
+      S.kbBatchBusy = false;
+      renderKb();
+      toast(e.message, "bad");
+    }
+  }));
 }
 
 export { bindKb };

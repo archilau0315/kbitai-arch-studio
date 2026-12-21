@@ -121,10 +121,12 @@ function renderKb() {
   });
   const folderNow = (kb.folders || []).find((f) => f.id === folderFilter);
   const drafts = kb.drafts || [];
+  const picked = drafts.filter((d) => S.kbPick[d.id]).map((d) => d.id);
   const draftHtml = drafts.length ? drafts.map((d) => `
-    <div class="kb-draft" data-draft-card="${esc(d.id)}">
+    <div class="kb-draft${S.kbPick[d.id] ? " picked" : ""}" data-draft-card="${esc(d.id)}">
       ${d.image_url ? `<div class="kb-draft-img"><a href="${esc(d.image_url)}" target="_blank" rel="noopener"><img src="${esc(d.image_url)}" alt="知识图片" /></a><span class="hint">来自图片：${esc(d.image_kind || "参考图")}${d.image_name ? " · " + esc(d.image_name) : ""}；确认入库后会挂在知识条目上</span></div>` : ""}
       <div class="btn-row" style="margin-bottom:7px">
+        <label class="kb-pick"><input type="checkbox" data-draft-pick="${esc(d.id)}" ${S.kbPick[d.id] ? "checked" : ""} /> 勾选</label>
         <span class="chip amber">${esc(d.label || "AI 建议（待确认）")}</span>
         <span class="hint">${d.edited ? "已包含您的手动修改" : "AI 草稿，尚未入库"} · 来源 ${esc(d.source || "导入资料")}${d.model_name ? " · 模型 " + esc(d.model_name) : ""}</span>
       </div>
@@ -143,6 +145,15 @@ function renderKb() {
         <button class="btn" data-draft-del="${esc(d.id)}">删除草稿</button>
       </div>
     </div>`).join("") : `<div class="hint">暂无待确认草稿。在下面粘贴资料或选择 .md / .txt 文件，AI 会整理成建议卡片。</div>`;
+
+  const batchHtml = drafts.length ? `<div class="kb-batch">
+    <label class="kb-pick"><input type="checkbox" data-draft-all="1" ${picked.length && picked.length === drafts.length ? "checked" : ""} /> 全选</label>
+    <span class="hint">已勾选 ${picked.length} / ${drafts.length} 条；勾选后一次确认入库或删除，不用逐条点。</span>
+    <div class="btn-row">
+      <button class="btn primary" data-draft-batch="confirm" ${S.kbBatchBusy || !picked.length ? "disabled" : ""}>${S.kbBatchBusy ? "处理中…" : "确认所选入库"}</button>
+      <button class="btn" data-draft-batch="del" ${S.kbBatchBusy || !picked.length ? "disabled" : ""}>删除所选</button>
+    </div>
+  </div>` : "";
 
   const entriesHtml = entries.length ? entries.map((e) => `
     <div class="kb-item">
@@ -206,7 +217,7 @@ function renderKb() {
         <span class="hint">支持 JPG / PNG / WebP（10MB 内）；图片只存本机、不进 Git；规范条文截图请务必核对原文。</span>
       </div>
       <textarea class="textarea" id="kb-import-text" placeholder="把资料文字粘贴到这里（至少 20 字；单次建议不超过 12000 字）…" style="min-height:110px;margin-top:8px"></textarea>
-      <div class="kb-draft-list" style="margin-top:12px">${draftHtml}</div>
+      <div class="kb-draft-list" style="margin-top:12px">${batchHtml}${draftHtml}</div>
     </div>
 
     <div class="kb-columns" style="margin-top:14px">

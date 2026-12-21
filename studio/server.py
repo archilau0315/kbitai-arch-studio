@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, aigen, board, chat, doctor, inbox, intents, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, skillfactory, skills, tasks, templates, vision
+from . import __version__, aigen, board, chat, doctor, inbox, intents, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, skillfactory, skills, tasks, templates, vision
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 # Windows 的注册表常把 .js 认成 text/plain，浏览器会拒绝加载 ES 模块，这里显式指定
@@ -337,6 +337,12 @@ class StudioHandler(BaseHTTPRequestHandler):
                 str(body.get("image_data") or ""), str(body.get("filename") or ""),
                 str(body.get("kind") or "参考图"), str(body.get("notes") or ""),
                 str(body.get("folder_id") or ""))})
+        if parts == ["kb", "drafts", "confirm-batch"] and method == "POST":
+            body = self._body()
+            return self._json({"ok": True, **kb_batch.confirm_batch(
+                body.get("ids") or [], str(body.get("folder_id") or ""))})
+        if parts == ["kb", "drafts", "discard-batch"] and method == "POST":
+            return self._json({"ok": True, **kb_batch.discard_batch(self._body().get("ids") or [])})
         if len(parts) == 3 and parts[:2] == ["kb", "drafts"]:
             if method == "POST":
                 return self._json({"ok": True, **knowledge.update_draft(parts[2], self._body())})

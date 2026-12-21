@@ -473,3 +473,20 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   4. 上一轮 26 项回归全过（导航 5 项、旧 hash、引导、画布抽屉/⋯/进阶模式、切语言不刷新、无报错）。后端零改动，`python -m studio.selftest` 157 项结论沿用。
   5. 首轮测试失败两处均定位为自身缺陷并修掉：面板重开时 `query` 残留导致只剩一条候选（改为打开时清空）；上面第 4 条 i18n 捕获组问题。
 - 备注：面板只做导航与动作触发，不复制业务逻辑；需要新增一类“直达”时只需在 `build()` 里加一条 `{label, hint, run}`。验收口径（常用动作键盘 2 次按键完成）已满足：Ctrl+K → 输入首字 → Enter。
+
+### 56. P2 知识库草稿批量确认（勾选 / 全选 / 一次确认或删除）
+- 时间：2026-12-21 16:05
+- 模块：`studio/kb_batch.py`（新增 41 行）、`studio/server.py`、`studio/web/core.js`、`studio/web/kb.js`、`studio/web/kb_bind.js`、`studio/web/i18n_dict_kb.js`、`studio/web/styles.css`、`studio/web/index.html`、`studio/web/i18n_dict_ux.js`、`studio/__init__.py`、`README.md`
+- 变更：
+  1. 新增 `studio/kb_batch.py`：`confirm_batch(ids, folder_id)` 与 `discard_batch(ids)` 逐条复用 `knowledge.confirm_draft` / `discard_draft`，返回 `{confirmed|discarded, failed, ...get_state()}`；ids 去空去重，空列表抛“请先勾选要确认的草稿”。放在新模块而不是 `knowledge.py`（已 491 行），避免单文件超 500 行。
+  2. `server.py` 加两条路由：`POST /api/kb/drafts/confirm-batch`（可选 `folder_id`）、`POST /api/kb/drafts/discard-batch`，body 都收 `{ids: [...]}`。
+  3. 前端 `core.js` 加 `S.kbPick = {}`、`S.kbBatchBusy = false`；`kb.js` 草稿卡左上角加勾选框、被勾选整卡加 `picked` 高亮，列表顶部加批量条（全选 / 已勾选 N / M 条 / 确认所选入库 / 删除所选，未勾选或处理中按钮置灰、文案变“处理中…”）；`kb_bind.js` 绑定勾选切换、全选/清空、两个批量按钮（带 `window.confirm` 二次确认，成功后清空勾选并重绘）。
+  4. `styles.css` 加 `.kb-pick` / `.kb-batch` / `.kb-draft.picked`（浅色底 + 左侧色条，勾选框 14px 且用主题强调色）。
+  5. 中英词条补进 `i18n_dict_kb.js`：勾选 / 全选 / 确认所选入库 / 删除所选 / 请先勾选草稿 / 请先勾选要确认的草稿 + 5 条句式（计数提示、确认弹窗、已删除 N 条草稿、已确认 N 条知识卡片入库、N 条成功 M 条失败）；弹窗文案改为先 `t(word)` 再整句 `t(...)`，英文下显示 `Apply “Delete” to the 3 selected drafts?`。
+  6. 版本 `0.27.0`；侧栏版本行改为“命令面板 Ctrl+K + 画布分层 + 草稿批量确认 · v0.27.0”，`i18n_dict_ux.js` 对应词条同步。
+- 验证：
+  1. `node --check` 全部前端模块通过；新增 `kb_batch.py` 41 行、`kb.js` 约 258 行、`kb_bind.js` 约 355 行，均 < 500。
+  2. 接口实测 10 项全过（临时脚本，测完还原 `kb.json` / `kb_drafts.json`）：造 3 条草稿 → confirm-batch 两条返回 `confirmed=2, failed=[]` 且草稿剩 1 条 → discard-batch 一条返回 `discarded=1` 且草稿清空 → 空 ids 返回 400 且提示含“勾选” → 重复/空 id 去重后不报服务错。
+  3. Playwright（本机 Edge）13 项全过：批量条初始“0 / 3”且按钮禁用 → 勾选 1 条后卡片高亮、计数变 1/3 → 全选后 3/3 且三张卡高亮 → 点“确认所选入库”确认弹窗后草稿清空、toast 含“3” → 切英文后显示 Select all / Confirm selected / Delete selected / `0 of 3 selected`；全程无控制台报错。
+  4. `python -m studio.selftest` 157 项全部通过；测试写脏的 4 个 json 已 `git checkout --` 还原。
+- 备注：批量不是原子事务（刻意如此）——单条失败不影响其他条，失败数在 toast 里汇总并提示单独处理；`folder_id` 只在整批确认时统一指定（界面暂未加选择器，用的是各草稿自带文件夹）。

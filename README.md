@@ -4,11 +4,18 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：交互瘦身 P1 完成（v0.26.0，2026-12-21）
+## 当前阶段：交互瘦身 P2 进行中（v0.27.0，2026-12-21）
 
-> **English brief** — P1 of the UX report is complete. The sidebar is down to five primary entries (low-frequency settings live under “More”, old links such as `#skills` still work), Ctrl/Cmd + K opens a command palette that jumps straight to any page, project or action (new project, next confirmation, AI output, replay the tour), the collaboration canvas has a review mode where each card shows one primary action plus a “⋯” for the rest and “confirm & send to a step” is a single click, a skippable 3-step tour introduces the product on first run, and switching EN / 中文 no longer reloads the page. Everything stays local-first.
+> **English brief** — P2 of the UX report has started with batch draft confirmation: in the knowledge library you can tick several AI drafts (or select all) and confirm or delete them in one click instead of opening each card, with a live “N / M selected” counter, highlighted picked cards, a bilingual confirmation dialog and a per-item failure report. P1 below stays complete. Everything stays local-first.
 
-本轮把 P1 五项落地（S6 导航瘦身 → S7 画布分层 → S8 新手引导 → U9 切语言不刷新 → S4 命令面板），路径变化：
+本轮 P2 第一项落地：
+
+- **知识库草稿批量确认**：草稿列表顶部新增批量操作条——每张草稿左上角可勾选、支持“全选”，实时显示“已勾选 N / M 条”；勾选后点“确认所选入库”或“删除所选”一次处理完，未勾选时按钮置灰，处理中显示“处理中…”。
+- **看得清这次处理哪几条**：被勾选的草稿整卡高亮（浅色底 + 左侧色条），不必担心误确认。
+- **单条出错不影响其他**：批量确认逐条复用单条逻辑，类别或标题为空的草稿只让该条失败，提示“已确认 N 条；M 条失败（多为类别或标题为空，请单独处理）”，其余照常入库。
+- 新增后端模块 `studio/kb_batch.py`（`confirm_batch` / `discard_batch`）与接口 `POST /api/kb/drafts/confirm-batch`、`POST /api/kb/drafts/discard-batch`；中英词条（勾选 / 全选 / 确认所选入库 / 删除所选 / 计数句式 / 确认弹窗 / 结果提示）同步补进 `i18n_dict_kb.js`。
+
+P1 五项（v0.25.0 ~ v0.26.0）已完成，路径变化：
 
 - **导航 8 项 → 5 项**：一级只留工作台 / AI 员工 / 协作画布 / 知识库 / 更多；模型设置、技能清单、插件、环境自检收进“更多”二级，停在二级页面时自动展开；旧链接 `#models` / `#skills` / `#plugins` / `#doctor` 仍可直接打开。
 - **Ctrl / ⌘ + K 一步直达**：命令面板汇总 8 个页面、所有项目与 6 个常用动作（新建项目、看 AI 的成果、处理下一个待确认、打开收件箱、重看引导、切换语言）；输入关键词 → ↑↓ 选择 → Enter 执行，Esc 关闭，顶栏留 `⌘K` 入口按钮。
@@ -26,7 +33,7 @@
 
 再上一阶段（v0.22.0）的意见闭环：工作台确认某一步后，交给该步的画布意见自动标为“已解决”，步骤的意见清单清空，任务日志记下关闭条数。
 
-优化方案原文：[工作台交互与操作流程优化方案 v1](computer:///e:/works/Aidev/kbitai-arch-studio/docs/workbench-ux-optimization-v1.html) —— 7 章、14 项操作痛点、8 个可落地方案（P0 已落地，P1/P2 待排）。
+优化方案原文：[工作台交互与操作流程优化方案 v1](computer:///e:/works/Aidev/kbitai-arch-studio/docs/workbench-ux-optimization-v1.html) —— 7 章、14 项操作痛点、8 个可落地方案（P0、P1 已落地，P2 进行中）。
 
 主创设计师已确认“开工”。阶段 1（本地优先工作台底座 + 模型网关 + 分步确认）已用示例任务书完整跑通 9 个步骤并通过验证；同时启动阶段 2 第一批：AI 员工角色卡与对话。计划文档与对齐结论见：
 

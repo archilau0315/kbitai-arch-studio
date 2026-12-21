@@ -175,6 +175,14 @@ const exact = {
   "插件已停用": "Plugin disabled",
   "请先选择一个项目": "Please choose a project first",
   "插件试运行完成，结果见下方": "Dry run finished — result below",
+
+  // ---------- 草稿批量确认 ----------
+  "勾选": "Select",
+  "全选": "Select all",
+  "确认所选入库": "Confirm selected",
+  "删除所选": "Delete selected",
+  "请先勾选草稿": "Pick some drafts first",
+  "请先勾选要确认的草稿": "Pick the drafts to confirm first",
 };
 
 const patterns = [
@@ -202,6 +210,11 @@ const patterns = [
   [/^准备导入 (\d+) 个文件…$/, "Preparing to import $1 files…"],
   [/^正在处理 (\d+)\/(\d+)：([\s\S]+)$/, "Processing $1/$2: $3"],
   [/^文件夹导入完成：成功 (\d+) 份/, "Folder import finished: $1 succeeded"],
+  [/^已勾选 (\d+) \/ (\d+) 条；勾选后一次确认入库或删除，不用逐条点。$/, "$1 of $2 selected; confirm or delete them in one go."],
+  [/^确认对已勾选的 (\d+) 条草稿执行“([\s\S]+)”吗？$/, "Apply “$2” to the $1 selected drafts?"],
+  [/^已删除 (\d+) 条草稿$/, "Deleted $1 drafts"],
+  [/^已确认 (\d+) 条知识卡片入库$/, "$1 knowledge cards confirmed"],
+  [/^已确认 (\d+) 条；(\d+) 条失败（多为类别或标题为空，请单独处理）$/, "$1 confirmed; $2 failed (usually an empty category or title — handle those one by one)"],
 ];
 
 export default { exact, patterns };

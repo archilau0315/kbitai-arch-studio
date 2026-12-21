@@ -356,6 +356,11 @@ button { cursor: pointer; }
 .kb-import-row { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
 .kb-draft-list { display: flex; flex-direction: column; gap: 11px; }
 .kb-draft { border: 1px solid #ead7c4; background: #fffaf4; border-radius: 13px; padding: 11px 12px; }
+.kb-draft.picked { border-color: #cf8f61; background: #fff4e8; box-shadow: inset 3px 0 0 #cf8f61; }
+.kb-pick { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--ink); cursor: pointer; user-select: none; }
+.kb-pick input { width: 14px; height: 14px; accent-color: #c0763f; cursor: pointer; }
+.kb-batch { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px dashed #d9b89c; background: #fffaf4; border-radius: 12px; padding: 9px 12px; }
+.kb-batch .btn-row { margin-left: auto; }
 .kb-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
 .kb-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
 .kb-form label.wide { grid-column: 1 / -1; }

@@ -29,6 +29,8 @@ const S = {
   kbQuery: "",
   kbCategory: "",
   kbFolder: "",
+  kbPick: {},
+  kbBatchBusy: false,
   kbEditing: null,
   kbExtractBusy: false,
   kbImportMsg: "",

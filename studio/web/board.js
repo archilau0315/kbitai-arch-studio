@@ -68,15 +68,17 @@ function drawBoardLines() {
   const lines = [];
   Object.keys(byId).forEach((id) => {
     const el = byId[id];
-    const pid = el.dataset.parent || "";
-    if (!pid || !byId[pid]) return;
-    const p = byId[pid];
-    const x1 = p.offsetLeft + p.offsetWidth;
-    const y1 = p.offsetTop + 34;
-    const x2 = el.offsetLeft;
-    const y2 = el.offsetTop + 34;
-    const mid = x2 >= x1 ? (x1 + x2) / 2 : x1 + 40;
-    lines.push(`<path d="M ${x1} ${y1} C ${mid} ${y1}, ${mid} ${y2}, ${x2} ${y2}" fill="none" stroke="#c9a786" stroke-width="2" stroke-dasharray="7 6" />`);
+    const pids = new Set([el.dataset.parent || "", ...(el.dataset.refs || "").split(",")].filter(Boolean));
+    pids.forEach((pid) => {
+      if (!byId[pid]) return;
+      const p = byId[pid];
+      const x1 = p.offsetLeft + p.offsetWidth;
+      const y1 = p.offsetTop + 34;
+      const x2 = el.offsetLeft;
+      const y2 = el.offsetTop + 34;
+      const mid = x2 >= x1 ? (x1 + x2) / 2 : x1 + 40;
+      lines.push(`<path d="M ${x1} ${y1} C ${mid} ${y1}, ${mid} ${y2}, ${x2} ${y2}" fill="none" stroke="#c9a786" stroke-width="2" stroke-dasharray="7 6" />`);
+    });
   });
   svg.innerHTML = lines.join("");
 }
@@ -317,7 +319,8 @@ async function askBoardCard(cid) {
     renderCollab();
     const cardEl = document.querySelector(`[data-bd-card="${cid}"]`);
     if (cardEl) cardEl.scrollIntoView({ block: "nearest", inline: "nearest" });
-    toast("AI 已回应（AI 建议，待您确认）", "ok");
+    const refCount = ((data.card || {}).reference_titles || []).length;
+    toast(refCount ? `AI 已回应，已带入 ${refCount} 条参考（待您确认）` : "AI 已回应（AI 建议，待您确认）", "ok");
   } catch (e) {
     S.boardAsk[cid] = false;
     renderCollab();

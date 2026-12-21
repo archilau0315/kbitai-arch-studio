@@ -306,6 +306,17 @@ function bindCollab() {
     } catch (e) { toast(e.message, "bad"); }
   };
 
+  $$("[data-bd-use-ref]").forEach((b) => b.addEventListener("click", () => {
+    S.boardCtx = b.dataset.bdUseRef;
+    S.boardPick = [];
+    renderCollab();
+    window.dispatchEvent(new CustomEvent("kbitai:selchange"));
+    const input = $("#ask-input");
+    if (input) {
+      input.focus();
+      input.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }));
   $$("[data-bd-ask]").forEach((b) => b.addEventListener("click", () => askBoardCard(b.dataset.bdAsk)));
   $$("[data-bd-edit]").forEach((b) => b.addEventListener("click", () => {
     S.boardEditing[b.dataset.bdEdit] = true;

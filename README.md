@@ -4,7 +4,19 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：资产拖入与插件节点（v0.52.0，2026-12-22）
+## 当前阶段：知识参考进入 AI 回应（v0.53.0，2026-12-22）
+
+> **English brief** — Knowledge, confirmed-template and skill reference cards can now be explicitly selected for a canvas question. The opinion stores a snapshot of each selected title and text at creation time and includes that snapshot in its AI request. Source links and reference counts make the relationship visible. Editing or deleting a source card never changes the existing snapshot or deletes the discussion. References are treated as user-provided material, not verified regulations, executed skills or applied templates. This increment does not modify official outputs or complete M4.
+
+本轮（v0.53.0）把已经拖入画布的知识、已确认模板和技能参考卡接入当次 AI 回应，让「选中参考 → 提问 → 查看来源」形成可追溯闭环。
+
+- **显式选择参考**：参考卡新增「选中并提问」，也可框选多张卡片；统一输入条提示本次会带入几条参考，每次最多 4 条，插件节点不参与参考注入。
+- **当次快照**：创建意见卡时保存选中参考的 id、类型、标题和正文；标题最多 80 字、每条正文最多 2000 字。之后编辑原卡不会改变既有意见使用的快照。
+- **回应可见来源**：意见和 AI 回复显示参考数量，画布绘制参考到意见的来源连线；删除来源参考卡不会删除意见或回复，删除意见仍沿用原有直接回复级联规则。
+- **范围边界**：参考仅作为用户提供的当次素材进入提示词，不视为系统事实或可执行指令；不自动核实规范、不执行技能、不套用模板，也不修改正式成果，M4 尚未完成。
+- **验证**：全量自检 **258/258 通过**；Chrome 实测双参考框选、两条来源连线、编辑来源后再次回应仍读取原快照、删除来源后讨论保留，以及英文按钮、计数和提示，控制台无错误。
+
+## 上一阶段：资产拖入与插件节点（v0.52.0，2026-12-22）
 
 > **English brief** — Knowledge, confirmed templates, skills and enabled healthy plugins can now be dragged directly from the asset panel onto the canvas. A plugin becomes a persistent, manually triggered node: dropping it never executes anything. Each click on *Run plugin* creates a separate reference-only result card linked to its source node, while the node records its run count. Earlier results remain unchanged, and the legacy plugin panel is still available. Knowledge, templates and skills remain reference cards; this increment does not claim skill execution or completion of M4.
 

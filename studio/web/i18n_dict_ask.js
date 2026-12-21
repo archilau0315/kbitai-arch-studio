@@ -39,6 +39,7 @@ const exact = {
   "版本谱系与跨节点分支 · v0.50.0": "Version lineage and cross-node branches · v0.50.0",
   "画布资产引用 · v0.51.0": "Canvas asset references · v0.51.0",
   "资产拖入与插件节点 · v0.52.0": "Asset drag-in & plugin nodes · v0.52.0",
+  "知识参考进入 AI 回应 · v0.53.0": "Knowledge references in AI replies · v0.53.0",
   // ---- 选中感知命令条 / selection-aware command bar ----
   "已选中：": "Selected: ",
   "问这张": "Ask about this",
@@ -47,6 +48,7 @@ const exact = {
   "改这一步": "Change this step",
   "和它比较": "Compare these",
   "画布卡片": "Canvas card",
+  "参考卡": "Reference card",
   "框选卡片": "Selected cards",
   "图片卡": "Image card",
   "意见卡": "Opinion card",
@@ -145,6 +147,10 @@ const exact = {
   "还没有可用技能": "No skills available",
   "引用参考": "Reference",
   "知识": "Knowledge",
+  "选中并提问": "Select & ask",
+  "一次最多带入 4 条画布参考": "You can include up to 4 canvas references at a time.",
+  "画布参考格式不正确": "Invalid canvas reference format.",
+  "画布参考不存在或类型不支持，请刷新后重选": "The canvas reference is missing or unsupported. Refresh and select it again.",
   "引用类型不支持，仅支持知识、模板、技能": "Unsupported type. Only knowledge, template and skill are allowed.",
   "引用类型不支持，仅支持知识、模板、技能、插件": "Unsupported type. Only knowledge, template, skill and plugin are allowed.",
   "引用标题不能为空": "Reference title is required",
@@ -172,6 +178,9 @@ const patterns = [
   // 资产面板 / asset panel
   [/^已引用「(.+)」到画布$/, "Cited \"$1\" to canvas"],
   [/^已运行 (\d+) 次$/, "Ran $1 times"],
+  [/^发送时带入 (\d+) 条参考（仅当次）$/, "$1 reference(s) will be included in this request only"],
+  [/^带入 (\d+) 条参考$/, "$1 reference(s) included"],
+  [/^AI 已回应，已带入 (\d+) 条参考（待您确认）$/, "AI replied with $1 reference(s) included (pending your confirmation)"],
 ];
 
 export default { exact, patterns };

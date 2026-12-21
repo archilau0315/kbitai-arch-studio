@@ -1,4 +1,4 @@
-"""画布增强自检分区：版本谱系 + 资产面板引用（全程不调模型）。"""
+"""画布增强自检分区：版本谱系 + 资产引用及当次 AI 参考快照（本机模拟模型）。"""
 from __future__ import annotations
 
 from .selftest_support import Ctx, TEST_PROJECT, req as _req
@@ -85,21 +85,59 @@ def part_board_assets(ctx: Ctx) -> None:
     kb_count = len(assets.get("knowledge") or [])
     check("知识条目列表非空（前面分区已导入）", kb_count > 0, f"knowledge={kb_count}")
     code, ref = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/reference",
-                     {"kind": "knowledge", "ref_id": "kb-test", "title": "自检：退线控制要点", "text": "建筑退线需满足地方规划要求"})
+                     {"kind": "knowledge", "ref_id": "kb-test", "title": "自检：退线控制要点",
+                      "text": "建筑退线需满足地方规划要求。画布引用自检标记甲"})
     card = ref.get("card") or {}
     check("引用知识到画布：reference 卡片创建成功",
           code == 200 and card.get("type") == "reference" and card.get("ref_kind") == "knowledge"
           and card.get("title") == "自检：退线控制要点", str(ref.get("error", "")))
     code, ref2 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/reference",
-                      {"kind": "skill", "ref_id": "sk-test", "title": "自检：方案体量计算", "text": "自动计算容积率与覆盖率"})
+                      {"kind": "skill", "ref_id": "sk-test", "title": "自检：方案体量计算",
+                       "text": "自动计算容积率与覆盖率。画布引用自检标记乙"})
+    skill_card = ref2.get("card") or {}
     check("引用技能到画布：卡片创建成功",
-          code == 200 and (ref2.get("card") or {}).get("type") == "reference", str(ref2.get("error", "")))
+          code == 200 and skill_card.get("type") == "reference", str(ref2.get("error", "")))
     code, bad = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/reference",
                      {"kind": "unknown", "ref_id": "", "title": "bad", "text": ""})
     check("不支持的引用类型被拒绝", code == 400, str(bad.get("error", "")))
     code, empty = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/reference",
                        {"kind": "knowledge", "ref_id": "", "title": "", "text": ""})
     check("空标题被拒绝", code == 400, str(empty.get("error", "")))
-    for cid in (card.get("id", ""), (ref2.get("card") or {}).get("id", "")):
+
+    code, op = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {
+        "text": "请结合两条参考给出设计核对建议", "role_id": "curator",
+        "reference_ids": [card.get("id"), skill_card.get("id")],
+    })
+    op_card = op.get("card") or {}
+    snapshots = op_card.get("references") or []
+    check("发问时保存选中知识/技能参考的当次快照",
+          code == 200 and len(snapshots) == 2
+          and snapshots[0].get("text", "").endswith("画布引用自检标记甲")
+          and snapshots[1].get("text", "").endswith("画布引用自检标记乙"), str(op.get("error", "")))
+    if card.get("id"):
+        _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{card['id']}", {"text": "原卡后来修改，不应改变既有快照"})
+    code, ai = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{op_card.get('id')}/ask", {})
+    reply = ai.get("card") or {}
+    check("AI 请求实际带入创建意见时的两条参考快照",
+          code == 200 and "画布引用自检标记甲" in reply.get("text", "")
+          and "画布引用自检标记乙" in reply.get("text", ""), str(ai.get("error", "")))
+    check("AI 回复保留参考来源标题",
+          reply.get("reference_titles") == ["自检：退线控制要点", "自检：方案体量计算"],
+          str(reply.get("reference_titles")))
+    code, missing = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {
+        "text": "无效参考", "reference_ids": ["bd-not-exist"],
+    })
+    check("不存在画布参考会在发问前被拒绝", code == 400 and "参考" in missing.get("error", ""), str(missing.get("error", "")))
+    code, wrong = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {
+        "text": "错误类型", "reference_ids": [op_card.get("id")],
+    })
+    check("意见卡不能冒充知识/模板/技能参考", code == 400 and "类型不支持" in wrong.get("error", ""), str(wrong.get("error", "")))
+    for cid in (card.get("id", ""), skill_card.get("id", "")):
         if cid:
             _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{cid}")
+    code, after = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board")
+    remaining = {c.get("id") for c in after.get("cards", [])}
+    check("删除来源参考卡不会删除既有讨论与 AI 回复",
+          op_card.get("id") in remaining and reply.get("id") in remaining, str(after.get("error", "")))
+    if op_card.get("id"):
+        _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{op_card['id']}")

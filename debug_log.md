@@ -966,3 +966,18 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   2. Chrome 实测：资产面板显示知识库 30 / 模板 0 / 技能 9 / 插件 1；拖入「建筑图纸交付清单」形成插件节点，点击两次运行后得到两张独立结果卡、两条 SVG 来源连线和「已运行 2 次」，控制台无错误。
   3. 英文复验确认 `Plugin node / Run plugin / Ran 2 times / Plugin result (reference only)`，连线与两张结果卡保持完整；测试卡、临时服务和 `projects/selftest-downstream/` 自检残留均清理。
 - 备注：知识、模板、技能仍只形成参考卡；本轮未实现技能执行、模板自动套用、引用自动注入提示词，也不代表 M4 已完成。
+
+### 87. 知识参考进入 AI 回应（v0.53.0，M4 第三小步）
+- 时间：2026-12-22 07:23
+- 模块：`studio/board.py`、`studio/server.py`、`studio/selftest_support.py`、`studio/selftest_cases_lineage.py`、`studio/web/{ask.js,board.js,board_bind.js,board_card.js,i18n_dict_ask.js,index.html}`、`studio/__init__.py`、`README.md`
+- 变更：
+  1. **参考快照**：`add_opinion()` 新增 `reference_ids`，只接受画布上知识、已确认模板、技能三类参考卡；id 去重、每次最多 4 条，创建意见时保存 `{id, kind, title, text}` 快照，标题最多 80 字、单条正文最多 2000 字。
+  2. **当次提示词**：`ask_ai()` 将既有图片 / 成果引用与资产参考快照合并到本次用户消息，明确参考是用户素材而非系统事实或可执行指令，不得声称已核实规范、已执行技能或已应用模板；回复只保留来源标题，不重复保存正文快照。
+  3. **画布交互**：知识 / 模板 / 技能参考卡新增「选中并提问」，统一输入条支持框选参考并提示当次带入数量；意见落在首个参考右侧，意见和回复显示参考计数，`data-refs` 与 `parent_id` 共用连线绘制且用 `Set` 去重。
+  4. **删除隔离与双语**：来源 id 不写入意见的 `parent_id`，删除来源卡不会级联删除讨论；补齐参考卡、选择提问、校验错误、数量与回应提示的中英词条，页脚与版本号升级到 v0.53.0。
+  5. **自检**：本机模拟模型按实际请求中的甲乙标记回应，新增 6 项检查，覆盖快照保存、编辑原卡后提示词仍用旧快照、回复来源标题、失效 id、错误卡片类型和删除来源后的讨论保留。
+- 验证：
+  1. 相关 Python 编译、5 个 JavaScript 文件 `node --check` 与 `git diff --check` 通过；`studio/board.py` 为 738 行，低于 800 行拆分阈值；`python -X utf8 -m studio.selftest` → **258/258 通过，失败 0 项**。
+  2. Chrome 中文实测：框选知识与技能两张参考卡后发问，意见和回复均显示「带入 2 条参考」，回复包含甲乙标记，来源连线完整；编辑原参考后再次回应仍读取原快照，删除两张来源卡后意见和两条回复仍保留。
+  3. Chrome 英文复验：`Select & ask`、`2 reference(s) included`、`1 reference(s) will be included in this request only` 等文案正确，选择后输入框自动聚焦，控制台无错误；独立验收项目、模拟模型、标签页和本机服务均已清理。
+- 备注：本轮只把参考快照带入 AI 回应，不执行技能、不套用模板、不自动核实规范、不修改正式成果；M4 尚未完成。

@@ -76,7 +76,9 @@ function opinionCard(c) {
     body = `<textarea class="textarea" data-bd-edit-text="${esc(c.id)}" maxlength="2500">${esc(c.text || "")}</textarea>
       <div class="bcard-actions"><button class="btn primary" data-bd-save="${esc(c.id)}">保存修改</button><button class="btn" data-bd-cancel="${esc(c.id)}">取消</button></div>`;
   }
-  const meta = [!reply && c.ref_title ? `关联：${esc(c.ref_title)}` : "", c.role_name ? `AI 员工：${esc(c.role_name)}` : "",
+  const meta = [!reply && c.ref_title ? `关联：${esc(c.ref_title)}` : "",
+    c.references && c.references.length ? `<span>带入 ${c.references.length} 条参考</span>` : "",
+    c.role_name ? `AI 员工：${esc(c.role_name)}` : "",
     c.dispatch_step ? `已交给工作台：${esc(c.dispatch_step_name || c.dispatch_step)}` : "", c.intent_at ? "已加为主创约束" : "",
     c.superseded_by ? "<span>已出新版本（仅标注）</span>" : "", c.at ? esc(c.at) : ""].filter(Boolean).join(" · ");
   const ask = `<button class="btn primary" data-bd-ask="${esc(c.id)}" ${S.boardAsk[c.id] ? "disabled" : ""}>${S.boardAsk[c.id] ? "AI 回应中…" : (reply ? "再请 AI 回应" : "请 AI 回应")}</button>`;
@@ -95,6 +97,7 @@ function replyCard(c) {
       <div class="bcard-actions"><button class="btn primary" data-bd-save="${esc(c.id)}">保存修改</button><button class="btn" data-bd-cancel="${esc(c.id)}">取消</button></div>`;
   }
   const meta = [c.role_name ? `AI 员工：${esc(c.role_name)}` : "", c.model_name ? `模型：${esc(c.model_name)}` : "",
+    c.reference_titles && c.reference_titles.length ? `<span>带入 ${c.reference_titles.length} 条参考</span>` : "",
     c.status === "confirmed" ? "已带入后续 AI 对话" : "", c.edited ? "含手动修改" : "",
     c.superseded_by ? "<span>已出新版本（仅标注）</span>" : "", c.at ? esc(c.at) : ""].filter(Boolean).join(" · ");
   const main = c.status === "confirmed"
@@ -159,7 +162,9 @@ function referenceCard(c) {
   const plugin = c.ref_kind === "plugin";
   const runMeta = plugin ? `<span>${c.run_count ? `已运行 ${c.run_count} 次` : "待运行"}</span>` : "";
   const meta = [runMeta, c.at ? esc(c.at) : ""].filter(Boolean).join(" · ");
-  const run = plugin ? `<button class="btn primary" data-bd-plugin-node="${esc(c.id)}" ${S.boardPluginBusy ? "disabled" : ""}>${S.boardPluginBusy === c.ref_id ? "运行中…" : "运行插件"}</button>` : "";
+  const run = plugin
+    ? `<button class="btn primary" data-bd-plugin-node="${esc(c.id)}" ${S.boardPluginBusy ? "disabled" : ""}>${S.boardPluginBusy === c.ref_id ? "运行中…" : "运行插件"}</button>`
+    : `<button class="btn primary" data-bd-use-ref="${esc(c.id)}">选中并提问</button>`;
   return cardShell(c, "reference", "blue", c.label || "引用参考", meta,
     `<div class="bcard-title">${esc(c.title || "")}</div>` + body +
     `<div class="bcard-actions">${run}<span class="chip slate">${kindLabel}</span>${moreBtn(c.id, true)}</div>${more}`);
@@ -173,7 +178,8 @@ function cardShell(c, kind, chipCls, labelText, meta, body, extraHead) {
   if (S.boardCtx === c.id) cls += " ctx";
   const x = Number(c.x) || 0;
   const y = Number(c.y) || 0;
-  return `<div class="${cls}" data-bd-card="${esc(c.id)}" data-parent="${esc(c.parent_id || "")}" data-x="${x}" data-y="${y}" style="left:${x}px;top:${y}px">
+  const refIds = (c.references || []).map((r) => r.id).filter(Boolean).join(",");
+  return `<div class="${cls}" data-bd-card="${esc(c.id)}" data-parent="${esc(c.parent_id || "")}" data-refs="${esc(refIds)}" data-x="${x}" data-y="${y}" style="left:${x}px;top:${y}px">
     <div class="bcard-head" title="按住这里可拖动卡片">
       <span class="chip ${chipCls}">${esc(labelText)}</span>
       ${extraHead || ""}

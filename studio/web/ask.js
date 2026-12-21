@@ -17,7 +17,7 @@ const ACTION_LABELS = {
 // 意图比动作更细一层，用于“意图预览”与低置信澄清按钮
 const INTENT_LABELS = { ask: "提问", adjust: "调整", compare: "比较", generate: "生图", confirm: "确认" };
 const INTENT_ACTION = { ask: "chat", adjust: "opinion", compare: "chat", generate: "image", confirm: "confirm" };
-const CARD_KIND = { image: "图片卡", opinion: "意见卡", reply: "AI 回应", plugin: "插件结果", group: "分组" };
+const CARD_KIND = { image: "图片卡", opinion: "意见卡", reply: "AI 回应", plugin: "插件结果", reference: "参考卡", group: "分组" };
 // 路由给的风险代码 → 中文提示（前端统一出词条，后端只给代码）
 const RISK_LABELS = {
   cost: "会产生生图费用",
@@ -42,6 +42,8 @@ function selectionOf() {
       label: cards.length > 1 ? "" : String(first.title || first.text || "").slice(0, 40),
       role: first.role_id || "",
       count: cards.length,
+      ids: cards.map((c) => c.id),
+      reference_count: cards.filter((c) => c.type === "reference" && ["knowledge", "template", "skill"].includes(c.ref_kind)).length,
     };
   }
   const node = ((S.boardFlow || {}).nodes || []).find((n) => n.id === S.boardSel);
@@ -144,7 +146,7 @@ function renderAsk() {
       <span class="ask-project">${project ? `<span>当前项目：</span>${esc(project.name)}` : "请先在项目画布新建或选择项目"}</span>
       ${roleControl}
       ${S.askBusy && !route ? `<span class="ask-working">正在识别意图…</span>` : ""}
-      ${sel ? `<span class="ask-sel-hint">发送时自动带上选中对象</span>` : ""}
+      ${sel ? `<span class="ask-sel-hint">${sel.reference_count ? `发送时带入 ${sel.reference_count} 条参考（仅当次）` : "发送时自动带上选中对象"}</span>` : ""}
     </div>
     ${previewHtml(route || (S.askClarify || {}).route)}
   </section>`);
@@ -166,12 +168,21 @@ async function runChat(route, text) {
 
 async function runOpinion(route, text) {
   const ref = S.page === "collab" ? (S.boardRef || {}) : {};
+  const sel = selectionOf();
+  const refCards = sel && sel.kind === "card"
+    ? (sel.ids || []).map((id) => (S.board || []).find((c) => c.id === id))
+      .filter((c) => c && c.type === "reference" && ["knowledge", "template", "skill"].includes(c.ref_kind))
+    : [];
+  const firstRef = refCards[0];
   const n = (S.board || []).length;
   const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards`, {
     method: "POST",
     body: {
-      text, role_id: route.role, x: 120 + (n % 4) * 28, y: 120 + (n % 4) * 24,
+      text, role_id: route.role,
+      x: firstRef ? Number(firstRef.x || 0) + 360 : 120 + (n % 4) * 28,
+      y: firstRef ? Number(firstRef.y || 0) : 120 + (n % 4) * 24,
       ref_rel: ref.rel || "", ref_title: ref.title || "",
+      reference_ids: refCards.map((c) => c.id),
     },
   });
   applyBoard(data);

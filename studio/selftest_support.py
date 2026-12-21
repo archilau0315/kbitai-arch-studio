@@ -68,7 +68,10 @@ class MockLLM(BaseHTTPRequestHandler):
                 prompt = " ".join(parts)
             except Exception:
                 pass
-            if "知识卡片" in prompt and "JSON" in prompt:
+            if "画布引用自检标记" in prompt:
+                markers = [m for m in ("画布引用自检标记甲", "画布引用自检标记乙") if m in prompt]
+                content = "已读取画布参考：" + "、".join(markers)
+            elif "知识卡片" in prompt and "JSON" in prompt:
                 content = json.dumps([{
                     "category": "regulation",
                     "title": "自检：退线控制要点",

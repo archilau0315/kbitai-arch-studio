@@ -63,6 +63,8 @@ const S = {
   boardSel: "",
   boardPick: [],
   boardSelect: false,
+  boardMini: false,
+  boardMiniMap: null,
   boardRef: null,
   boardRefOpen: false,
   boardTools: false,

@@ -653,6 +653,25 @@ html.nav-collapsed .sidebar-foot { display: none; }
   .bflow-note { display: none; }
 }
 
+/* ===== 画布缩略图导航（小地图 + 视口框） ===== */
+.bmini { position: absolute; z-index: 8; left: 10px; bottom: 10px; width: 210px; padding: 6px; border: 1px solid #e0d0bb; border-radius: 12px; background: rgba(255, 253, 249, 0.97); box-shadow: 0 8px 22px rgba(34, 28, 20, 0.14); }
+.bmini-head { display: flex; align-items: center; gap: 6px; padding: 0 2px 5px; font-size: 11px; font-weight: 800; color: #6b5b4a; }
+.bmini-head em { flex: 1; min-width: 0; font-style: normal; font-weight: 600; font-size: 10px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bmini-btn { padding: 2px 7px; font-size: 10.5px; border: 1px solid #e0d0bb; border-radius: 7px; background: #fffdf8; color: #6b5b4a; cursor: pointer; }
+.bmini-btn:hover { border-color: #c9a786; }
+.bmini-body { position: relative; width: 100%; border: 1px solid #efe3d3; border-radius: 8px; background: #faf5ec; overflow: hidden; cursor: crosshair; touch-action: none; }
+.bmini-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10.5px; color: var(--muted); }
+.bmini-card { position: absolute; display: block; border-radius: 2px; opacity: 0.85; }
+.bmini-card.img { background: #a9bfd3; }
+.bmini-card.op { background: #c9a786; }
+.bmini-card.rp { background: #8fb89a; }
+.bmini-card.pl { background: #b6a7c9; }
+.bmini-card.ot { background: #cfc7bb; }
+.bmini-card.grp { background: rgba(201, 167, 134, 0.22); border: 1px dashed #cbb08c; }
+.bmini-vp { position: absolute; display: block; border: 1.5px solid #a8763f; border-radius: 3px; background: rgba(168, 118, 63, 0.10); pointer-events: none; }
+@media (max-width: 720px) {
+  .bmini { left: 8px; }
+}
 
 /* ===== 待我确认收件箱 ===== */
 .inbox-btn { position: relative; padding: 6px 10px; font-size: 14px; line-height: 1; }

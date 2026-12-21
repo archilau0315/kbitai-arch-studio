@@ -6,6 +6,7 @@ import { bindCollab } from "./board_bind.js";
 import { renderBoardCard } from "./board_card.js";
 import { bindFlow, boardFlowHtml, boardInspHtml } from "./board_flow.js";
 import { bindGroups, boardBatchHtml, groupLayerHtml } from "./board_group.js";
+import { bindMini, boardMiniHtml } from "./board_minimap.js";
 import { boardSideHtml, renderZones } from "./board_zone.js";
 import { selectProject } from "./data.js";
 import { createAndStart, renderNewProjectForm, sampleRun } from "./workbench.js";
@@ -174,6 +175,7 @@ function renderCollab() {
             <button class="btn" data-bd-zoom="in">放大</button>
             <button class="btn" data-bd-zoom="out">缩小</button>
             <button class="btn" data-bd-zoom="reset">复位视图</button>
+            <button class="btn" id="btn-bd-mini">${S.boardMini ? "隐藏缩略图" : "缩略图导航"}</button>
           </div>
         </div>
       </div>
@@ -206,6 +208,7 @@ function renderCollab() {
         ${boardFlowHtml()}
         ${boardInspHtml()}
         ${boardBatchHtml()}
+        ${boardMiniHtml()}
       </div>
     </div>`);
   applyBoardView();
@@ -215,6 +218,7 @@ function renderCollab() {
   bindCollab();
   bindFlow(renderCollab);
   bindGroups(renderCollab);
+  bindMini(renderCollab);
 }
 
 async function askBoardCard(cid) {

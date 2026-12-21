@@ -187,6 +187,11 @@
 [data-theme="dark"] .bgroup-btn,
 [data-theme="dark"] .bbatch { background: var(--panel); border-color: var(--line); color: var(--ink-2); }
 [data-theme="dark"] .bbatch b { color: var(--ink-2); }
+[data-theme="dark"] .bmini { background: var(--panel); border-color: var(--line); color: var(--ink-2); }
+[data-theme="dark"] .bmini-btn { background: #1b2631; border-color: #33424f; color: var(--ink-2); }
+[data-theme="dark"] .bmini-body { background: #14202b; border-color: #33424f; }
+[data-theme="dark"] .bmini-vp { border-color: #c9996a; background: rgba(201, 153, 106, 0.16); }
+[data-theme="dark"] .bmini-card.grp { border-color: #43525f; background: rgba(255, 255, 255, 0.05); }
 
 /* ---------- 高对比：白底黑线，去掉阴影，字重加强 ---------- */
 [data-theme="contrast"] {
@@ -310,3 +315,8 @@
 [data-theme="contrast"] .bgroup-btn,
 [data-theme="contrast"] .bbatch { background: #fff; border-color: #000; color: #000; }
 [data-theme="contrast"] .bbatch b { color: #000; }
+[data-theme="contrast"] .bmini { background: #fff; border-color: #000; color: #000; box-shadow: none; }
+[data-theme="contrast"] .bmini-btn { background: #fff; border-color: #000; color: #000; }
+[data-theme="contrast"] .bmini-body { background: #fff; border-color: #000; }
+[data-theme="contrast"] .bmini-card { opacity: 1; }
+[data-theme="contrast"] .bmini-vp { border-color: #000; background: rgba(0, 0, 0, 0.08); }

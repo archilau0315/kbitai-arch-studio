@@ -4,7 +4,20 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：画布框选与分组（v0.36.0，2026-12-21）
+## 当前阶段：画布缩略图导航（v0.37.0，2026-12-21）
+
+> **English brief** — A **mini map** now sits in the bottom-left corner of the canvas: it draws every card as a small colour-coded block (images blue, opinions amber, AI replies green, plugin results purple, groups dashed) plus an amber frame for the **current viewport**. Click anywhere on the map to jump there, or drag inside it to pan continuously; the viewport frame follows real panning and zooming without redrawing the map. The panel lifts itself above the fixed bottom input bar so it never gets covered, collapses to “Hide”, works in Chinese/English and in light / dark / high-contrast themes, and stays inside the canvas at 390px width. It is display-only — card coordinates and project files are untouched.
+
+本轮（v0.37.0）给无限画布补上“全局视角”，远距离卡片一键跳转：
+
+- **缩略总览**：画布左下角一张小地图，把所有卡片按类型画成小色块（图片蓝、意见琥珀、AI 回应绿、插件结果紫、分组圈虚线），一眼看清画布被铺成什么样。
+- **视口框**：地图上用一个琥珀色方框标出“当前看的是哪一块”，画布平移或缩放时方框实时跟随，但不重画整张地图。
+- **点 / 拖跳转**：点地图任意位置，画布立刻把那里移到视口中心；按住拖动则连续平移，松手后地图重新对齐范围，视口框不会跑出地图。
+- **不打架**：地图区域内拖动只移动画布，不会带动卡片或触发框选；底部固定输入条会盖住画布下沿，地图自动抬到它上方，始终点得到。
+- **开合与适配**：画布工具抽屉里“缩略图导航 / 隐藏缩略图”一键开合，地图自身也有“隐藏”；三套主题、中英文词条、390px 窄屏均实测通过，控制台无报错。
+- **只读**：小地图只读取卡片位置与视口数值，不改坐标、不写项目文件。
+
+## 上一阶段：画布框选与分组（v0.36.0，2026-12-21）
 
 > **English brief** — Drag with **Shift** (or turn on the “Marquee” button) on empty canvas to rubber-band select several cards; a bottom bar shows how many are picked and offers **Group them** / **Clear selection**. A group is a dashed box with a title bar that holds its members: press the title bar to move the whole group, **Collapse** to hide the members and leave only the header, **Ungroup** to remove the box without touching the cards. Groups never change card content or coordinates, and the board keeps working in Chinese/English and in light / dark / high-contrast themes.
 
@@ -18,7 +31,7 @@
 - **边界处理**：一张卡片只属于一个分组（再次建组会自动退出旧组）；卡片被删除时自动从分组里摘掉，成员不足两张时分组自动消失；一键整理会清掉手动分组框（卡片照常重排）。
 - **只读保护**：分组只存位置、尺寸和成员 id，不碰卡片内容；卡片坐标仍由卡片自己保存。
 
-## 上一阶段：画布流程节点 + 统一节点检查器（v0.35.0，2026-12-21）
+## 更早：画布流程节点 + 统一节点检查器（v0.35.0，2026-12-21）
 
 > **English brief** — The canvas now projects the nine workbench steps and every finished deliverable as **read-only nodes** in a slim flow rail above the canvas, plus a **unified node inspector** on the right. Clicking a step or output node shows its type, source, status, confirmation record, the files that step actually produced and the opinion cards attached to it, with one-click jumps to the workbench or to the relevant canvas card. The rail can be collapsed to a single “Flow 0/9” chip; both panels work in Chinese/English, in light / dark / high-contrast themes and at 390px width. The projection only reads project files — nothing is written, and card coordinates are never touched, so existing boards keep their layout.
 

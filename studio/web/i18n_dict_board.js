@@ -168,6 +168,14 @@ const exact = {
   "按住这里可整组拖动": "Drag to move the whole group",
   "Shift + 拖动可框选，点空白处取消": "Shift + drag to marquee, click empty space to clear",
   "打开后可直接在空白处拖动框选卡片，Shift + 拖动随时可框选": "When on, drag on empty canvas to marquee; Shift + drag always works",
+
+  // ---------- 缩略图导航 ----------
+  "缩略图导航": "Mini map",
+  "隐藏缩略图": "Hide mini map",
+  "缩略图": "Mini map",
+  "点或拖动可跳转": "Click or drag to jump",
+  "隐藏": "Hide",
+  "画布还没有卡片": "No cards on the canvas yet",
 };
 
 const patterns = [

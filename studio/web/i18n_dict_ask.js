@@ -30,7 +30,7 @@ const exact = {
   "画布还是空的，在上方统一输入第一条意见。": "The canvas is empty. Add your first opinion in the unified input above.",
   "关联图纸 / 成果（可选）": "Link drawing / output (optional)",
   "无限协作画布": "Infinite collaboration canvas",
-  "画布框选与分组 · v0.36.0": "Canvas marquee & groups · v0.36.0",
+  "画布缩略图导航 · v0.37.0": "Canvas mini map · v0.37.0",
 };
 
 export default { exact, patterns: [] };

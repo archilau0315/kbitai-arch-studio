@@ -1,7 +1,7 @@
 // 协作画布的指针与表单交互。
 
 import { $, $$, S, api, toast } from "./core.js";
-import { applyBoard, applyBoardView, askBoardCard, branchCandidate, loadBoardAssets, loadBoardPlugins, openCompare, openLineage, renderCollab } from "./board.js";
+import { applyBoard, applyBoardView, askBoardCard, branchCandidate, loadBoardAssets, loadBoardPlugins, openAssets, openCompare, openLineage, renderCollab } from "./board.js";
 import { focusCard } from "./board_flow.js";
 
 let selBound = false;
@@ -146,6 +146,8 @@ function bindCollab() {
     if (S.boardPluginPanel) await loadBoardPlugins();
     renderCollab();
   });
+  const assetsBtn = $("#btn-bd-assets");
+  if (assetsBtn) assetsBtn.addEventListener("click", () => openAssets());
   $$("[data-bd-plugin]").forEach((btn) => btn.addEventListener("click", async () => {
     const pluginId = btn.dataset.bdPlugin;
     if (S.boardPluginBusy || !S.currentId) return;

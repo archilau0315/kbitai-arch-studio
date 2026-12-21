@@ -147,6 +147,21 @@ function pluginCard(c) {
     <div class="bcard-actions"><button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>${moreBtn(c.id, true)}</div>${more}`);
 }
 
+function referenceCard(c) {
+  const kindLabel = { knowledge: "知识", template: "模板", skill: "技能" }[c.ref_kind] || "参考";
+  const more = moreBox(c.id, `<button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>
+    <button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
+  let body = `<div class="bcard-text">${esc(c.text || "")}</div>`;
+  if (S.boardEditing[c.id]) {
+    body = `<textarea class="textarea" data-bd-edit-text="${esc(c.id)}" maxlength="2500">${esc(c.text || "")}</textarea>
+      <div class="bcard-actions"><button class="btn primary" data-bd-save="${esc(c.id)}">保存修改</button><button class="btn" data-bd-cancel="${esc(c.id)}">取消</button></div>`;
+  }
+  const meta = [c.at ? esc(c.at) : ""].filter(Boolean).join(" · ");
+  return cardShell(c, "reference", "blue", c.label || "引用参考", meta,
+    `<div class="bcard-title">${esc(c.title || "")}</div>` + body +
+    `<div class="bcard-actions"><span class="chip slate">${kindLabel}</span>${moreBtn(c.id, true)}</div>${more}`);
+}
+
 function cardShell(c, kind, chipCls, labelText, meta, body, extraHead) {
   let cls = "bcard " + kind;
   if (c.status === "confirmed") cls += " confirmed";
@@ -171,6 +186,7 @@ function renderBoardCard(c) {
   if (t === "reply") return replyCard(c);
   if (t === "candidate") return candidateCard(c);
   if (t === "plugin") return pluginCard(c);
+  if (t === "reference") return referenceCard(c);
   return opinionCard(c);
 }
 

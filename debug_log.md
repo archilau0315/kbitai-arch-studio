@@ -935,3 +935,19 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   2. Chrome 实测 9 项：谱系面板三版齐全（共 3 版 · 分支点 1 处 · 当前采用 v3）；行内标出「从 v1 再分支 / 从原件出发」；在 v2 上继续分出 v4，谱系变 4 版 / 分支点 2 处；采纳 v2 后指针切到 v2、v3 变「历史版本」；比较面板显示 v2 与「当前采用」及「同一谱系」；英文界面标题 `Version history`、句式为 `4 versions · 2 branch points · adopted v2` 且无中文残留；面板无横向溢出（行高 39px）；页面无脚本错误。
   3. 演示项目、验证服务与临时脚本均已清理，`projects/` 无自检残留。
 - 备注：谱系只读，不新增第二套采纳界面；版本号写入卡片，老数据在查询时即时补号，避免迁移脚本；`parent_id` 仍表示“从哪张卡派生”，谱系根单独用 `lineage`，因此跨节点分支与并列分支可以同时存在。
+
+### 85. 画布资产引用（v0.51.0，M4 第一小步）
+- 时间：2026-12-22 00:10
+- 模块：`studio/board.py`、`studio/server.py`、`studio/selftest.py`、`studio/selftest_cases_lineage.py`、`studio/web/{board_assets.js,board.js,board_bind.js,board_card.js,core.js,styles.css,i18n_dict_ask.js,index.html}`、`studio/__init__.py`、`readme.md`
+- 变更：
+  1. **资产摘要接口**：`board_assets()` 汇总知识前 30 条、已确认模板和技能清单，只返回 id、标题、分类与摘要；新增 `GET /api/board-assets`，单项来源读取失败时对应列表回退为空。
+  2. **通用引用卡**：`add_reference_card()` 校验项目、引用类型与标题，标题最多 80 字、正文最多 2500 字；新增 `POST /api/projects/{pid}/board/reference`，生成 `type=reference` 卡片并沿用现有 `board.json` 存储与 `_result()` 返回结构。
+  3. **资产面板**：新增 `board_assets.js`，提供知识库 / 模板 / 技能三个标签、空态与「引用到画布」按钮；`board.js` 懒加载摘要并处理引用，`board_bind.js` 接入工具抽屉入口，原插件面板保持不变。
+  4. **引用卡渲染与双语**：`board_card.js` 新增蓝色引用卡，复用编辑、保存、取消和删除；`styles.css` 增加面板、卡片与窄屏样式；静态词条和成功提示句式补齐中英对照，页脚升级到 v0.51.0。
+  5. **自检**：`part_board_assets()` 新增 6 项，覆盖资产接口、知识非空、知识 / 技能引用、非法类型和空标题；修正引用路由为 `/api` 去除后的 4 段路径。
+  6. **浏览器回归修复**：真实页面发现前端把复数标签 `skills / templates` 直接交给只接受单数 `skill / template` 的接口，导致技能引用 400；新增 `REF_KINDS` 映射后知识与技能流程均通过。
+- 验证：
+  1. Python 编译与相关 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **248/248 通过，失败 0 项**。
+  2. Chrome 实测：资产面板可打开，知识库 30 条 / 模板 0 条 / 技能 9 项三个标签均可切换；知识与技能均可生成 reference 卡，修改正文后保存成功，删除后卡片归零；英文标签、提示和卡片来源文案正确，控制台无脚本错误。
+  3. 自检残留的 `projects/selftest-downstream/` 已清理，未新增临时验收脚本。
+- 备注：本轮只建立「资产 → 画布参考卡」链路，不含真正拖拽、技能执行或自动注入 AI 提示词；M4 的其它迁移与节点能力尚未完成。

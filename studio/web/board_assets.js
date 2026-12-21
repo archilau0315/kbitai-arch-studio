@@ -1,0 +1,65 @@
+// 资产面板：列出知识/模板/技能，一键引用到画布形成参考卡。
+
+import { $, S, esc } from "./core.js";
+
+const KINDS = [
+  { key: "knowledge", label: "知识库", empty: "知识库还没有条目" },
+  { key: "templates", label: "模板", empty: "还没有已确认的模板" },
+  { key: "skills", label: "技能", empty: "还没有可用技能" },
+];
+const REF_KINDS = { knowledge: "knowledge", templates: "template", skills: "skill" };
+
+function assetItem(kind, item) {
+  return `<div class="basset-item" data-asset-kind="${esc(kind)}" data-asset-id="${esc(item.id)}"
+    data-asset-title="${esc(item.title)}" data-asset-text="${esc(item.summary || item.title)}">
+    <b>${esc(item.title)}</b>
+    ${item.category ? `<span class="chip slate">${esc(item.category)}</span>` : ""}
+    <span class="basset-brief">${esc(item.summary || "")}</span>
+    <button class="btn" data-asset-cite="${esc(kind)}" data-asset-cid="${esc(item.id)}">引用到画布</button>
+  </div>`;
+}
+
+function boardAssetsHtml() {
+  if (!S.boardAssetsOpen) return "";
+  const data = S.boardAssetData || {};
+  const kind = S.boardAssetKind || "knowledge";
+  const tabs = KINDS.map((k) => {
+    const count = (data[k.key] || []).length;
+    return `<button class="basset-tab ${kind === k.key ? "on" : ""}" data-asset-tab="${k.key}">${k.label}<span class="chip slate">${count}</span></button>`;
+  }).join("");
+  const items = (data[kind] || []);
+  const kindMeta = KINDS.find((k) => k.key === kind) || KINDS[0];
+  const list = items.length
+    ? items.map((it) => assetItem(kind, it)).join("")
+    : `<div class="hint" style="padding:16px;text-align:center">${kindMeta.empty}</div>`;
+  return `<section class="bassets" aria-label="资产面板">
+    <header class="bassets-bar">
+      <b>资产引用</b>
+      <span class="hint">把知识、模板、技能引用到画布，供讨论参考</span>
+      <button class="btn ghost" id="btn-bassets-close">关闭</button>
+    </header>
+    <div class="bassets-tabs">${tabs}</div>
+    <div class="bassets-list">${list}</div>
+  </section>`;
+}
+
+function bindAssets(onChange, onCite) {
+  const repaint = typeof onChange === "function" ? onChange : () => {};
+  const close = $("#btn-bassets-close");
+  if (close) close.addEventListener("click", () => { S.boardAssetsOpen = false; repaint(); });
+  document.querySelectorAll("[data-asset-tab]").forEach((b) => {
+    b.addEventListener("click", () => {
+      S.boardAssetKind = b.dataset.assetTab;
+      repaint();
+    });
+  });
+  document.querySelectorAll("[data-asset-cite]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const row = b.closest(".basset-item");
+      if (!row) return;
+      onCite(REF_KINDS[row.dataset.assetKind], row.dataset.assetId, row.dataset.assetTitle, row.dataset.assetText);
+    });
+  });
+}
+
+export { boardAssetsHtml, bindAssets };

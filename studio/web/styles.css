@@ -218,6 +218,7 @@ html.nav-collapsed .sidebar-foot { display: none; }
   .bcmp { left: 8px; right: 8px; width: auto; max-height: 54%; bottom: 8px; }
   .bcmp-grid { grid-auto-flow: row; grid-auto-columns: auto; }
   .blin { left: 8px; right: 8px; width: auto; max-height: 54%; bottom: 8px; }
+  .bassets { left: 8px; right: 8px; width: auto; max-height: 50%; }
 }
 
 /* 通用卡片与按钮 */
@@ -537,6 +538,26 @@ html.nav-collapsed .sidebar-foot { display: none; }
 .bcmp-diff { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 7px 10px 9px; border-top: 1px dashed #efe3d3; color: var(--muted); }
 .bcmp-diff b { color: var(--ink); margin-left: 4px; }
 .bcmp-diff i { font-style: normal; font-size: 11px; color: #7a4a26; background: #fdf7e8; padding: 1px 6px; border-radius: 999px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 资产面板：知识/模板/技能引用 */
+.bassets { position: absolute; z-index: 8; right: 14px; top: 14px; width: min(420px, 90%); max-height: 56%; overflow: auto;
+  border: 1px solid #e0d0bb; border-radius: 12px; background: rgba(255, 253, 249, 0.98); box-shadow: 0 10px 28px rgba(34, 28, 20, 0.16); font-size: 12px; }
+.bassets-bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #efe3d3; }
+.bassets-bar .hint { font-size: 10.5px; color: var(--muted); }
+.bassets-bar .btn { margin-left: auto; padding: 3px 9px; font-size: 11.5px; }
+.bassets-tabs { display: flex; gap: 4px; padding: 8px 10px 0; }
+.basset-tab { padding: 5px 10px; border: 1px solid #e0d0bb; border-radius: 8px 8px 0 0; background: #faf6ef; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 4px; }
+.basset-tab.on { background: #fff; border-bottom-color: #fff; font-weight: 600; }
+.basset-tab .chip { font-size: 10px; padding: 0 5px; }
+.bassets-list { padding: 8px 10px 10px; }
+.basset-item { padding: 8px 0; border-bottom: 1px solid #f6ecdd; display: flex; flex-direction: column; gap: 3px; }
+.basset-item:last-child { border-bottom: 0; }
+.basset-item b { color: var(--ink); font-size: 12.5px; }
+.basset-brief { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.basset-item .btn { align-self: flex-start; padding: 3px 10px; font-size: 11.5px; margin-top: 2px; }
+/* 引用卡片 */
+.bcard.reference { border-color: #c9dcf2; }
+.bcard.reference .bcard-head { background: #f0f6fd; }
+.bcard-title { font-weight: 700; color: var(--ink); margin-bottom: 4px; font-size: 13px; }
 /* 版本谱系：只读面板，贴在画布右下（与比较面板互斥） */
 .blin { position: absolute; z-index: 8; right: 14px; bottom: 14px; width: min(680px, 94%); max-height: 62%; overflow: auto;
   border: 1px solid #e0d0bb; border-radius: 12px; background: rgba(255, 253, 249, 0.98); box-shadow: 0 10px 28px rgba(34, 28, 20, 0.16); font-size: 12px; }

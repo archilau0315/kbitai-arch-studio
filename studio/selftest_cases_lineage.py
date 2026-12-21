@@ -1,4 +1,4 @@
-"""版本谱系自检分区：跨节点候选分支、完整谱系、版本比较与历史查看（全程不调模型）。"""
+"""画布增强自检分区：版本谱系 + 资产面板引用（全程不调模型）。"""
 from __future__ import annotations
 
 from .selftest_support import Ctx, TEST_PROJECT, req as _req
@@ -71,3 +71,35 @@ def part_lineage(ctx: Ctx) -> None:
     for x in (v3.get("id", ""), v2.get("id", ""), v1.get("id", ""), root):
         if x:
             _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{x}")
+
+
+def part_board_assets(ctx: Ctx) -> None:
+    """资产面板：知识/模板/技能列表可读取，引用到画布生成 reference 卡片。"""
+    base = ctx.base
+    check = ctx.check
+    print("4b-3. 资产面板：知识/模板/技能引用到画布")
+    code, assets = _req(base, "GET", "/api/board-assets")
+    check("资产列表接口可读取",
+          code == 200 and "knowledge" in assets and "templates" in assets and "skills" in assets,
+          str(assets.get("error", "")))
+    kb_count = len(assets.get("knowledge") or [])
+    check("知识条目列表非空（前面分区已导入）", kb_count > 0, f"knowledge={kb_count}")
+    code, ref = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/reference",
+                     {"kind": "knowledge", "ref_id": "kb-test", "title": "自检：退线控制要点", "text": "建筑退线需满足地方规划要求"})
+    card = ref.get("card") or {}
+    check("引用知识到画布：reference 卡片创建成功",
+          code == 200 and card.get("type") == "reference" and card.get("ref_kind") == "knowledge"
+          and card.get("title") == "自检：退线控制要点", str(ref.get("error", "")))
+    code, ref2 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/reference",
+                      {"kind": "skill", "ref_id": "sk-test", "title": "自检：方案体量计算", "text": "自动计算容积率与覆盖率"})
+    check("引用技能到画布：卡片创建成功",
+          code == 200 and (ref2.get("card") or {}).get("type") == "reference", str(ref2.get("error", "")))
+    code, bad = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/reference",
+                     {"kind": "unknown", "ref_id": "", "title": "bad", "text": ""})
+    check("不支持的引用类型被拒绝", code == 400, str(bad.get("error", "")))
+    code, empty = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/reference",
+                       {"kind": "knowledge", "ref_id": "", "title": "", "text": ""})
+    check("空标题被拒绝", code == 400, str(empty.get("error", "")))
+    for cid in (card.get("id", ""), (ref2.get("card") or {}).get("id", "")):
+        if cid:
+            _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{cid}")

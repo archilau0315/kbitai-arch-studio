@@ -6,6 +6,7 @@ import { bindCollab } from "./board_bind.js";
 import { renderBoardCard } from "./board_card.js";
 import { bindFlow, boardFlowHtml, boardInspHtml, focusCard } from "./board_flow.js";
 import { bindLineage, boardLineageHtml } from "./board_lineage.js";
+import { bindAssets, boardAssetsHtml } from "./board_assets.js";
 import { bindGroups, boardBatchHtml, groupLayerHtml } from "./board_group.js";
 import { bindMini, boardMiniHtml } from "./board_minimap.js";
 import { bindCompare, boardCompareHtml } from "./board_compare.js";
@@ -171,6 +172,7 @@ function renderCollab() {
             <button class="btn primary" id="btn-bd-layout" ${S.boardLayoutBusy ? "disabled" : ""}>${S.boardLayoutBusy ? "整理中…" : "一键整理（按方案分区）"}</button>
             <button class="btn" id="btn-bd-picker">${S.boardPicker ? "收起图片选择" : "添加项目图纸/效果图"}</button>
             <button class="btn" id="btn-bd-plugins">${S.boardPluginPanel ? "收起插件面板" : "插件面板（" + (S.boardPlugins || []).length + "）"}</button>
+            <button class="btn" id="btn-bd-assets">${S.boardAssetsOpen ? "收起资产引用" : "资产引用（知识/模板/技能）"}</button>
           </div>
         </div>
         <div class="bside">
@@ -213,6 +215,7 @@ function renderCollab() {
         ${boardInspHtml()}
         ${boardBatchHtml()}
         ${boardCompareHtml()}
+        ${boardAssetsHtml()}
         ${boardLineageHtml()}
         ${boardMiniHtml()}
       </div>
@@ -225,6 +228,7 @@ function renderCollab() {
   bindFlow(renderCollab);
   bindGroups(renderCollab);
   bindCompare(renderCollab);
+  bindAssets(renderCollab, citeAsset);
   bindLineage(renderCollab);
   bindMini(renderCollab);
 }
@@ -273,6 +277,31 @@ async function branchCandidate(cid) {
     const id = (data.card || {}).id || "";
     if (id) focusCard(id);
     toast("已从这一版分出新的候选版本（原件与历史都不动）", "ok");
+  } catch (e) { toast(e.message, "bad"); }
+}
+
+// 资产面板：加载知识/模板/技能列表（轻量摘要）
+async function openAssets() {
+  if (S.boardAssetsOpen) { S.boardAssetsOpen = false; renderCollab(); return; }
+  S.boardAssetsOpen = true;
+  if (!S.boardAssetData) {
+    try {
+      S.boardAssetData = await api("/api/board-assets");
+    } catch (e) { toast(e.message, "bad"); S.boardAssetData = { knowledge: [], templates: [], skills: [] }; }
+  }
+  renderCollab();
+}
+
+// 引用资产到画布：创建一张 reference 卡片
+async function citeAsset(kind, refId, title, text) {
+  if (!S.currentId) return;
+  try {
+    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/reference`, {
+      method: "POST", body: { kind, ref_id: refId, title, text },
+    });
+    applyBoard(data);
+    renderCollab();
+    toast(`已引用「${title}」到画布`, "ok");
   } catch (e) { toast(e.message, "bad"); }
 }
 
@@ -344,4 +373,4 @@ function bindBoardPointer() {
   });
 }
 
-export { applyBoard, applyBoardView, askBoardCard, bindBoardPointer, branchCandidate, drawBoardLines, loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, openCompare, openLineage, renderBoardCard, renderCollab };
+export { applyBoard, applyBoardView, askBoardCard, bindBoardPointer, branchCandidate, citeAsset, drawBoardLines, loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, openAssets, openCompare, openLineage, renderBoardCard, renderCollab };

@@ -37,6 +37,7 @@ const exact = {
   "失败恢复：从断点接着跑 · v0.48.0": "Failure recovery: resume from breakpoint · v0.48.0",
   "审核节点与收件箱统一 · v0.49.0": "Unified review nodes and inbox · v0.49.0",
   "版本谱系与跨节点分支 · v0.50.0": "Version lineage and cross-node branches · v0.50.0",
+  "画布资产引用 · v0.51.0": "Canvas asset references · v0.51.0",
   // ---- 选中感知命令条 / selection-aware command bar ----
   "已选中：": "Selected: ",
   "问这张": "Ask about this",
@@ -117,6 +118,22 @@ const exact = {
   "这条谱系还没有任何版本，可先建一版候选。": "No versions yet. Create a candidate first.",
   "已从这一版分出新的候选版本（原件与历史都不动）": "New candidate branched from this version (original and history untouched).",
   "已丢弃的版本不能再往下派生，请换个版本继续": "A dropped version cannot be branched further. Pick another version.",
+  // 资产面板 / asset panel
+  "资产引用": "Assets",
+  "资产引用（知识/模板/技能）": "Assets (knowledge/templates/skills)",
+  "收起资产引用": "Close assets",
+  "把知识、模板、技能引用到画布，供讨论参考": "Reference knowledge, templates and skills on the canvas",
+  "引用到画布": "Cite to canvas",
+  "知识库": "Knowledge",
+  "模板": "Templates",
+  "技能": "Skills",
+  "知识库还没有条目": "No knowledge entries yet",
+  "还没有已确认的模板": "No confirmed templates yet",
+  "还没有可用技能": "No skills available",
+  "引用参考": "Reference",
+  "知识": "Knowledge",
+  "引用类型不支持，仅支持知识、模板、技能": "Unsupported type. Only knowledge, template and skill are allowed.",
+  "引用标题不能为空": "Reference title is required",
   // 采纳后交给工作台
   "用这一版交给该步": "Send this version to the step",
   "请先选择要交给的工作台步骤": "Pick a workbench step first.",
@@ -138,6 +155,8 @@ const patterns = [
   [/^共 (\d+) 版 · 分支点 (\d+) 处 · 尚未采纳任何版本$/, "$1 versions · $2 branch points · nothing adopted"],
   [/^已打开版本谱系：共 (\d+) 版（只读）$/, "Version history opened: $1 versions (read-only)."],
   [/^同一谱系，当前采用 v(\d+)$/, "Same lineage, adopted v$1"],
+  // 资产面板 / asset panel
+  [/^已引用「(.+)」到画布$/, "Cited \"$1\" to canvas"],
 ];
 
 export default { exact, patterns };

@@ -256,6 +256,11 @@ class StudioHandler(BaseHTTPRequestHandler):
             if parts[5] == "apply":
                 return self._json({"ok": True, **board_candidate.apply_to_step(
                     parts[1], parts[4], str(self._body().get("step_id") or ""))})
+        if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "reference" and method == "POST":
+            body = self._body()
+            return self._json({"ok": True, **board.add_reference_card(
+                parts[1], str(body.get("kind") or ""), str(body.get("ref_id") or ""),
+                str(body.get("title") or ""), str(body.get("text") or ""))})
         if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and parts[5] == "lineage" and method == "GET":
             return self._json({"ok": True, **board_candidate.lineage(parts[1], parts[4])})
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "compare" and method == "POST":
@@ -387,6 +392,8 @@ class StudioHandler(BaseHTTPRequestHandler):
             if action == "resume":
                 return self._json({"ok": True, "task": tasks.resume_task(tid)})
 
+        if parts == ["board-assets"] and method == "GET":
+            return self._json({"ok": True, **board.board_assets()})
         if parts == ["kb"] and method == "GET":
             return self._json({"ok": True, **knowledge.get_state()})
         if parts == ["kb", "entries"] and method == "POST":

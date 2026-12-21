@@ -542,6 +542,85 @@ def to_intent(project_id: str, card_id: str) -> dict:
     return _result(cards, items=items)
 
 
+LABEL_REF = "引用参考"
+
+
+def board_assets() -> dict:
+    """汇总可引用到画布的结构化资产：知识条目、已确认模板、技能清单（轻量摘要，不含全文）。"""
+    from . import knowledge, skills
+
+    kb = []
+    try:
+        for e in (knowledge.get_state().get("entries") or [])[:30]:
+            kb.append({
+                "id": e.get("id", ""),
+                "title": str(e.get("title") or "")[:80],
+                "category": str(e.get("category") or ""),
+                "summary": str(e.get("summary") or "")[:200],
+            })
+    except Exception:  # noqa: BLE001
+        pass
+    tpl = []
+    try:
+        for t in (templates.get_state().get("confirmed") or []):
+            tpl.append({
+                "id": t.get("id", ""),
+                "title": str(t.get("name") or t.get("title") or "")[:80],
+                "summary": str(t.get("style") or t.get("desc") or "")[:200],
+            })
+    except Exception:  # noqa: BLE001
+        pass
+    sk = []
+    try:
+        for s in skills.list_skills():
+            sk.append({
+                "id": s.get("id", ""),
+                "title": str(s.get("title") or s.get("name") or "")[:80],
+                "summary": str(s.get("desc") or s.get("description") or "")[:200],
+            })
+    except Exception:  # noqa: BLE001
+        pass
+    return {"knowledge": kb, "templates": tpl, "skills": sk}
+
+
+def add_reference_card(project_id: str, kind: str, ref_id: str, title: str,
+                       text: str, x=None, y=None) -> dict:
+    """把知识/模板/技能等结构化资产作为引用卡放到画布上，供讨论时参考。"""
+    root = _root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    kind = str(kind or "").strip()
+    if kind not in ("knowledge", "template", "skill"):
+        raise ValueError("引用类型不支持，仅支持知识、模板、技能")
+    title = str(title or "").strip()[:80]
+    text = str(text or "").strip()[:2500]
+    if not title:
+        raise ValueError("引用标题不能为空")
+    with _LOCK:
+        cards = _load(root)
+        if x is None:
+            x = 120
+        if y is None:
+            bottoms = [float(c.get("y", 0)) + 280 for c in cards]
+            y = (max(bottoms) + 60) if cards else 120
+        card = {
+            "id": "bd" + uuid.uuid4().hex[:8],
+            "type": "reference",
+            "ref_kind": kind,
+            "ref_id": str(ref_id or ""),
+            "title": title,
+            "text": text,
+            "x": _clamp(x), "y": _clamp(y),
+            "label": LABEL_REF,
+            "status": "done",
+            "at": now_text(),
+            "updated_at": now_text(),
+        }
+        cards.append(card)
+        _save(root, cards)
+    return _result(cards, card=card)
+
+
 def close_step_notes(project_id: str, step_id: str, by: str = "") -> dict:
     """工作台确认某一步后，把挂在该步的画布意见自动标为已解决（形成闭环）。"""
     root = _root(project_id)

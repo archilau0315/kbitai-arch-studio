@@ -675,6 +675,9 @@ html.nav-collapsed .sidebar-foot { display: none; }
 .bflow-node:hover { border-color: #c9a786; background: #fff; }
 .bflow-node .bf-ord { font-size: 10px; font-weight: 800; color: #a8763f; }
 .bflow-node .bf-out { width: 6px; height: 6px; border-radius: 50%; background: #6fae7b; }
+.bflow-node .bf-run { position: absolute; top: -7px; right: -5px; min-width: 20px; height: 15px; padding: 0 4px; border-radius: 8px; background: #2f6ea8; color: #fff; font-size: 9.5px; font-style: normal; line-height: 15px; text-align: center; }
+.binsp-run { margin-top: 6px; font-size: 11.5px; color: var(--muted); line-height: 1.7; }
+.binsp-run em { margin-left: 6px; font-style: normal; color: #2f6ea8; }
 .bflow-node.ok { border-color: #cfe6d8; background: #f6fbf7; }
 .bflow-node.wait { border-color: #f3d7a8; background: #fffaf0; }
 .bflow-node.bad { border-color: #f2c6c2; background: #fff7f6; }

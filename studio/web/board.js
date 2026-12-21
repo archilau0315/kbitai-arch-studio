@@ -9,7 +9,7 @@ import { bindGroups, boardBatchHtml, groupLayerHtml } from "./board_group.js";
 import { bindMini, boardMiniHtml } from "./board_minimap.js";
 import { bindCompare, boardCompareHtml } from "./board_compare.js";
 import { boardSideHtml, renderZones } from "./board_zone.js";
-import { selectProject } from "./data.js";
+import { loadStepRuns, selectProject } from "./data.js";
 import { createAndStart, renderNewProjectForm, sampleRun } from "./workbench.js";
 
 // ---------- 协作画布视图 ----------
@@ -26,6 +26,7 @@ async function loadBoard() {
   try {
     applyBoard(await api(`/api/projects/${encodeURIComponent(S.currentId)}/board`));
   } catch (e) { S.board = []; S.boardZones = []; toast(e.message, "bad"); }
+  await loadStepRuns();
 }
 
 async function loadBoardProject() {

@@ -4,7 +4,20 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：单步重跑（v0.42.0，2026-12-21）
+## 当前阶段：对账回到画布（v0.43.0，2026-12-21）
+
+> **English brief** — The canvas and the workbench now read from **the same reconciliation record**. Each step node on the canvas flow strip carries a small badge (`requirements/output-changes`, e.g. `2/2`), and clicking the node opens the inspector with a **Run reconciliation** section: how many canvas requirements that run carried (with up to three of them listed), what changed in the outputs (up to five files, each marked added or updated), and when it last ran. A **Re-run this step** button sits right in the inspector, so you can act from the canvas without switching pages; the backend still refuses to re-run while a task is running or a step is waiting for confirmation. The canvas page now loads the reconciliation data together with the board, so the badges stay in sync after a re-run. Nothing on the canvas is writable by this layer — it projects facts only.
+
+本轮（v0.43.0）让画布和工作台看到同一份事实，并且在画布上就能动手。
+
+- **节点上有徽标**：流程节点带里每个跑过的步骤右上角显示 `要求数/变化数`（如 `2/2`），没跑过的不显示，避免满屏数字。
+- **检查器里说清楚**：点节点右侧弹出“运行对账”——本次要求共几条（最多列 3 条原文）、产出变化几个文件（最多列 5 个，标“新增 / 更新”）、最近一次运行时间；没跑过则提示“这一步还没跑过”。
+- **画布上直接重跑**：检查器底部新增“重跑这一步”，不用跳回工作台；后端仍会拒绝“任务在跑 / 该步正等确认”的情况，避免越过闸门。
+- **数据同源**：画布加载时一并拉取 `/api/projects/{pid}/step-runs`，重跑后刷新即同步；工作台与画布显示的都是同一份记录，不再各猜各的。
+- **只读仍只读**：这一层依旧只投影事实，不在画布上写任何项目文件。
+- **验证**：Playwright 实测徽标 `2/2`、检查器中英两版文案完整（`Run reconciliation` / `Requirements this run` / `Output changes: 2 files`）、重跑按钮命中 `/steps/design/rerun` 并给出提示、390px 无横向溢出、深色主题正常；自检仍为 **196/196**（本轮只动前端投影层，后端接口复用）。
+
+## 上一阶段：单步重跑（v0.42.0，2026-12-21）
 
 > **English brief** — Change one thing, re-run one step. Every step card now has a **Re-run this step** button: it re-executes just that step (not the whole flow), carries whatever canvas requirements are attached to it, ends in “AI suggestion (pending your confirmation)”, and refreshes the reconciliation line. The button stays hidden while a task is running or while that step is waiting for your confirmation, so it can never be used to skip a gate. Re-running resets the project's final confirmation flag — results changed, so you confirm again. Also fixed: the self-test client now uses plain short HTTP requests, because this machine's `http.client`/`urllib` threw `WinError 10048` (local port conflict) after roughly 50 connections, which made self-tests fail at random points. No model is called, no output file is rewritten, and the V1 command line is untouched.
 
@@ -18,7 +31,7 @@
 - **自检修复（重要）**：本机 `http.client` / `urllib` 在连续约 50 次短连接后会报 `WinError 10048`（本地端口冲突），导致自检在随机位置中断。自检请求改为裸 socket 发 HTTP/1.0 短请求后恢复正常，连续两次跑满 **196/196 通过**。
 - **验证**：Playwright 实测按钮 8 个（9 步去掉交付检查）、中英文案（`重跑这一步` / `Re-run this step`）、点击命中正确接口并给出提示、390px 无横向溢出、控制台无报错。
 
-## 上一阶段：执行对账（v0.41.0，2026-12-21）
+## 更早阶段：执行对账（v0.41.0，2026-12-21）
 
 > **English brief** — Every workbench step now **keeps a receipt of each run**. Before a step starts, the app snapshots the canvas requirements attached to it (the “opinions” you sent over) and writes them to a readable file, so the requirement list is *carried into* the run instead of living only in the UI. After the step ends, it compares the step's registered outputs against that snapshot and reports **what actually changed** — files added, files updated, or “no output change”. Each step card shows one line: *Requirements this run: 2; outputs: 1 added · 1 updated* (hover for the file names), and the task log prints the same reconciliation. Because the snapshot is stored separately, the receipt survives the point where confirming a step clears its canvas notes. No model is called, no output file is judged or rewritten, and the V1 command line is untouched. Works in Chinese/English, three themes and 390px.
 

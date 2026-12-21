@@ -809,3 +809,18 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   2. Playwright：按钮 8 个（9 步去掉交付检查）；中文“重跑这一步”/英文“Re-run this step”；点击命中 `/api/projects/{pid}/steps/parse/rerun`（用 mock 拦截，避免真跑）并弹出“已重跑这一步…”；390px 无横向溢出；正常加载无任何 4xx、控制台无报错。
   3. 演示项目未改动（`git status` 干净），验证服务已停止。
 - 备注（排障，值得记住）：自检在改造前突然开始报 `<urlopen error [WinError 10048] 本地端口已被占用>`，且失败位置随机。排查结论：本机 `urllib` / `http.client` 在连续约 50 次短连接后就会撞上本地临时端口冲突（裸 socket 连发 300 次、同时 bind 400 次都正常），与业务代码无关；期间试过“关代理”“复用 keep-alive 连接”都不稳妥（keep-alive 还让响应串了台，因为服务端有路径不读请求体）。最终把自检请求改为裸 socket 发 HTTP/1.0 短请求，问题消失。另清掉了 2 个早期遗留的 python 验证服务进程（占着 8795 / 8793）。
+
+### 77. 对账回到画布：节点徽标 + 检查器对账段 + 画布直接重跑（v0.43.0）
+- 时间：2026-12-21 21:05
+- 模块：`studio/web/{board_flow.js,board.js,i18n_dict_board.js,styles.css,index.html,i18n_dict_ask.js}`、`studio/__init__.py`、`readme.md`
+- 变更：
+  1. **节点徽标**：`board_flow.js` 的 `stepChip()` 右上角加 `.bf-run`，显示 `要求数/变化数`（取 `S.stepRuns`），没跑过的步骤不显示。
+  2. **检查器“运行对账”段**：新增 `runHtml()`，列出本次要求几条（最多 3 条原文）、产出变化几个文件（最多 5 个，标“新增 / 更新”）、最近一次运行时间；无记录时提示“这一步还没跑过”。
+  3. **画布直接重跑**：检查器底部加“重跑这一步”（`data-bf-rerun`），复用 `POST /api/projects/{pid}/steps/{sid}/rerun`；失败照旧 toast 后端原话（例如任务在跑 / 等确认）。
+  4. **数据同源**：`board.js` 的 `loadBoard()` 末尾 `await loadStepRuns()`，画布与工作台共用 `S.stepRuns`。
+  5. **词条与样式**：`i18n_dict_board.js` 补 `运行对账`、`本次要求`、`产出变化`、`最近一次运行`、`新增/更新` 等条目与 2 条句式；`styles.css` 加 `.bf-run` 徽标与 `.binsp-run` 列表样式。
+- 验证：
+  1. Playwright（1440×900，演示项目 + 手工 `step_runs.json`）：`design` 节点徽标 `2/2`；检查器中文显示“本次要求 共 2 条 / 产出变化 2 个文件 / 最近一次运行 2026-12-21 10:12:00 + 2 条要求原文 + comparison.json 更新、comparison.md 新增”；英文为 `Requirements this run 2 items in total / Output changes: 2 files / Files produced by this step`；点“重跑这一步”命中 `/api/projects/riverfront-creative-center/steps/design/rerun` 并提示（接口 mock，不真跑）。
+  2. 390px 无横向溢出（`scrollWidth - clientWidth = 0`），深色主题正常；控制台除 mock 任务的 404 轮询外无报错。
+  3. 自检保持 **196/196**（本轮只改前端投影层，后端未动）。演示用 `step_runs.json` 已删除，服务已停。
+- 备注：本轮刻意没做“自动往画布生成一张本次变化卡”——投影层保持只读、不写项目文件是这一层的既定边界；要生成卡片应该走用户点一下的动作，留作后续增量。

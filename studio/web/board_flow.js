@@ -1,9 +1,23 @@
 // 画布流程节点带 + 右侧统一检查器：把工作台步骤与已出成果投影成只读节点。
 // 只读投影：这一层只展示现状与跳转入口，不写项目文件（写操作都在原有卡片和工作台）。
 
-import { $, $$, S, esc } from "./core.js";
+import { $, $$, S, api, esc, toast } from "./core.js";
+import { schedulePoll } from "./data.js";
 
 const STEP_TONE = { confirmed: "ok", pending: "wait", done: "wait", rejected: "bad", failed: "bad", cancelled: "idle", not_started: "idle" };
+
+// 该步最近一次运行的执行对账（工作台写入，画布只读）
+function runOf(stepId) {
+  return (S.stepRuns || {})[stepId] || null;
+}
+
+function runBadge(n) {
+  const run = runOf(n.ref);
+  if (!run || !run.started_at) return "";
+  const req = run.requirement_count || 0;
+  const chg = (run.added || 0) + (run.updated || 0);
+  return `<i class="bf-run">${req}/${chg}</i>`;
+}
 
 function nodes() {
   return ((S.boardFlow || {}).nodes) || [];
@@ -31,7 +45,7 @@ function stepChip(n) {
   const tone = STEP_TONE[n.status] || "idle";
   const sel = S.boardSel === n.id ? " sel" : "";
   return `<button class="bflow-node stp ${tone}${sel}" data-bf-node="${esc(n.id)}" title="${esc(n.status_label || n.title)}">
-    <b class="bf-ord">${ord}</b><span class="bf-nm">${esc(n.title)}</span>${n.has_output ? `<i class="bf-out"></i>` : ""}
+    ${runBadge(n)}<b class="bf-ord">${ord}</b><span class="bf-nm">${esc(n.title)}</span>${n.has_output ? `<i class="bf-out"></i>` : ""}
   </button>`;
 }
 
@@ -82,6 +96,25 @@ function kv(k, v) {
   return v ? `<div class="binsp-kv"><span>${esc(k)}</span><b>${v}</b></div>` : "";
 }
 
+function runHtml(n) {
+  const run = runOf(n.ref);
+  if (!run || !run.started_at) {
+    return `<div class="binsp-sec"><div class="binsp-h">运行对账</div><p class="hint">这一步还没跑过；跑到它之后，这里会显示本次带上几条画布要求、产出变了什么。</p></div>`;
+  }
+  const req = run.requirement_count || 0;
+  const changed = run.changed || [];
+  const summary = run.status === "running" ? "正在执行，产出待核对" : changed.length ? `产出变化 ${changed.length} 个文件` : "产出未见变化";
+  const reqLines = (run.requirements || []).slice(0, 3).map((r) => `<div>· ${esc(r.text)}</div>`).join("");
+  const fileLines = changed.slice(0, 5).map((c) => `<div>· ${esc(c.path)}<em>${c.kind === "added" ? "新增" : "更新"}</em></div>`).join("");
+  return `<div class="binsp-sec"><div class="binsp-h">运行对账</div>
+      ${kv("本次要求", `共 ${req} 条`)}
+      ${kv("产出变化", esc(summary))}
+      ${run.started_at ? kv("最近一次运行", esc(run.started_at)) : ""}
+      ${reqLines ? `<div class="binsp-run">${reqLines}</div>` : ""}
+      ${fileLines ? `<div class="binsp-run">${fileLines}</div>` : ""}
+    </div>`;
+}
+
 function stepInsp(n) {
   const rel = cardsOfStep(n.ref);
   const origin = n.gate ? `第 ${n.order} 步 · 关键确认节点` : `第 ${n.order} 步`;
@@ -95,10 +128,12 @@ function stepInsp(n) {
       ${n.comment ? kv("确认备注", esc(n.comment)) : ""}
     </div>
     ${n.desc ? `<div class="binsp-sec"><div class="binsp-h">这一步做什么</div><p class="hint">${esc(n.desc)}</p></div>` : ""}
+    ${runHtml(n)}
     ${filesHtml(n)}
     ${cardsHtml(rel)}
     <div class="binsp-sec"><div class="btn-row">
       <a class="btn primary" href="#workbench">去工作台处理这一步</a>
+      <button class="btn" data-bf-rerun="${esc(n.ref)}">重跑这一步</button>
       ${rel.length ? `<button class="btn" data-bf-card="${esc(rel[0].id)}">定位相关意见</button>` : ""}
     </div></div>`;
 }
@@ -176,6 +211,22 @@ function bindFlow(onChange) {
     pingSel();
   }));
   $$("[data-bf-card]").forEach((b) => b.addEventListener("click", () => focusCard(b.dataset.bfCard)));
+  // 检查器里直接重跑这一步（带上画布意见；接口会拒绝“任务在跑 / 等确认”的情况）
+  $$("[data-bf-rerun]").forEach((b) => b.addEventListener("click", async () => {
+    const sid = b.dataset.bfRerun;
+    b.disabled = true;
+    b.textContent = "正在重跑…";
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId || "")}/steps/${encodeURIComponent(sid)}/rerun`, { method: "POST", body: {} });
+      S.task = data.task;
+      toast("已重跑这一步：画布意见会带上，跑完会停下来等你确认", "ok");
+      repaint();
+      schedulePoll();
+    } catch (e) {
+      toast(e.message, "bad");
+      repaint();
+    }
+  }));
   // 左侧“看节点”：直接选中第一个等您确认的步骤节点
   $$("[data-bf-first]").forEach((b) => b.addEventListener("click", () => {
     const first = stepNodes().find((n) => n.status === "pending" || n.status === "done") || stepNodes()[0];

@@ -28,3 +28,7 @@ desktop.ini
 .idea/
 ~$*
 *.tmp
+
+# 临时记录的接口密钥（必须在本地保存，不能进仓库）
+apiforkbitai.txt
+api*.txt

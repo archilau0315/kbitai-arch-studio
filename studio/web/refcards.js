@@ -40,7 +40,7 @@ function renderRefcardsCard() {
     </div>`).join("") : `<div class="hint">暂无解读卡。上传一张参考图或草图，AI 会先给出“AI 建议”解读卡；您确认后才会作为参考依据。</div>`;
   return `<div class="card" id="refcards-card" style="margin-top:14px">
     <div class="card-head">
-      <div><h3 class="card-title">参考图 / 草图解读卡</h3><p class="card-desc">上传参考意向、草图或成果图，AI 拆解为可编辑解读卡；标“AI 建议（待确认）”，确认后才作为参考依据并带入 AI 对话；可随时修改、删除。</p></div>
+      <div><h3 class="card-title">参考图 / 草图解读卡</h3></div>
     </div>
     <div class="kb-form">
       <label>图片类型<select class="select" id="ref-kind"><option>参考图</option><option>草图</option><option>成果图</option></select></label>

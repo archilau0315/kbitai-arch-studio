@@ -11,7 +11,6 @@ import { loadBackups, loadPlugins, renderDoctor, renderPlugins } from "./plugins
 import { loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, renderCollab } from "./board.js";
 import { bindInbox, closeInbox, loadInbox, setInboxGoto } from "./inbox.js";
 import { setLangRerender } from "./i18n.js";
-import { maybeStartOnboard, resetOnboard } from "./onboard.js";
 
 let winBound = false;
 
@@ -28,12 +27,6 @@ function bindNav() {
   if (moreBtn) moreBtn.addEventListener("click", () => {
     const sub = $("#nav-sub");
     setMoreOpen(!(sub && sub.classList.contains("open")));
-  });
-  const btnOnboard = $("#btn-onboard");
-  if (btnOnboard) btnOnboard.addEventListener("click", async () => {
-    if (S.page !== "workbench") location.hash = "#workbench";
-    await showPage("workbench");
-    resetOnboard();
   });
   if (!winBound) {
     winBound = true;
@@ -82,11 +75,9 @@ async function showPage(page) {
     await loadProjects();
     if (!S.currentId && S.projects.length) {
       await selectProject(S.projects[0].id);
-      maybeStartOnboard();
       return;
     }
     renderWorkbench();
-    maybeStartOnboard();
   } else if (S.page === "team") {
     await loadProjects();
     await loadRoles();

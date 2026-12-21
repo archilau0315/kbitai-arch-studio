@@ -593,3 +593,17 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   2. 测试项目全部用 `delete_project` 清理，`projects/` 只剩示例项目。
   3. `python -m studio.selftest` 162 项全过；自检写脏的 4 个 json 已 `git checkout --` 还原。
 - 备注：未引入拼音库（保持零依赖），中文名统一走时间戳目录，可读性靠界面上的项目名而不是目录名。`folder` 参数目前只有接口调用方会传，界面新建表单没有该输入项，行为不变。
+
+### 63. 界面去啰嗦：移除产品原则卡、新手引导与各页教学式说明（v0.30.4）
+- 时间：2026-12-21 14:30
+- 模块：`studio/web/index.html`、`onboard.js`（删除）、`main.js`、`nav.js`、`palette.js`、`workbench.js`、`workbench_task.js`、`workbench_output.js`、`board.js`、`kb.js`、`team.js`、`models.js`、`plugins.js`、`skills.js`、`refcards.js`、`templates.js`、`aigen.js`、`inbox.js`、`styles.css`、`theme.css`、`i18n_dict_ux.js`、`studio/__init__.py`、`readme.md`
+- 变更：
+  1. **侧栏**：整块 `.principle-card`（产品原则 + “为什么？”折叠）与 `#btn-onboard`（新手引导 3 步）移除，侧栏底部只剩版本行。
+  2. **新手引导退役**：`onboard.js` 文件删除；`main.js` / `nav.js` 的调用与绑定、`palette.js` 的“重看新手引导”命令同步移除；相关 CSS（`.onboard*`、`.principle-card`、`.principle-why`、`.inbox-foot`、`.sidebar-foot .btn`）与 theme.css 的高对比覆盖、词典里 11 条引导词条一并清理。
+  3. **教学式文字清理**：workbench / board / kb / team 的 4 条 `principle-banner` 理念横幅删除；各卡片下方解释“怎么用、为什么、AI 建议机制”的长篇 `card-desc` 约 20 处删除；空状态保留一句短指引（画布、讨论区、成果、模型等）。
+  4. **保留**：状态徽标（AI 建议 / 已确认）、按钮、表单 label 与 placeholder、影响操作成败的条件提示（team 未配置模型横幅、10MB 限制、环境自检的断网说明、备份“恢复只覆盖不删除”一句）、覆盖编辑器的当前版本状态句、删除/恢复确认框的风险文案。顶栏“AI 建议”徽标的悬停术语说明保留（不可见不占版面）。
+  5. 版本 `0.30.4`；README 功能清单同步（命令面板动作 6→5、删“新手 30 秒上手”条、模块清单 18→17 并去掉 onboard.js）。
+- 验证：
+  1. 17 个改动 JS 全部 `node --check` 通过。
+  2. Playwright 走查 16 项全过：侧栏原则卡/引导按钮/气泡不存在；8 个页面（workbench/team/collab/kb/models/skills/plugins/doctor）均渲染且不再出现“产品原则、新手引导、AI 仅作辅助、AI 员工只做辅助、画布由您主导、知识库是设计依据、交互闭环、为什么？”等文字；命令面板无“重看新手引导”；切英文后同样无残留；全程无控制台错误。
+- 备注：纯前端改动，刷新即生效。被删文案在 6 个 i18n 词典里对应的英文词条大部分仍保留（仅映射表、不再被引用、不影响显示），后续如继续精简可统一清理死词条；本次只删了引导相关的 11 条与版本行更新。

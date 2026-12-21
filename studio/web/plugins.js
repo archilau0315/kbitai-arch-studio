@@ -45,7 +45,6 @@ function renderPlugins() {
       <div class="card-head">
         <div>
           <h3 class="card-title">已安装插件（${list.length}）</h3>
-          <p class="card-desc">把带 plugin.json 和入口文件的插件文件夹放进工作区的 plugins 目录，刷新本页就会出现，不用改主程序。每个插件会写清它能做什么、需要什么权限；停用后不会被调用。插件只做它声明的事，不会替您改动成果或替您拍板。</p>
         </div>
         <button class="btn" id="btn-plugins-refresh">刷新插件列表</button>
       </div>
@@ -55,7 +54,6 @@ function renderPlugins() {
       <div class="card-head">
         <div>
           <h3 class="card-title">试运行</h3>
-          <p class="card-desc">选一个项目，再点上面任意插件卡片上的“在所选项目上试运行”；结果只作参考显示，不会改您的成果文件。</p>
         </div>
         <select class="select" id="plugin-project" style="max-width:320px;padding:8px 10px">${projectOptions}</select>
       </div>
@@ -126,15 +124,15 @@ function renderDoctor() {
     </div>`).join("") : `<div class="empty">还没有备份。建议每次大改前先点一次“立即备份”。</div>`;
   view.innerHTML = tx(`<div class="card">
     <div class="card-head">
-      <div><h3 class="card-title">环境自检</h3><p class="card-desc">检查 Python、绘图组件、浏览器、视频工具、知识库与本机加密是否可用。</p></div>
+      <div><h3 class="card-title">环境自检</h3></div>
       <button class="btn primary" id="btn-run-doctor" ${S.doctorLoading ? "disabled" : ""}>${S.doctorLoading ? "检查中…" : "重新检查"}</button>
     </div>
     <div class="doctor-pre" id="doctor-output">${d ? esc(d.text) : (S.doctorLoading ? "正在检查…" : "点击“重新检查”开始。")}</div>
-    <p class="hint" style="margin-top:12px">说明：没有模型或断网时，本地绘图、视频、汇报仍可运行；AI 对话与识图需要配置模型。所有 AI 结论仍需您确认后才生效。</p>
+    <p class="hint" style="margin-top:12px">没有模型或断网时，本地绘图、视频、汇报仍可运行；AI 对话与识图需要配置模型。</p>
   </div>
   <div class="card">
     <div class="card-head">
-      <div><h3 class="card-title">数据备份与恢复（${backups.length}）</h3><p class="card-desc">把项目、模型设置、自定义技能与模板、插件、知识库打包成一份 zip，存在本机 backups 目录；恢复只覆盖不删除，且恢复前会自动再做一份安全备份。密钥在备份里是加密状态。</p></div>
+      <div><h3 class="card-title">数据备份与恢复（${backups.length}）</h3><p class="card-desc">恢复只覆盖不删除，且恢复前会自动再做一份安全备份。</p></div>
       <button class="btn primary" id="btn-bk-create" ${S.backupBusy ? "disabled" : ""}>${S.backupBusy ? "备份中…" : "立即备份"}</button>
     </div>
     <div class="model-list">${rows}</div>

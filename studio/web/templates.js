@@ -73,7 +73,7 @@ function renderTemplatesCard() {
   const hasTemplates = confirmed.length + presets.length > 0;
   const applyForm = hasTemplates && assets.length ? `
     <div class="kb-edit-card" style="margin-top:12px">
-      <div class="card-desc" style="margin-bottom:7px">用模板重排我的图片（生成的是“AI 建议（待确认）”排版图，不改原图；可以一次选多张批量生成）</div>
+      <div class="card-desc" style="margin-bottom:7px">用模板重排我的图片</div>
       <div class="kb-form">
         <label>选择模板<select class="select" id="tpl-apply-template">
           ${confirmed.length ? `<optgroup label="已确认模板（${confirmed.length}）">${confirmed.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</optgroup>` : ""}
@@ -103,7 +103,7 @@ function renderTemplatesCard() {
       <a href="${esc(a.image_url)}" target="_blank" rel="noopener"><img src="${esc(a.image_url)}" alt="重排预览" style="width:100%;max-width:520px;border:1px solid var(--line);border-radius:10px;margin-top:8px" /></a>
     </div>`).join("") : "";
   return `<div class="card" id="templates-card" style="margin-top:14px">
-    <div class="card-head"><div><h3 class="card-title">图纸模板拆解与重排复用</h3><p class="card-desc">上传图纸或展板参考图 → AI 拆出版式、配色、规则（AI 建议，可改）→ 确认入模板库 → 选一张或多张项目里的图纸/效果图按模板重排成新排版图（可填写说明要点；不覆盖原图，需您确认后生效）。没有参考图也可直接用系统预置版式。</p></div></div>
+    <div class="card-head"><div><h3 class="card-title">图纸模板拆解与重排复用</h3></div></div>
     <div class="btn-row">
       <input class="input" id="tpl-name" maxlength="80" placeholder="模板名称（可选）" style="max-width:280px;padding:7px 9px" />
       <label class="btn primary" style="cursor:pointer">${S.tplBusy ? "处理中…" : "选择图纸/展板参考图并拆解"}<input type="file" id="tpl-file" accept="image/png,image/jpeg,image/webp" style="display:none" /></label>

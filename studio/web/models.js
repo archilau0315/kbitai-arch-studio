@@ -31,11 +31,11 @@ function renderModels() {
       <div class="model-info">接口地址：${esc(m.base_url)} ｜ 模型名：${esc(m.model)} ｜ 超时：${esc(m.timeout)} 秒</div>
       ${res ? `<div class="model-result ${res.ok ? "ok" : "bad"}">${res.ok ? `连接成功（${res.latency_ms} ms）· 回复：${esc(res.reply || "—")}` : `连接失败：${esc(res.error)}`}</div>` : ""}
     </div>`;
-  }).join("") : `<div class="empty">还没有配置模型。开发期可以先使用免费模型或本地模型（如 Ollama）；不配置也能用本地离线引擎出图，只是暂时没有 AI 对话与识图。</div>`;
+  }).join("") : `<div class="empty">还没有配置模型。不配置也能用本地离线引擎出图，只是暂时没有 AI 对话与识图。</div>`;
   view.innerHTML = tx(`
     <div class="card">
       <div class="card-head">
-        <div><h3 class="card-title">添加模型来源</h3><p class="card-desc">支持 OpenAI 兼容接口：OpenRouter、各主流厂商的兼容地址、本地 Ollama（如 http://localhost:11434/v1）等。</p></div>
+        <div><h3 class="card-title">添加模型来源</h3></div>
       </div>
       <div class="model-form">
         <div class="field"><label>显示名称</label><input class="input" id="m-name" placeholder="例如：OpenRouter 免费文本" /></div>
@@ -46,13 +46,13 @@ function renderModels() {
         <div class="field full"><label>超时（秒）</label><input class="input" id="m-timeout" type="number" min="5" max="600" value="60" style="max-width:160px" /></div>
       </div>
       <div class="form-actions">
-        <div class="hint">安全说明：密钥不会写入项目、日志或 Git；删除模型会同时删除本机保存的密钥。开发期建议先用免费额度跑通。</div>
+        <div></div>
         <button class="btn primary" id="btn-add-model">保存模型</button>
       </div>
     </div>
     <div class="card">
       <div class="card-head">
-        <div><h3 class="card-title">已配置的模型（${S.models.length}）</h3><p class="card-desc">测试只发送一条“连接测试”短消息；若失败会显示原因，不会显示您的密钥。</p></div>
+        <div><h3 class="card-title">已配置的模型（${S.models.length}）</h3></div>
         <button class="btn" id="btn-reload-models">刷新</button>
       </div>
       <div class="model-list">${listHtml}</div>

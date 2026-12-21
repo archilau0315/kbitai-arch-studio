@@ -15,7 +15,7 @@ function renderDeliverables(project) {
   }
   return `<div class="card">
     <div class="card-head">
-      <div><h3 class="card-title">成果预览</h3><p class="card-desc">点击在新窗口打开；文字成果可点“编辑/覆盖”手动修改，保存后以您的版本为准，AI 重跑不会静默覆盖。您确认成果前，其余内容仍属“AI 建议（待确认）”。</p></div>
+      <div><h3 class="card-title">成果预览</h3></div>
     </div>
     <div class="deliverables">` + list.map((d) => `
       <div class="deliv-cell">
@@ -70,7 +70,7 @@ async function openOverrideEditor(key) {
       <div class="card-head">
         <div>
           <h3 class="card-title">编辑 / 覆盖：${esc(it.title || key)}</h3>
-          <p class="card-desc">${it.has_override ? "当前显示的是您修改后的版本（已确认·用户）。" : "当前是 AI 原版（AI 建议·待确认）。"}保存后以您的修改版为准，AI 重跑不会静默覆盖；原始 AI 版本仍保留，可随时恢复。</p>
+          <p class="card-desc">${it.has_override ? "当前显示的是您修改后的版本（已确认·用户）。" : "当前是 AI 原版（AI 建议·待确认）。"}</p>
         </div>
         <button class="btn" id="ov-close">关闭</button>
       </div>

@@ -60,7 +60,6 @@ function renderSkillFactory() {
     <div class="card-head">
       <div>
         <h3 class="card-title">技能生成：描述一个您想要的新技能</h3>
-        <p class="card-desc">AI 只生成技能草案（AI 建议，可手动修改）；您确认后才加入“我的自定义技能”，不会自动替您执行或拍板。</p>
       </div>
     </div>
     <textarea class="textarea" id="sf-idea" maxlength="2000" placeholder="例如：帮我检查方案的无障碍设计要点，列出需要核对的位置、常见问题和修改建议清单。" style="min-height:78px"></textarea>
@@ -150,7 +149,7 @@ function renderSkills() {
   const list = S.skills || [];
   view.innerHTML = tx(`<div class="card">
     <div class="card-head">
-      <div><h3 class="card-title">大技能套小技能（${list.length} 个小步骤）</h3><p class="card-desc">当前由 V1 离线引擎执行，不需要模型也能跑通；带 ◆ 的是必须由您确认后才能继续的关键步骤。</p></div>
+      <div><h3 class="card-title">大技能套小技能（${list.length} 个小步骤）</h3></div>
     </div>
     <div class="skill-grid">` + list.map((s) => `
       <div class="skill-item">

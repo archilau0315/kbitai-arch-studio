@@ -47,7 +47,6 @@ function renderAigenCard() {
     <div class="card-head">
       <div>
         <h3 class="card-title">AI 生图（试用）</h3>
-        <p class="card-desc">用“生成图片”模型按提示词出图，图片存到项目内并标“AI 建议（待确认）”；确认后变“已确认（用户）”，不会自动替换正式成果图纸。</p>
       </div>
     </div>
     <div class="kb-form">

@@ -5,7 +5,6 @@ import { loadProjects, selectProject } from "./data.js";
 import { getLang, setLang, t, tx } from "./i18n.js";
 import { gotoInbox, loadInbox, openInbox } from "./inbox.js";
 import { showPage } from "./nav.js";
-import { resetOnboard } from "./onboard.js";
 
 let commands = [];
 let rows = [];
@@ -57,7 +56,6 @@ function build() {
   });
   cmds.push({ label: "处理下一个待确认", hint: "动作", run: nextConfirm });
   cmds.push({ label: "打开待我确认抽屉", hint: "动作", run: () => openInbox() });
-  cmds.push({ label: "重看新手引导", hint: "动作", run: () => resetOnboard() });
   cmds.push({
     label: getLang() === "en" ? "切换到中文界面" : "Switch to English",
     hint: "动作",

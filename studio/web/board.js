@@ -93,13 +93,9 @@ function renderCollab() {
   const refOptions = [`<option value="" ${refRel ? "" : "selected"}>不关联（按项目整体回应）</option>`].concat(refOpts).join("");
   const refChip = refRel
     ? `<span class="chip blue">已关联：${esc(refTitle)}</span><button class="btn" data-bd-ref-clear="1">取消关联</button>`
-    : `<span class="hint">选中后，AI 回应会自动带上这张图/这份成果的信息。</span>`;
-  const emptyHtml = cards.length ? "" : `<div class="board-empty">画布还是空的。<br/>在上方写下一条意见或修改要求，添加后会生成一张“用户提出”意见卡；<br/>再点卡片上的“请 AI 回应”，AI 员工会按项目背景给出“AI 建议（待确认）”，您可随时修改、确认或删除。</div>`;
+    : "";
+  const emptyHtml = cards.length ? "" : `<div class="board-empty">画布还是空的，在上方写下第一条意见。</div>`;
   view.innerHTML = tx(`
-    <div class="principle-banner" style="margin-top:0">
-      <span>◆</span>
-      <div><b>画布由您主导：</b>您可以在任意位置提意见、调需求、补约束；AI 只负责回应与执行建议，所有回复标为“AI 建议（待确认）”，需您确认后才生效，也不会自动改动任何正式成果。</div>
-    </div>
     <div class="card collab-top">
       <div class="collab-row">
         <label class="collab-field">项目<select class="select" id="bd-project">${projOptions}</select></label>
@@ -112,8 +108,7 @@ function renderCollab() {
         <div class="btn-row">
           ${refRel ? refChip : `<button class="btn ghost" id="btn-bd-ref-toggle">${S.boardRefOpen ? "收起关联" : "关联图纸 / 成果（可选）"}</button>`}
         </div>
-        ${S.boardRefOpen ? `<label class="collab-field" style="margin-top:7px">关联图纸 / 成果（可选）<select class="select" id="bd-ref">${refOptions}</select></label>
-          <span class="hint">选中后，AI 回应会自动带上这张图/这份成果的信息。</span>` : ""}
+        ${S.boardRefOpen ? `<label class="collab-field" style="margin-top:7px">关联图纸 / 成果（可选）<select class="select" id="bd-ref">${refOptions}</select></label>` : ""}
       </div>
       <div class="btn-row" style="margin-top:8px">
         <button class="btn primary" data-bd-add="ask" ${S.boardBusy ? "disabled" : ""}>${S.boardBusy ? "添加中…" : "添加意见卡并请 AI 回应"}</button>
@@ -123,7 +118,7 @@ function renderCollab() {
     </div>
     <div class="board-toolbar">
       <div class="card-head" style="margin:0;flex:1">
-        <div><h3 class="card-title">无限协作画布</h3><p class="card-desc">共 ${cards.length} 张卡片。拖动空白处平移画布，滚轮缩放；拖动卡片顶部标题栏可移动卡片，位置会自动保存。</p></div>
+        <div><h3 class="card-title">无限协作画布（${cards.length}）</h3></div>
       </div>
       <div class="btn-row">
         <button class="btn" id="btn-bd-tools">${S.boardTools ? "收起画布工具" : "画布工具"}</button>
@@ -148,12 +143,10 @@ function renderCollab() {
             <button class="btn" data-bd-zoom="out">缩小</button>
             <button class="btn" data-bd-zoom="reset">复位视图</button>
           </div>
-          <p class="hint">拖动空白处平移，滚轮缩放；卡片位置自动保存。</p>
         </div>
       </div>
     </aside>` : ""}
     ${S.boardPicker ? `<div class="card" style="margin-bottom:10px;padding:12px 15px">
-      <div class="card-desc" style="margin-bottom:7px">把项目里已有的图纸 / 效果图铺到画布上，和意见卡、AI 回应一起并排查看与讨论（只展示，不改原图）</div>
       ${(S.boardAssets || []).length ? `<div class="kb-form">
         <label class="wide">选择图片（可多选，按住 Ctrl 或 Shift，一次最多 12 张）
           <select class="select" id="bd-assets" multiple size="6">${(S.boardAssets || []).map((a) => `<option value="${esc(a.rel)}">${esc(a.label)}</option>`).join("")}</select>
@@ -165,7 +158,6 @@ function renderCollab() {
       </div>` : `<div class="hint">这个项目里还没有可铺展的图纸或效果图。先在“工作台”跑完绘图步骤，或上传图片后再来。</div>`}
     </div>` : ""}
     ${S.boardPluginPanel ? `<div class="card" style="margin-bottom:10px;padding:12px 15px">
-      <div class="card-desc" style="margin-bottom:7px">点一个已启用的插件，在当前项目上试运行，结果会作为一张“插件结果（仅供参考）”卡片放到画布下方；只作参考，不改动项目成果文件。插件管理请到左侧“插件”页。</div>
       ${(S.boardPlugins || []).length ? `<div class="btn-row">${S.boardPlugins.map((p) => `<button class="btn" data-bd-plugin="${esc(p.id)}" ${S.boardPluginBusy ? "disabled" : ""}>${S.boardPluginBusy === p.id ? "运行中…" : "运行：" + esc(p.name)}</button>`).join("")}</div>
         <div class="hint" style="margin-top:6px">${S.boardPlugins.map((p) => esc(p.name) + "（权限：" + esc((p.permissions || []).join("、") || "未声明") + "）").join("　")}</div>` : `<div class="hint">还没有已启用且健康的插件。可到左侧“插件”页查看示例插件或启用插件。</div>`}
     </div>` : ""}

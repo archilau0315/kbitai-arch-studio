@@ -201,12 +201,7 @@
 [data-theme="contrast"] body { background: #fff; color: #000; }
 [data-theme="contrast"] .sidebar { background: #000; }
 [data-theme="contrast"] .brand-sub,
-[data-theme="contrast"] .version,
-[data-theme="contrast"] .principle-card p,
-[data-theme="contrast"] .principle-why,
-[data-theme="contrast"] .principle-why summary { color: #ffffff; }
-[data-theme="contrast"] .principle-card { background: #000; border-color: #fff; }
-[data-theme="contrast"] .principle-tag { color: #ffd9a0; }
+[data-theme="contrast"] .version { color: #ffffff; }
 [data-theme="contrast"] .nav-item { color: #ffffff; }
 [data-theme="contrast"] .nav-item:hover { background: #333; }
 [data-theme="contrast"] .nav-item.active { background: #ffffff; color: #000000; font-weight: 800; }
@@ -233,7 +228,6 @@
 [data-theme="contrast"] .bcard,
 [data-theme="contrast"] .modal-card,
 [data-theme="contrast"] .palette-box,
-[data-theme="contrast"] .onboard-card,
 [data-theme="contrast"] .kb-stat,
 [data-theme="contrast"] .kb-folder-chip { border-color: #000; box-shadow: none; }
 

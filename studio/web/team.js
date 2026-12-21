@@ -20,7 +20,6 @@ function renderMinutes() {
     <div class="card-head">
       <div>
         <h3 class="card-title">主创讨论纪要</h3>
-        <p class="card-desc">把上面的讨论整理成纪要草稿（AI 建议）→ 您可以直接修改 → 点确认后才写入项目正式文件。</p>
       </div>
       <button class="btn" id="btn-minutes-gen" ${S.minutesBusy ? "disabled" : ""}>${S.minutesBusy ? "整理中…" : (d ? "重新生成纪要（AI 建议）" : "整理成纪要（AI 建议）")}</button>
     </div>
@@ -75,17 +74,13 @@ function renderTeam() {
       </div>
       <div class="msg-bubble">${formatChat(m.content)}</div>
     </div>`;
-  }).join("") : `<div class="chat-empty">这是您和「${esc(activeRole.name)}」的讨论区。<br/>AI 会自动读取项目任务书要点和当前确认状态作为背景，只提建议；<b>是否采纳、是否修改，都由您决定。</b><br/>试试问：“结合当前指标，你建议我优先确认哪一步？”</div>`;
+  }).join("") : `<div class="chat-empty">这是您和「${esc(activeRole.name)}」的讨论区，直接提问即可。</div>`;
   const projOptions = S.projects.map((p) => `<option value="${esc(p.id)}" ${p.id === project.id ? "selected" : ""}>${esc(p.name)}</option>`).join("");
   view.innerHTML = tx(`
-    <div class="principle-banner" style="margin-top:0">
-      <span>◆</span>
-      <div><b>AI 员工只做辅助：</b>它们可以帮您分析、写建议、整理要点，但<b>不能替您做决定</b>。每条 AI 回复均标为“AI 建议（待确认）”；您认可后才可落实到项目中。</div>
-    </div>
     <div class="team-layout">
       <div class="card" style="padding:15px">
         <div class="card-head" style="margin-bottom:10px">
-          <div><h3 class="card-title">AI 员工团队</h3><p class="card-desc">点击选择一位员工对话（${S.roles.length} 个岗位）</p></div>
+          <div><h3 class="card-title">AI 员工团队（${S.roles.length}）</h3></div>
         </div>
         <div class="role-grid">${roleCards}</div>
       </div>
@@ -112,7 +107,6 @@ function renderTeam() {
           </div>
         </div>
         <input type="file" id="vision-file" accept="image/*" style="display:none" />
-        <div class="hint" style="margin-top:7px">AI 会带入任务书要点、成果状态与确认状态；回复仅作建议，不会自动改动任何成果。点“看图提建议”可上传草图 / 参考图 / 效果图，让 AI 解读后给您建议（同样只算 AI 建议）。</div>
       </div>
       ${renderMinutes()}
       </div>

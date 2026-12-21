@@ -65,7 +65,7 @@ function renderKbFoldersCard(kb) {
     .concat(tops.map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`)).join("");
   return `<div class="card" style="margin-top:14px" id="kb-folders-card">
     <div class="card-head">
-      <div><h3 class="card-title">专题文件夹（${folders.length}）</h3><p class="card-desc">用文件夹按专题整理知识（最多两层，例如“本地规范 / 退线”）；点击文件夹可只看这里面的知识，与上方 8 大类别、搜索可同时使用。删除文件夹不会删知识，里面的知识会回到上一级或“未分组”。</p></div>
+      <div><h3 class="card-title">专题文件夹（${folders.length}）</h3></div>
     </div>
     <div class="kb-folder-bar">${chips.join("")}</div>
     <div class="kb-import-row" style="margin-top:9px">
@@ -186,10 +186,6 @@ function renderKb() {
     </div>`).join("") : `<div class="empty">没有匹配的知识条目。可以换个关键词，或点“清除筛选”。</div>`;
 
   view.innerHTML = tx(`
-    <div class="principle-banner" style="margin-top:0">
-      <span>◆</span>
-      <div><b>知识库是设计依据：</b>您可随时新增、修改、删除知识；导入资料时够完整的卡片会直接入库并标“AI 建议（待确认）”，可一键撤回，不够完整的留作草稿等您确认。</div>
-    </div>
     <div class="kb-stats">
       <div class="kb-stat"><b>${kb.total || 0}</b><span>知识条目</span></div>
       ${cats.map((c) => `<button class="kb-stat cat ${S.kbCategory === c.key ? "active" : ""}" data-kb-cat="${esc(c.key)}" title="只看该类知识"><b>${c.count || 0}</b><span>${esc(c.label)}</span></button>`).join("")}
@@ -202,7 +198,6 @@ function renderKb() {
       <div class="card-head">
         <div>
           <h3 class="card-title">导入资料，让 AI 整理成知识卡片</h3>
-          <p class="card-desc">支持粘贴文字、选择文件、选择整个资料文件夹，或直接粘贴网址导入（.md / .txt / .docx / .pdf，一次最多 20 份）；扫描版 PDF 与图片请用“上传图片生成知识草稿”。整理后够完整的卡片会直接入库并标“AI 建议（待确认）”，可一键撤回；不够完整的留作草稿等您确认。</p>
         </div>
         <div class="btn-row">
           <label class="btn" style="cursor:pointer">选择资料文件<input type="file" id="kb-import-file" accept=".md,.txt,.markdown,.docx,.pdf,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none" /></label>
@@ -235,7 +230,7 @@ function renderKb() {
     <div class="kb-columns" style="margin-top:14px">
       <div class="card">
         <div class="card-head">
-          <div><h3 class="card-title">新增 / 修改知识</h3><p class="card-desc">直接编辑即生效（属于您确认的知识）；也可以先点右侧条目里的“编辑”，在“所属文件夹”里改归属。</p></div>
+          <div><h3 class="card-title">新增 / 修改知识</h3></div>
         </div>
         ${renderKbEditForm()}
       </div>

@@ -83,7 +83,6 @@ function renderTodoTab(p) {
     <div class="card-head">
       <div>
         <h3 class="card-title">${esc(p.name)}</h3>
-        <p class="card-desc">每步完成后都会停下等您确认；所有结论先标“AI 建议（待确认）”，您确认后才生效。</p>
       </div>
       <div class="btn-row">
         <span class="chip ${p.final_confirmed ? "green" : "amber"}">${esc(p.final_label)}</span>
@@ -104,7 +103,6 @@ function renderProjectsTab() {
     <div class="card-head">
       <div>
         <h3 class="card-title">${esc(p.name)}</h3>
-        <p class="card-desc">换项目点左侧列表；新建一次点击就能开跑。</p>
       </div>
       <button class="btn" id="btn-refresh-project">刷新</button>
       <button class="btn danger" id="btn-del-project">删除项目</button>
@@ -114,12 +112,7 @@ function renderProjectsTab() {
       <span class="chip gray">${p.has_brief ? "已有任务书" : "未带任务书文件"}</span>
       <span class="chip gray">项目目录：${esc(p.id)}</span>
     </div>
-    <div class="principle-banner" style="margin-top:12px">
-      <span>◆</span>
-      <div><b>AI 仅作辅助：</b>下方全部结论与方案均为 AI 建议，带“◆”的关键步骤必须在您点击确认后才能继续；未确认前不导出为最终成果。</div>
-    </div>
-    ${!p.has_brief ? `<div class="hint" style="margin-top:10px">该项目目录里没有任务书文件（例如早期示例），可查看已有成果；若想重新跑全流程，请新建项目并载入任务书。</div>` : ""}
-  </div>` : `<div class="card" style="margin-top:16px"><div class="empty">还没有项目：粘贴任务书后一次点击就会开始；也可以直接用示例跑一遍。<br/>AI 的每条结论都会标为“AI 建议（待确认）”，需要您确认后才继续。</div></div>`;
+  </div>` : `<div class="card" style="margin-top:16px"><div class="empty">还没有项目：粘贴任务书后一次点击就会开始；也可以直接用示例跑一遍。</div></div>`;
   return `${showNew ? renderNewProjectForm() : ""}${summary}`;
 }
 
@@ -166,7 +159,7 @@ function renderProjectList() {
 function renderNewProjectForm() {
   return `<div class="card" id="new-project-card">
     <div class="card-head">
-      <div><h3 class="card-title">新建项目</h3><p class="card-desc">粘贴任务书，点一下“创建并开始”就开跑；项目名称留空会自动取任务书首行。任务书会保存在项目目录 inputs/brief.md。</p></div>
+      <div><h3 class="card-title">新建项目</h3></div>
       <button class="btn ghost" id="btn-cancel-new">收起</button>
     </div>
     <div class="field"><label>设计任务书 / 场地条件</label>

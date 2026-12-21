@@ -4,7 +4,6 @@ import { PAGE_META, S } from "./core.js";
 import { applyShell } from "./i18n.js";
 import { bindNav, showPage } from "./nav.js";
 import { bindPalette } from "./palette.js";
-import { maybeStartOnboard } from "./onboard.js";
 import { initTheme } from "./theme.js";
 
 async function init() {
@@ -16,7 +15,6 @@ async function init() {
   const page = location.hash.replace(/^#\/?/, "");
   S.page = PAGE_META[page] ? page : "workbench";
   await showPage(S.page);
-  maybeStartOnboard();
 }
 
 document.addEventListener("DOMContentLoaded", init);

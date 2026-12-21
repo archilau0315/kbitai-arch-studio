@@ -33,7 +33,6 @@ function renderTaskPanel(project) {
     <div class="card-head">
       <div>
         <h3 class="card-title">执行与确认</h3>
-        <p class="card-desc">交互闭环：您提要求 → AI 执行并反馈 → 您确认 / 修改 / 否决；AI 不会替您拍板。</p>
       </div>
       <span class="dot ${task.status}" title="${esc(meta[0])}"></span>
     </div>

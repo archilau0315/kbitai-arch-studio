@@ -59,7 +59,7 @@ const exact = {
   "首屏“下一步”条 + 三分区 + 待我确认收件箱 · v0.24.0": "Next-step bar + three sections + confirmation inbox · v0.24.0",
   "导航 5 项 + 画布分层 + 3 步引导 · v0.25.0": "Five nav items + layered canvas + 3-step tour · v0.25.0",
   "命令面板 + 导入自动入库 + 批量确认 · v0.28.0": "Command palette + auto intake + batch confirm · v0.28.0",
-  "备份恢复与版本回看 · v0.30.3": "Backup, restore & version history · v0.30.3",
+  "备份恢复与版本回看 · v0.30.4": "Backup, restore & version history · v0.30.4",
 
   // ---------- 项目页签与零碎文案 ----------
   "已有任务书": "Brief attached",
@@ -76,20 +76,10 @@ const exact = {
   "执行失败：": "Run failed: ",
   "请先写下否决原因，方便后续调整": "Please write the reason before rejecting",
 
-  // ---------- 新手引导与术语提示 ----------
+  // ---------- 术语提示 ----------
   "更多": "More",
-  "新手引导（3 步）": "Quick tour (3 steps)",
-  "跳过引导": "Skip tour",
   "知道了": "Got it",
-  "第 {n} / {total} 步": "Step {n} of {total}",
   "下一步": "Next",
-  "第一步：看顶部这条“下一步”": "Step 1: read the “Next” bar on top",
-  "它永远告诉您现在该做什么，点右边的按钮就行；流程、步骤名都不用记。": "It always tells you what to do now — just click the button on the right. No need to memorize the flow or step names.",
-  "有想法：去协作画布写一条": "Have an idea? Write it on the canvas",
-  "在画布任意位置写下意见，AI 员工按项目背景回应；回复都标“AI 建议（待确认）”，改、删、确认都由您。": "Write an opinion anywhere on the canvas; AI teammates answer with project context. Replies are labeled “AI suggestion (pending)” — you edit, delete or confirm.",
-  "AI 的回复都汇总在铃铛里": "Every AI reply gathers in the bell",
-  "点铃铛能看到所有等您确认的事，点一条直接跳到对应位置，不用自己找。": "The bell lists everything waiting for you; click one to jump straight there.",
-  "为什么？": "Why?",
   "AI 给出的结论；只有您点“确认”之后才会生效": "An AI conclusion; it only takes effect after you confirm",
 
   // ---------- 命令面板（Ctrl / ⌘ + K） ----------
@@ -104,7 +94,6 @@ const exact = {
   "看 AI 的成果": "Open AI output",
   "处理下一个待确认": "Handle next confirmation",
   "打开待我确认抽屉": "Open the confirmation inbox",
-  "重看新手引导": "Replay the quick tour",
   "切换到中文界面": "Switch to 中文",
   "现在没有等您确认的事": "Nothing is waiting for your confirmation now",
 };

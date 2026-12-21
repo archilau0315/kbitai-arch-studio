@@ -91,7 +91,6 @@ function renderInboxDrawer() {
     <div class="inbox-head">
       <div>
         <h3 class="card-title">待我确认</h3>
-        <p class="card-desc">只有您确认后才会继续；这里汇总四类入口，点一条直接跳过去处理。</p>
       </div>
       <button class="btn ghost" id="inbox-close">关闭</button>
     </div>
@@ -100,7 +99,6 @@ function renderInboxDrawer() {
       ${groupHtml(`画布未解决意见（${opinions.reduce((n, o) => n + (o.count || 0), 0)} 条）`, opinionRows, "没有未解决的意见")}
       ${groupHtml("AI 草稿（确认后生效）", draftRows, "没有待确认的草稿")}
     </div>
-    <div class="inbox-foot">AI 只提建议，最终由您拍板；关掉抽屉不会改变任何状态。</div>
   </div>`);
   box.onclick = (e) => { if (e.target === box) closeInbox(); };
   const btnClose = $("#inbox-close");

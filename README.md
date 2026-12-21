@@ -4,13 +4,25 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：界面中英双语（v0.23.0，2026-12-21）
+## 当前阶段：交互瘦身 P0 落地（v0.24.0，2026-12-21）
 
-> **English brief** — The whole front end is now bilingual. A top-right “EN / 中文” button switches the interface at once and the choice is remembered (`localStorage.kbitai.lang`). Translations live in `studio/web/i18n.js` plus four dictionary modules keyed by the Chinese source text, so a missing key falls back to Chinese instead of a blank. AI output, user content and server log lines always keep their original language.
+> **English brief** — The P0 items of the UX report are now shipped. The workbench opens on a sticky “Next step” bar plus three tabs (To do / Projects / Output) instead of stacking nine blocks, a top-right bell collects every “waiting for you” item (pending step confirmations, unresolved canvas opinions, knowledge/template/skill drafts) in one drawer, a new project can be pasted and started in one click (the name is inferred from the brief), and the confirm / reject buttons now live inside the very step card that is waiting. Everything stays bilingual and local-first.
 
-上一阶段（v0.22.0）的意见闭环：工作台确认某一步后，交给该步的画布意见自动标为“已解决”，步骤的意见清单清空，任务日志记下关闭条数。
+本轮把优化方案里的 P0 四项落地（S3 创建即开跑 → S5 步骤卡内联确认 → S1 待我确认收件箱 → S2 工作台三分区），路径变化：
 
-工作台接下来的交互瘦身方案（只出方案、未改代码）见：[工作台交互与操作流程优化方案 v1](computer:///e:/works/Aidev/kbitai-arch-studio/docs/workbench-ux-optimization-v1.html) —— 7 章、14 项操作痛点、8 个可落地方案，P0 四项后端零改动。
+- **新建并开跑 6~7 步 → 1 次点击**：新建卡片只留任务书与名称（留空自动取任务书首行），主按钮“创建并开始”一次完成建项目 + 启动；“用示例任务书跑一遍”点一下直接跑示例。
+- **确认一个闸门 4~5 步 → 1 步**：等待确认的那一步卡片里直接出现意见框与“确认并继续 / 否决并停止”，不再滚到下方任务面板；运行日志默认折叠成“运行日志（N 行）”。
+- **找“还有哪些等我确认” 4 处 → 1 次点击**：顶栏铃铛徽标合计待确认数，抽屉分三组列出工作台等待确认（跨项目，含步骤名）、画布未解决意见、知识库/模板/技能草稿，点一条直接跳过去。
+- **首屏“下一步”条**：等待确认 / AI 正在执行 / 全部完成待拍板 / 可开始全流程 四种状态只显示当前该做的那一个动作。
+- **工作台三分区**：待办（步骤与确认）/ 项目（新建与概况）/ 成果（预览与覆盖编辑）；解读卡、模板重排、AI 生图收进右侧“工具”抽屉，按需展开。
+
+新增模块：`studio/inbox.py`（只读聚合接口 `GET /api/inbox`）、`studio/web/inbox.js`（铃铛与抽屉）、`studio/web/workbench_steps.js`（步骤卡与内联确认）、`studio/web/workbench_task.js`（状态、停止与折叠日志）、`studio/web/workbench_output.js`（成果预览与覆盖编辑）、`studio/web/i18n_dict_ux.js`（本轮新增文案的中英词条）。自检 157 项全部通过。
+
+上一阶段（v0.23.0）界面中英双语：右上角“EN / 中文”一键切换并记住选择，词典以中文原文为键，缺词条自动回落中文；AI 回答、用户内容与运行日志保持原语言。
+
+再上一阶段（v0.22.0）的意见闭环：工作台确认某一步后，交给该步的画布意见自动标为“已解决”，步骤的意见清单清空，任务日志记下关闭条数。
+
+优化方案原文：[工作台交互与操作流程优化方案 v1](computer:///e:/works/Aidev/kbitai-arch-studio/docs/workbench-ux-optimization-v1.html) —— 7 章、14 项操作痛点、8 个可落地方案（P0 已落地，P1/P2 待排）。
 
 主创设计师已确认“开工”。阶段 1（本地优先工作台底座 + 模型网关 + 分步确认）已用示例任务书完整跑通 9 个步骤并通过验证；同时启动阶段 2 第一批：AI 员工角色卡与对话。计划文档与对齐结论见：
 

@@ -6,13 +6,15 @@ import workbench from "./i18n_dict_workbench.js";
 import board from "./i18n_dict_board.js";
 import team from "./i18n_dict_team.js";
 import kb from "./i18n_dict_kb.js";
+import ux from "./i18n_dict_ux.js";
 
 const STORE_KEY = "kbitai.lang";
 const LANG = (localStorage.getItem(STORE_KEY) || "zh") === "en" ? "en" : "zh";
 
-const EXACT = Object.assign({}, shell.exact, workbench.exact, board.exact, team.exact, kb.exact);
+const EXACT = Object.assign({}, shell.exact, workbench.exact, board.exact, team.exact, kb.exact, ux.exact);
 const PATTERNS = [].concat(
   shell.patterns || [], workbench.patterns || [], board.patterns || [], team.patterns || [], kb.patterns || [],
+  ux.patterns || [],
 );
 
 // 纯文本翻译：先查整句，再查动态句式，最后原样返回（未收录的中文保持中文，不会变成空白）。

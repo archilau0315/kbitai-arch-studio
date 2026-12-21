@@ -6,6 +6,7 @@ import { loadTemplateExtras } from "./templates.js";
 import { loadRefcards } from "./refcards.js";
 import { loadAigen } from "./aigen.js";
 import { renderDoctor } from "./plugins.js";
+import { loadInbox } from "./inbox.js";
 
 // ---------- 数据加载 ----------
 async function loadProjects() {
@@ -65,6 +66,7 @@ function schedulePoll() {
       } else {
         await refreshProject(true);
         renderWorkbench();
+        loadInbox();
         if (prevStatus !== data.task.status) {
           if (data.task.status === "awaiting_confirmation") toast("AI 建议已生成，等待您确认后才继续", "ok");
           if (data.task.status === "done") toast("全部步骤完成，请确认是否让成果生效", "ok");

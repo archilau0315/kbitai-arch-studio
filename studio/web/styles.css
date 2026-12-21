@@ -124,6 +124,8 @@ button { cursor: pointer; }
 
 /* 工作台布局 */
 .work-grid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 18px; align-items: start; }
+/* 左侧导航常驻约 270px，窗口 1100px 以下右侧只剩一窄条，先收成单列再谈并排 */
+@media (max-width: 1150px) { .work-grid { grid-template-columns: 1fr; } }
 .project-list { display: flex; flex-direction: column; gap: 10px; }
 .project-item {
   border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 13px 14px;
@@ -450,3 +452,75 @@ button { cursor: pointer; }
 .step-notes b { color: #a8763f; display: block; margin-bottom: 2px; }
 .step-notes i { font-style: normal; color: var(--muted); }
 .board-empty { position: absolute; z-index: 2; pointer-events: none; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(520px, 86%); padding: 18px 20px; border: 1px dashed #dcc8b0; border-radius: 14px; background: rgba(255, 253, 248, 0.92); text-align: center; color: #7a6a58; font-size: 13px; line-height: 1.85; cursor: default; }
+
+/* ===== 待我确认收件箱 ===== */
+.inbox-btn { position: relative; padding: 6px 10px; font-size: 14px; line-height: 1; }
+.inbox-btn .inbox-ico { font-size: 15px; }
+.inbox-btn.has-items { border-color: #e6bc7e; background: var(--amber-soft); color: var(--amber); }
+.inbox-badge {
+  position: absolute; top: -6px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px;
+  border-radius: 999px; background: var(--accent); color: #fff; font-size: 10.5px; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.inbox-mask { position: fixed; inset: 0; z-index: 95; background: rgba(24, 34, 45, 0.4); display: flex; justify-content: flex-end; }
+.inbox-panel {
+  width: min(430px, 92vw); height: 100%; background: var(--panel); box-shadow: -18px 0 40px rgba(24, 34, 45, 0.16);
+  display: flex; flex-direction: column; animation: inbox-in 0.18s ease;
+}
+@keyframes inbox-in { from { transform: translateX(24px); opacity: 0.4; } to { transform: none; opacity: 1; } }
+.inbox-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 18px 18px 12px; border-bottom: 1px solid var(--line); }
+.inbox-head .card-desc { margin: 4px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.inbox-body { flex: 1; overflow: auto; padding: 12px 18px 18px; }
+.inbox-group { margin-bottom: 16px; }
+.inbox-group-title { font-size: 11.5px; font-weight: 800; letter-spacing: 0.4px; color: var(--muted); margin-bottom: 6px; }
+.inbox-item {
+  width: 100%; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px;
+  padding: 9px 11px; border: 1px solid var(--line); border-radius: 11px; background: #fdfcf9;
+  cursor: pointer; margin-bottom: 6px; transition: 0.15s ease;
+}
+.inbox-item:hover { border-color: #d3a17e; background: #fff; transform: translateY(-1px); }
+.inbox-item-label { font-size: 13px; font-weight: 700; color: var(--ink); }
+.inbox-item-sub { grid-column: 1; font-size: 11.5px; color: var(--muted); }
+.inbox-item-arrow { grid-row: 1 / span 2; align-self: center; color: var(--accent); font-weight: 700; }
+.inbox-empty { font-size: 12px; color: #9aa3ad; padding: 4px 2px; }
+.inbox-foot { padding: 10px 18px 16px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
+
+/* ===== 工作台：下一步条 / 三分区 / 工具抽屉 ===== */
+.next-bar {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 12px 16px; margin-bottom: 14px; border-radius: var(--radius);
+  background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow);
+  position: sticky; top: 8px; z-index: 20;
+}
+.next-bar.attention { border-color: #e6bc7e; background: #fffaf2; }
+.next-bar .next-txt { font-size: 13px; color: var(--ink); line-height: 1.55; }
+.next-bar.attention .next-txt b { color: var(--amber); }
+.wb-tabs { display: flex; gap: 6px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+.wb-tab {
+  border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer;
+  border-radius: 999px; padding: 6px 14px; font-size: 12.5px; font-weight: 700; transition: 0.15s ease;
+}
+.wb-tab:hover { border-color: #c9c4ba; color: var(--ink); }
+.wb-tab.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+.wb-tab.tools { margin-left: auto; font-weight: 600; }
+.wb-pane { min-width: 0; }
+.tool-drawer {
+  position: fixed; right: 0; top: 0; bottom: 0; width: min(420px, 94vw); z-index: 88;
+  background: var(--panel); border-left: 1px solid var(--line); box-shadow: -16px 0 36px rgba(24, 34, 45, 0.12);
+  display: flex; flex-direction: column; animation: inbox-in 0.18s ease;
+}
+.tool-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.tool-body { flex: 1; overflow: auto; padding: 14px 16px 24px; }
+.tool-body .card { margin-top: 0; margin-bottom: 14px; }
+
+/* ===== 步骤卡内联确认 ===== */
+.step-confirm { margin-top: 9px; padding: 10px 11px; border-radius: 11px; background: #fffdf7; border: 1px solid #e6bc7e; }
+.step-confirm-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: #7a4a26; }
+.step-confirm-hint { margin: 5px 0 8px; font-size: 11.5px; color: #8a6a45; line-height: 1.5; }
+.step-confirm .textarea { min-height: 78px; margin-bottom: 8px; background: #fff; font-size: 12.5px; }
+
+/* ===== 折叠的运行日志 ===== */
+.task-log-wrap { margin-top: 12px; border: 1px solid var(--line); border-radius: 11px; background: #fbfaf7; overflow: hidden; }
+.task-log-wrap summary { cursor: pointer; padding: 7px 12px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.task-log-wrap summary:hover { color: var(--ink); }
+.task-log-wrap .task-log { margin: 0; border-radius: 0; max-height: 210px; }

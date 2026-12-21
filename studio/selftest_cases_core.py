@@ -22,8 +22,10 @@ def part_basic(ctx: Ctx) -> None:
     check("示例任务书可读取", code == 200 and "滨江" in brief.get("text", ""), str(brief)[:80])
     code, html = _req(base, "GET", "/")
     check("工作台页面可打开且带 AI 建议标识", code == 200 and "AI 建议（待确认）" in html.get("_raw", ""), "")
-    code, js = _req(base, "GET", "/static/workbench.js")
-    check("前端包含确认/否决交互", code == 200 and "确认并继续" in js.get("_raw", ""), "")
+    code, js = _req(base, "GET", "/static/workbench_steps.js")
+    check("前端步骤卡内含确认/否决交互", code == 200 and "确认并继续" in js.get("_raw", "") and "否决并停止" in js.get("_raw", ""), "")
+    code, inbox = _req(base, "GET", "/api/inbox")
+    check("待我确认收件箱接口可用", code == 200 and isinstance(inbox.get("confirms"), list), str(inbox)[:80])
 
 
 def part_models(ctx: Ctx) -> None:

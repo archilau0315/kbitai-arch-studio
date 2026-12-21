@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, aigen, board, chat, doctor, intents, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, skillfactory, skills, tasks, templates, vision
+from . import __version__, aigen, board, chat, doctor, inbox, intents, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, skillfactory, skills, tasks, templates, vision
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 # Windows 的注册表常把 .js 认成 text/plain，浏览器会拒绝加载 ES 模块，这里显式指定
@@ -111,6 +111,8 @@ class StudioHandler(BaseHTTPRequestHandler):
             return self._json({"ok": True, "run": plugins.run_plugin(parts[1], str(body.get("project_id") or ""))})
         if parts == ["doctor"] and method == "GET":
             return self._json({"ok": True, **doctor.run_doctor()})
+        if parts == ["inbox"] and method == "GET":
+            return self._json({"ok": True, **inbox.snapshot()})
         if parts == ["skills"] and method == "GET":
             return self._json({"ok": True, "skills": skills.list_skills()})
         if parts == ["sample-brief"] and method == "GET":

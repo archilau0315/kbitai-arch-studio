@@ -417,3 +417,21 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   3. 报告只用内联 CSS 变量与内联 SVG，无外部依赖、无脚本，表格统一包在带横向滚动与最大高度的容器内，含响应式（≤900px 目录转为顶部横排）与打印样式。
 - 验证：`python -m http.server` 起本地静态服务后用浏览器点检——封面标题、7 章目录、5 个数据表格（均有边框容器、内容可读）、图 1 内联 SVG 完整无裁剪；控制台零报错；视口 552px（响应式断点内）与桌面宽度下均无页面横向溢出。
 - 备注：本次只产出方案文档，未改动任何应用代码与接口，因此未跑 `python -m studio.selftest`；后续按 P0（S3 → S5 → S1 → S2）落地时，每项改动都需重新追加本节之后的记录并跑自检与 `node --check`。
+
+### 53. 交互瘦身 P0 落地：创建即开跑 + 步骤卡内联确认 + 待我确认收件箱 + 工作台三分区
+- 时间：2026-12-21 11:30
+- 模块：`studio/inbox.py`（新增）、`studio/server.py`、`studio/web/inbox.js`（新增）、`studio/web/workbench.js`（重写）、`studio/web/workbench_steps.js`（新增）、`studio/web/workbench_task.js`（新增）、`studio/web/workbench_output.js`（新增）、`studio/web/core.js`、`studio/web/nav.js`、`studio/web/data.js`、`studio/web/index.html`、`studio/web/styles.css`、`studio/web/i18n.js`、`studio/web/i18n_dict_ux.js`（新增）、`studio/selftest_cases_core.py`、`studio/__init__.py`、`README.md`
+- 变更：
+  1. **S3 创建即开跑**：新建卡片合并成一张（任务书 + 名称），名称留空时取任务书首行自动命名（`inferName()`），主按钮“创建并开始”一次完成建项目 + `POST /start`；“用示例任务书跑一遍”一次点击即建即跑；删掉原来永远 disabled 的“方案方向数”字段与二次点击的“开始执行”。
+  2. **S5 步骤卡内联确认**：等待确认的那一步卡片里直接渲染意见框与“确认并继续 / 否决并停止”（`workbench_steps.js`），意见预填画布交办内容；任务面板只保留状态、停止与折叠日志（`<details>`，运行中默认展开、其余收起）。
+  3. **S1 待我确认收件箱**：新增只读接口 `GET /api/inbox`（`studio/inbox.py` 聚合跨项目等待确认步骤、画布未解决意见、知识库/模板/技能草稿，不改任何数据）；顶栏铃铛带数字徽标，右抽屉三组条目可点击直达对应项目步骤、画布或页面；`showPage`、任务轮询、确认/否决后都会刷新徽标。
+  4. **S2 工作台三分区**：顶部 sticky“下一步”条只显示当前该做的动作（等待确认 / 执行中 / 待拍板 / 可开始全流程）；右栏改为“待办 / 项目 / 成果”三个页签，解读卡、模板重排、AI 生图收进右侧“工具”抽屉；成果预览与覆盖编辑拆到 `workbench_output.js`。
+  5. **样式与双语**：`styles.css` 追加收件箱、下一步条、页签、工具抽屉、步骤卡确认块、折叠日志样式；`@media (max-width:1150px)` 时工作台收成单列（左侧导航常驻，原先 1100px 左右右侧步骤卡被挤成一字一行）；新增 `i18n_dict_ux.js` 收录本轮全部新文案（含“工作台等待确认（N）”“运行日志（N 行）”“工具”等动态句式），并在 `i18n.js` 注册第六本词典。
+  6. 版本 `0.24.0`；自检断言由“workbench.js 含确认并继续”改为检查 `workbench_steps.js` 同时含确认与否决，并新增 `/api/inbox` 可用性断言（156 → 157 项）。
+- 验证：
+  1. `node --check` 全部 29 个前端模块通过；最长 `workbench.js` 348 行、`inbox.js` 118 行，均 < 500。
+  2. `python -m studio.selftest` 157 项全部通过；自检产生的 `kb.json`、`kb_folders.json`、`custom_skills.json`、`custom_templates.json` 已 `git checkout --` 还原。
+  3. 接口实测（临时项目 UI验证小馆）：创建 → `start` → 自动停在 `awaiting_confirmation`（parse），`GET /api/inbox` 返回 `total=1` 且步骤名正确为“解读任务书”；测后否决任务并删除测试项目目录。
+  4. 浏览器点检（127.0.0.1:8791）：顶部条显示“等待您确认：解读任务书”，第 01 步卡内直接出现意见框与两个按钮；铃铛徽标为 1，抽屉第一组“工作台等待确认（1）”含“UI验证小馆 · 解读任务书”；三个页签、工具抽屉、成果预览、覆盖编辑按钮均正常；控制台无 JS 报错。
+  5. 英文模式点检：页签 To do / Projects / Output、按钮 Tools、新建卡片说明与两个输入框标签、三个按钮均为英文；发现“工具 ▸”残留中文后把箭头拆进 `<span>` 修掉并补词条，复检通过。
+- 备注：本轮唯一后端新增是只读的 `/api/inbox`（方案里原写“后端零改动”，实测跨项目聚合必须由后端一次读齐，否则前端要逐个项目拉详情）；项目名为用户内容，英文界面下保持原样不改。P1（导航瘦身 S6、画布分层 S7、新手引导 S8、切语言不刷新）与 P2（命令面板）尚未开始。

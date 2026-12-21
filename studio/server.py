@@ -14,6 +14,16 @@ from urllib.parse import unquote, urlparse
 from . import __version__, board, chat, doctor, intents, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, skillfactory, skills, tasks, templates, vision
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
+# Windows 的注册表常把 .js 认成 text/plain，浏览器会拒绝加载 ES 模块，这里显式指定
+STATIC_CTYPES = {
+    ".js": "text/javascript",
+    ".mjs": "text/javascript",
+    ".css": "text/css",
+    ".html": "text/html",
+    ".json": "application/json",
+    ".svg": "image/svg+xml",
+}
+
 
 class StudioHandler(BaseHTTPRequestHandler):
     server_version = "KbitAIStudio/0.1"
@@ -344,7 +354,7 @@ class StudioHandler(BaseHTTPRequestHandler):
         target = (WEB_DIR / name).resolve()
         if target.parent != WEB_DIR.resolve() or not target.exists():
             return self._err("页面文件不存在", 404)
-        ctype = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
+        ctype = STATIC_CTYPES.get(target.suffix.lower()) or mimetypes.guess_type(str(target))[0] or "application/octet-stream"
         if ctype.startswith("text/") or ctype in ("application/javascript", "application/json"):
             ctype += "; charset=utf-8"
         return self._send(200, target.read_bytes(), ctype)

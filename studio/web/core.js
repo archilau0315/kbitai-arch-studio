@@ -1,0 +1,136 @@
+// 公共底座：全局状态 S、页面文案、状态标签样式与接口/提示/标题工具。
+
+const S = {
+  page: "workbench",
+  projects: [],
+  currentId: null,
+  project: null,
+  task: null,
+  showNew: false,
+  models: [],
+  modelTest: {},
+  modelBusy: {},
+  skills: [],
+  roles: [],
+  chatMessages: [],
+  chatRoleId: "assistant",
+  chatBusy: false,
+  minutes: { draft: null, confirmed: [] },
+  minutesBusy: false,
+  visionBusy: false,
+  intents: [],
+  kb: null,
+  kbQuery: "",
+  kbCategory: "",
+  kbFolder: "",
+  kbEditing: null,
+  kbExtractBusy: false,
+  kbImportMsg: "",
+  sf: { drafts: [], custom: [] },
+  sfBusy: false,
+  refcards: [],
+  refBusy: false,
+  tpl: { drafts: [], confirmed: [], presets: [], archetypes: [], header_styles: [], densities: [] },
+  tplEdit: {},
+  tplAssets: [],
+  tplApps: [],
+  tplBusy: false,
+  boardPlugins: [],
+  boardPluginPanel: false,
+  boardPluginBusy: "",
+  plugins: [],
+  pluginsBusy: false,
+  pluginRun: null,
+  pluginRunning: "",
+  pluginProjectId: "",
+  board: [],
+  boardBusy: false,
+  boardAsk: {},
+  boardEditing: {},
+  boardView: { tx: 40, ty: 40, z: 1 },
+  boardDrag: null,
+  boardRole: "assistant",
+  boardDraft: "",
+  boardAssets: [],
+  boardPicker: false,
+  boardImgBusy: false,
+  doctor: null,
+  doctorLoading: false,
+  pollTimer: null,
+};
+
+const PAGE_META = {
+  workbench: ["工作台", "AI 提建议、做执行；您来确认、修改与拍板。"],
+  team: ["AI 员工", "和 AI 员工讨论方案：它们只提建议，最终由您拍板。"],
+  collab: ["协作画布", "在画布任意位置写下意见，AI 员工按您的指令回应；您可随时改、确认或删除。"],
+  models: ["模型设置", "用您自己的模型账号；密钥只在本机加密保存。"],
+  kb: ["知识库", "随时增删改查设计知识；导入资料由 AI 整理为建议卡片，您确认后才入库。"],
+  skills: ["技能清单", "把大流程拆成 9 个小步骤，可单独执行、单独确认。"],
+  plugins: ["插件", "不改主程序也能扩展：把插件文件夹放进工作区 plugins 目录即可出现，可随时启用、停用或试运行。"],
+  doctor: ["环境自检", "检查绘图、浏览器、视频与加密环境是否就绪。"],
+};
+
+const TASK_STATUS = {
+  queued: ["排队中", "gray"],
+  running: ["AI 正在执行", "blue"],
+  awaiting_confirmation: ["等待您确认", "amber"],
+  done: ["全部完成 · 待确认成果", "green"],
+  failed: ["执行失败", "red"],
+  rejected: ["已被您否决", "red"],
+  cancelled: ["已停止", "gray"],
+};
+
+const STEP_LABEL_CLASS = {
+  pending: "lb-pending", awaiting: "lb-awaiting", done: "lb-done", running: "lb-running",
+  confirmed: "lb-confirmed", not_started: "lb-not_started", rejected: "lb-rejected",
+  failed: "lb-failed", cancelled: "lb-cancelled",
+};
+
+const $ = (sel, root) => (root || document).querySelector(sel);
+const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+
+function esc(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+function formatChat(value) {
+  // 先转义再处理加粗与行内代码，避免任何 HTML 注入
+  return esc(value)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+
+async function api(path, options) {
+  const opt = Object.assign({ headers: {} }, options || {});
+  if (opt.body && !(opt.body instanceof FormData)) {
+    opt.headers["Content-Type"] = "application/json";
+    if (typeof opt.body !== "string") opt.body = JSON.stringify(opt.body);
+  }
+  const resp = await fetch(path, opt);
+  let data = null;
+  try { data = await resp.json(); } catch (e) { data = { ok: false, error: "返回内容无法解析" }; }
+  if (!resp.ok || data.ok === false) {
+    throw new Error((data && data.error) || ("请求失败：" + resp.status));
+  }
+  return data;
+}
+
+function toast(msg, type) {
+  const box = $("#toasts");
+  const el = document.createElement("div");
+  el.className = "toast" + (type ? " " + type : "");
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => { el.remove(); }, 3600);
+}
+
+function setTitle() {
+  const meta = PAGE_META[S.page] || PAGE_META.workbench;
+  $("#page-title").textContent = meta[0];
+  $("#page-subtitle").textContent = meta[1];
+  $$(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.page === S.page));
+}
+
+export { $, $$, PAGE_META, S, STEP_LABEL_CLASS, TASK_STATUS, api, esc, formatChat, setTitle, toast };

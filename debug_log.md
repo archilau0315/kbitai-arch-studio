@@ -345,3 +345,11 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
 - 变更：把“画法”和“画哪个场景”分开。`persp_kit.py` 放透视基础画法（双线性插值、天空、太阳光晕、云、远景天际线、立面窗格、地面铺装、树、灌木、人物、花池、说明条），并持有画布尺寸 `PW/PH`；三个 `persp_scene_*.py` 分别放入口广场、中央庭院、滨水/露台/夜市场景；`draw_perspective.py` 只保留 `SCENES` 注册表与 `draw_perspective` 入口（45 行），对外接口名字未变，`drawings.py` 无需改动。
 - 验证：同一项目复制两份分别用拆分前后代码跑 `arch.py draw`，192 个 SVG/PNG 逐文件 MD5 比对 **0 处差异**，图纸与效果图错误 0 个；`compileall` 通过。
 - 备注：新增场景写在独立的 `persp_scene_*.py` 里，画法统一走 `persp_kit`；拆分过程中遇到两个坑已修正——切片漏掉 `subtle_project` 函数体导致缩进报错、场景模块误导入自身（生成器未排除 own 模块）。
+
+### 45. 拆分 studio/web/app.js（2749 行）为 15 个 ES 模块
+- 时间：2026-12-21 11:10
+- 模块：`studio/web/app.js` 删除 → `main.js`(14)、`core.js`(136)、`nav.js`(77)、`data.js`(155)、`workbench.js`(389)、`templates.js`(240)、`refcards.js`(129)、`models.js`(112)、`team.js`(275)、`kb.js`(236)、`kb_bind.js`(306)、`skills.js`(170)、`plugins.js`(123)、`board.js`(263)、`board_bind.js`(215)
+- 变更：原文件是一个 IIFE 装着状态 `S` 与 84 个互相调用的函数。现改成 ES 模块：`core.js` 放 `S`、页面文案、状态样式与 `$`/`$$`/`api`/`toast`/`esc` 等公共工具；其余按页面与职责分文件，`import`/`export` 显式声明依赖；`index.html` 改为 `<script type="module" src="/static/main.js">`；`main.js` 只装配 `bindNav`、`bindBoardPointer`、`showPage` 并启动。拆分脚本按“整词出现”判断依赖（含回调引用，如 `addEventListener("click", runDoctor)`），静态核对 15 个模块缺失导入为 0。
+- 附带修复：1）`studio/server.py` 静态服务新增 `STATIC_CTYPES`，显式把 `.js` 声明为 `text/javascript`（Windows 注册表把它认成 `text/plain`，浏览器会拒绝加载 ES 模块）；2）`studio/selftest_cases_core.py` 的前端检查从 `/static/app.js` 改为 `/static/workbench.js`（断言数量不变，仍 134 项）。
+- 验证：`node --check` 15 个模块语法全过；浏览器逐页点检 8 个页面全部正常渲染、控制台 0 报错；复检“环境自检”页（修复前报 `runDoctor is not defined`）现已无报错且“重新检查”可用；知识库分类筛选/文件夹增删/卡片编辑取消、画布缩放复位等交互均正常且无报错；`python -m studio.selftest` 134 项全过，`arch.py doctor` 通过。
+- 备注：前端新增页面按“一个页面一个模块”拆，公共能力只放 `core.js`；不要再用内联 `onclick` 字符串（模块作用域不外泄），统一 `addEventListener`。ES 模块之间有函数级循环引用时不影响运行（调用都发生在交互时）。

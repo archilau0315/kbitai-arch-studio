@@ -338,3 +338,10 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
 - 变更：按“画什么”拆开。`plan_base.py` 放米制坐标映射 `PlanMap`、四至文字缩写与 `scheme_spaces` 公共空间定位；`plan_site.py` 放场地底图与配景（周边环境、道路、红线退线、景观庭院、树木、阴影、屋面纹理、出入口、指北针）；`plan_floors.py` 放楼层平面（房间排布、家具、核心筒、屋面块、总尺寸）；`draw_plan.py` 只保留图册组装 `draw_floor_sheet`，并把旧名字全部重新导出，`draw_site` / `draw_service_plans` / `draw_axonometric` / `draw_diagrams` / `drawings` 的导入一行都不用改。
 - 验证：同一项目复制两份分别用拆分前后代码跑 `arch.py draw`，69 个 SVG 逐文件 MD5 比对 **0 处差异**，图纸与效果图错误 0 个（期间发现并修正 `plan_floors` 漏导入 `draw_shadow_rect`、`roof_pattern`，导致 8~10 张图报错，补齐后归零）。
 - 备注：新增平面配景画到 `plan_site.py`，房间与家具画到 `plan_floors.py`；跨模块共用函数从 `plan_site` 导入即可，不要在 `plan_floors` 里复制。
+
+### 44. 拆分 draw_perspective.py（948 行）为画法库 + 三个场景模块
+- 时间：2026-12-21 10:35
+- 模块：`scripts/draw_perspective.py`(45) + `persp_kit.py`(275) + `persp_scene_entrance.py`(156) + `persp_scene_courtyard.py`(220) + `persp_scene_extra.py`(276)
+- 变更：把“画法”和“画哪个场景”分开。`persp_kit.py` 放透视基础画法（双线性插值、天空、太阳光晕、云、远景天际线、立面窗格、地面铺装、树、灌木、人物、花池、说明条），并持有画布尺寸 `PW/PH`；三个 `persp_scene_*.py` 分别放入口广场、中央庭院、滨水/露台/夜市场景；`draw_perspective.py` 只保留 `SCENES` 注册表与 `draw_perspective` 入口（45 行），对外接口名字未变，`drawings.py` 无需改动。
+- 验证：同一项目复制两份分别用拆分前后代码跑 `arch.py draw`，192 个 SVG/PNG 逐文件 MD5 比对 **0 处差异**，图纸与效果图错误 0 个；`compileall` 通过。
+- 备注：新增场景写在独立的 `persp_scene_*.py` 里，画法统一走 `persp_kit`；拆分过程中遇到两个坑已修正——切片漏掉 `subtle_project` 函数体导致缩进报错、场景模块误导入自身（生成器未排除 own 模块）。

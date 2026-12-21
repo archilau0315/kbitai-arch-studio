@@ -1,0 +1,146 @@
+# -*- coding: utf-8 -*-
+"""角色卡、主创约束、协作画布、纪要与看图（自检用例分区，由 selftest.py 统一调度）。"""
+from __future__ import annotations
+
+from .selftest_support import (Ctx, req as _req, TEST_PROJECT, TINY_PNG_DATAURL)
+
+
+def part_roles(ctx: Ctx) -> None:
+    base = ctx.base
+    check = ctx.check
+    print("4. AI 员工角色卡与对话（只提建议，并自动带项目上下文）")
+    code, roles_data = _req(base, "GET", "/api/roles")
+    role_list = roles_data.get("roles", [])
+    check("AI 员工岗位为 9 个", code == 200 and len(role_list) == 9, str(len(role_list)))
+    check("角色卡写明不替用户拍板边界", all(r.get("boundary") for r in role_list), "")
+    code, chat_data = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/chat", {
+        "role_id": "assistant", "text": "请用一句话总结任务书要点",
+    })
+    reply = chat_data.get("reply") or {}
+    check("对话可调用文本模型并回复", code == 200 and reply.get("content") == "连接正常",
+          f"content={reply.get('content')!r} model={reply.get('model_name')!r}")
+    check("AI 回复统一标为“AI 建议（待确认）”", reply.get("label") == "AI 建议（待确认）", str(reply.get("label")))
+    check("对话自动带入项目上下文", "项目名称" in (chat_data.get("context_used") or ""), "")
+    code, chat_load = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/chat")
+    check("对话记录已保存并可读取", code == 200 and len(chat_load.get("messages", [])) >= 2, str(len(chat_load.get("messages", []))))
+
+
+def part_intents(ctx: Ctx) -> None:
+    base = ctx.base
+    check = ctx.check
+    print("4b. 主创约束：可随时补充/删除，并自动带入 AI 上下文")
+    intent_text = "参考图只借鉴材质、灯光和屋顶绿化，不采用高层塔楼。"
+    code, added_intent = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/intents", {"text": intent_text})
+    intent_items = added_intent.get("items") or []
+    check("可添加主创已确认约束", code == 200 and len(intent_items) == 1 and intent_items[0].get("label") == "已确认（用户）", str(added_intent)[:100])
+    code, chat_ctx = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/chat", {"role_id": "assistant", "text": "我补充的约束是什么？"})
+    ctx_text = chat_ctx.get("context_used") or ""
+    check("AI 对话上下文自动带入主创约束", code == 200 and "主创已确认的约束" in ctx_text and "不采用高层塔楼" in ctx_text, ctx_text[-80:])
+    iid = intent_items[0]["id"] if intent_items else ""
+    code, del_intent = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/intents/{iid}")
+    check("主创约束可删除", code == 200 and len(del_intent.get("items", [])) == 0, str(del_intent)[:80])
+
+
+def part_board(ctx: Ctx) -> None:
+    base = ctx.base
+    check = ctx.check
+    print("4c. 协作画布：用户意见卡可拖拽定位，AI 回应标“AI 建议”，用户可改/确认/删除")
+    code, bd0 = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board")
+    check("协作画布初始为空", code == 200 and bd0.get("cards") == [], str(bd0)[:80])
+    code, bd_add = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {
+        "text": "自检：入口不要高层塔楼，只借鉴材质灯光和屋顶绿化", "role_id": "form", "x": 160, "y": 180,
+    })
+    op_card = bd_add.get("card") or {}
+    op_id = op_card.get("id", "")
+    check("可添加用户意见卡（标“用户提出”）", code == 200 and op_id and op_card.get("type") == "opinion" and op_card.get("label") == "用户提出", str(op_card)[:100])
+    code, bd_ask = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{op_id}/ask", {})
+    rp_card = bd_ask.get("card") or {}
+    rp_id = rp_card.get("id", "")
+    check("可请 AI 回应意见卡", code == 200 and rp_card.get("type") == "reply" and rp_card.get("content") is None and rp_card.get("text") == "连接正常", str(rp_card)[:100])
+    check("AI 回应卡标“AI 建议（待确认）”", rp_card.get("label") == "AI 建议（待确认）" and rp_card.get("status") == "pending", str(rp_card.get("label")))
+    if rp_id:
+        code, bd_edit = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{rp_id}", {
+            "text": "主创已手改：先出两版入口意向，不动指标。", "x": 520, "y": 210,
+        })
+        ed_card = bd_edit.get("card") or {}
+        check("AI 回应卡可手动修改", code == 200 and "主创已手改" in ed_card.get("text", "") and ed_card.get("edited") is True and ed_card.get("x") == 520, str(ed_card)[:90])
+        code, bd_conf = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{rp_id}", {"status": "confirmed"})
+        cf_card = bd_conf.get("card") or {}
+        check("用户确认后回应卡标“已确认（用户）”", code == 200 and cf_card.get("status") == "confirmed" and cf_card.get("label") == "已确认（用户）", str(cf_card)[:90])
+        code, bd_ctx = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/chat", {"role_id": "assistant", "text": "画布上已确认的要求是什么？"})
+        bd_ctx_text = bd_ctx.get("context_used") or ""
+        check("画布已确认的 AI 建议自动带入后续对话", "主创在协作画布上已确认的 AI 建议" in bd_ctx_text and "主创已手改" in bd_ctx_text, bd_ctx_text[-100:])
+        code, bd_pos = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/positions", {
+            "positions": {op_id: {"x": 300, "y": 320}, rp_id: {"x": 760, "y": 330}},
+        })
+        pos_map = {c.get("id"): c for c in bd_pos.get("cards", [])}
+        check("卡片位置可拖动保存", code == 200 and pos_map.get(op_id, {}).get("x") == 300 and pos_map.get(rp_id, {}).get("y") == 330, str(pos_map.get(op_id))[:80])
+        code, bd_res = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{op_id}", {"status": "resolved"})
+        rs_card = bd_res.get("card") or {}
+        check("意见卡可标为已解决", code == 200 and rs_card.get("status") == "resolved", str(rs_card.get("status")))
+        code, bd_del = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{op_id}")
+        left_ids = [c.get("id") for c in bd_del.get("cards", [])]
+        check("删除意见卡会同时删除它的 AI 回应", code == 200 and op_id not in left_ids and rp_id not in left_ids, str(left_ids)[:80])
+        code, bd_ctx2 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/chat", {"role_id": "assistant", "text": "还有画布确认要求吗？"})
+        check("删除后不再带入已删的画布建议", "主创在协作画布上已确认的 AI 建议" not in (bd_ctx2.get("context_used") or ""), "")
+
+    code, va_bd = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/visual-assets")
+    bd_assets = va_bd.get("items") or []
+    if bd_assets:
+        code, bd_img = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/images", {
+            "source_rels": [bd_assets[0]["rel"]], "title": "自检图纸",
+        })
+        ic = (bd_img.get("created") or [{}])[0]
+        img_card_id = ic.get("id", "")
+        check("可把项目图纸/效果图铺到画布", code == 200 and ic.get("type") == "image" and ic.get("label") == "项目成果图" and ic.get("image_url"), str(ic)[:110])
+        if img_card_id:
+            code, ic_img = _req(base, "GET", ic.get("image_url", ""))
+            check("画布图片可打开", code == 200 and len(ic_img.get("_raw", "")) > 1000, str(code))
+            code, ic_pos = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/positions", {"positions": {img_card_id: {"x": 480, "y": 520}}})
+            ic_after = next((c for c in ic_pos.get("cards", []) if c.get("id") == img_card_id), {})
+            check("图片卡片可拖动保存位置", code == 200 and ic_after.get("x") == 480 and ic_after.get("y") == 520, str(ic_after)[:80])
+            code, ic_del = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{img_card_id}")
+            check("图片卡片可删除", code == 200 and all(c.get("id") != img_card_id for c in ic_del.get("cards", [])), "")
+    code, bd_bad = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/images", {"source_rels": ["../evil.png"]})
+    check("画布图片校验素材来源", code == 400 and "素材" in bd_bad.get("error", ""), str(bd_bad)[:80])
+
+
+def part_minutes(ctx: Ctx) -> None:
+    base = ctx.base
+    check = ctx.check
+    print("5. 讨论纪要：AI 草稿可编辑，用户确认后才写入正式文件")
+    code, gen = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/minutes/generate", {})
+    draft = (gen.get("state") or {}).get("draft") or {}
+    check("可生成 AI 纪要草稿", code == 200 and bool(draft.get("content")), str(gen)[:120])
+    check("草稿标注 AI 建议（待确认）", draft.get("label") == "AI 建议（待确认）", str(draft.get("label")))
+    edited_text = str(draft.get("content") or "") + "\n\n主创补充：优先确认总平面与退线。"
+    code, saved = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/minutes/draft", {"content": edited_text})
+    saved_draft = (saved.get("state") or {}).get("draft") or {}
+    check("可保存用户的手动修改", code == 200 and saved_draft.get("edited") is True and "主创补充" in saved_draft.get("content", ""), "")
+    check("确认前不写入正式纪要", not (saved.get("state") or {}).get("confirmed"), "")
+    code, confirmed = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/minutes/confirm", {"content": edited_text})
+    state = confirmed.get("state") or {}
+    check("用户确认后写入正纪要并清除草稿", code == 200 and state.get("draft") is None and len(state.get("confirmed", [])) == 1, str(state)[:100])
+    if state.get("confirmed"):
+        url = state["confirmed"][0]["url"]
+        code, md = _req(base, "GET", url)
+        check("正式纪要带“已确认（用户）”并保留用户修改", code == 200 and "已确认（用户）" in md.get("_raw", "") and "主创补充" in md.get("_raw", ""), "")
+
+
+def part_vision(ctx: Ctx) -> None:
+    base = ctx.base
+    check = ctx.check
+    print("6. 看图提建议：上传图片只生成 AI 建议，不自动改成果")
+    code, vis = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/vision", {
+        "role_id": "form", "filename": "草图.png", "question": "这张图有什么可借鉴？",
+        "image_data": TINY_PNG_DATAURL,
+    })
+    vreply = vis.get("reply") or {}
+    check("可上传图片并调用视觉模型", code == 200 and vreply.get("content") == "连接正常",
+          f"code={code} content={vreply.get('content')!r} err={vis.get('error')}")
+    check("看图回复标为“AI 建议（待确认）”", vreply.get("label") == "AI 建议（待确认）", str(vreply.get("label")))
+    img_url = vis.get("image_url") or ""
+    code_img, _blob = _req(base, "GET", img_url) if img_url else (0, {})
+    check("上传图片已保存并可打开", code_img == 200, str(img_url)[:80])
+    user_with_img = next((m for m in vis.get("messages", []) if m.get("role") == "user" and m.get("image_url")), {})
+    check("对话记录保留上传图片入口", bool(user_with_img.get("image_url")), "")

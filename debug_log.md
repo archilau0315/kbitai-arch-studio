@@ -317,3 +317,10 @@
 egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、materials.py(125)、climate.py(65)、presentation.py(86)、lessons.py(85)，每个 4~9 千字节；__init__.py(22 行) 汇总为 SEED_ENTRIES。切片用 ast 按条目原始行号截取，条目内容与格式零改动；调用方 kb.py 的 rom knowledge_seed import SEED_ENTRIES 无需改动（同名包自动接管）。
 - 验证：新旧数据逐条比对 identical: True（47 条完全一致）；rch.py doctor 环境检查通过、知识库 47 条；import kb 正常取得 47 条种子。
 - 备注：包内子模块只放 ENTRIES 纯数据，不含逻辑；后续新增条目按 category 落到对应子模块即可，__init__.py 无需改动。
+
+### 41. 拆分 selftest.py（808 行）为用例分区模块
+- 时间：2026-12-21 09:20
+- 模块：`studio/selftest.py` → `selftest.py`(152) + `selftest_support.py`(183) + `selftest_cases_core.py`(133) + `selftest_cases_assets.py`(118) + `selftest_cases_collab.py`(146) + `selftest_cases_kb.py`(262)
+- 变更：原单文件把基础设施、18 段用例与收尾清理混在一起。现按职责切开：`selftest_support.py` 放模拟模型服务、`req`/`wait` 请求工具、`jpeg_dataurl()` 与 `Ctx` 数据类；四个 `selftest_cases_*.py` 按业务域放用例函数（基础与闸门 / 解读卡与模板 / 角色画布纪要 / 知识库技能插件）；`selftest.py` 只负责起服务、按 `PART_ORDER` 顺序调度、汇总通过与失败、收尾清理。用例代码按原文切片搬移，仅把跨段共享的临时编号（模型、知识、技能、模板、重排图）收进 `ctx`，把只在 7 与 7b 共用的导入样例提为模块常量 `SAMPLE`。
+- 验证：`python -m studio.selftest` 通过 134 项、失败 0 项，与拆分前完全一致；`compileall` 全包编译通过。
+- 备注：新增用例只需在对应分区模块里追加 `part_xxx(ctx)`，再登记到 `selftest.py` 的 `PART_ORDER`；分区顺序不能随意调整（后面的分区依赖前面上传的素材）。

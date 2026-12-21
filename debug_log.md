@@ -309,3 +309,11 @@
 - 变更：换机后工作区路径已从 `g:\Archilau\Aidev\kbitai` 变为 `e:\works\Aidev\kbitai-arch-studio`，README 中 10 处绝对链接（`computer:///` 8 处、`file:///` 2 处）仍指向旧盘符，点击全部打不开。统一替换为新路径前缀：`computer:///e:/works/Aidev/kbitai-arch-studio/`、`file:///e:/works/Aidev/kbitai-arch-studio/`。
 - 验证：脚本遍历全仓库所有 `.md` 的链接目标并逐个 `Test-Path`，结果 0 处缺失；全仓库再检索 `g:/Archilau`、`g:\Archilau` 均为 0 命中，旧路径已彻底清除。链接语义与目标文件均未改动，只改了路径前缀。
 - 备注：今后移动工作区目录，只需批量替换 README 中的绝对路径前缀，其余文档使用相对链接（`交接说明.md`、`.trae/skills/...`）不受影响。
+
+### 40. 拆分 knowledge_seed.py（960 行）为按类别的数据子模块
+- 时间：2026-12-21 09:02
+- 模块：.trae/skills/arch-concept-design/scripts/knowledge_seed/（原 knowledge_seed.py 已删除）
+- 变更：原文件几乎只有一个 47 条的知识库种子列表字面量，超过 800 行。按 category 字段切成 8 个子模块：
+egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、materials.py(125)、climate.py(65)、presentation.py(86)、lessons.py(85)，每个 4~9 千字节；__init__.py(22 行) 汇总为 SEED_ENTRIES。切片用 ast 按条目原始行号截取，条目内容与格式零改动；调用方 kb.py 的 rom knowledge_seed import SEED_ENTRIES 无需改动（同名包自动接管）。
+- 验证：新旧数据逐条比对 identical: True（47 条完全一致）；rch.py doctor 环境检查通过、知识库 47 条；import kb 正常取得 47 条种子。
+- 备注：包内子模块只放 ENTRIES 纯数据，不含逻辑；后续新增条目按 category 落到对应子模块即可，__init__.py 无需改动。

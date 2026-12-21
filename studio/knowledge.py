@@ -455,7 +455,8 @@ def discard_draft(draft_id: str) -> dict:
     return get_state()
 
 
-def confirm_draft(draft_id: str, payload: dict | None = None) -> dict:
+def confirm_draft(draft_id: str, payload: dict | None = None,
+                  source_type: str = "导入资料（经用户确认）") -> dict:
     payload = dict(payload or {})
     with _LOCK:
         drafts = _load_drafts()
@@ -475,7 +476,7 @@ def confirm_draft(draft_id: str, payload: dict | None = None) -> dict:
             "tags": _norm_tags(merged.get("tags")),
             "content": _norm_lines(merged.get("content")),
             "source": str(merged.get("source") or "导入资料")[:120],
-            "source_type": "导入资料（经用户确认）",
+            "source_type": source_type,
             "applicability": merged.get("applicability") or "方案设计参考",
             "confidence": merged.get("confidence") or "medium",
             "status": "reference",

@@ -144,7 +144,7 @@ function renderKb() {
         <button class="btn primary" data-draft-confirm="${esc(d.id)}">确认入库</button>
         <button class="btn" data-draft-del="${esc(d.id)}">删除草稿</button>
       </div>
-    </div>`).join("") : `<div class="hint">暂无待确认草稿。在下面粘贴资料或选择 .md / .txt 文件，AI 会整理成建议卡片。</div>`;
+    </div>`).join("") : `<div class="hint">暂无待确认草稿。导入资料时够完整的卡片会直接入库，只有不够完整的才会留在这里等您确认。</div>`;
 
   const batchHtml = drafts.length ? `<div class="kb-batch">
     <label class="kb-pick"><input type="checkbox" data-draft-all="1" ${picked.length && picked.length === drafts.length ? "checked" : ""} /> 全选</label>
@@ -155,11 +155,18 @@ function renderKb() {
     </div>
   </div>` : "";
 
+  const autoIds = S.kbAuto || [];
+  const autoHtml = autoIds.length ? `<div class="kb-auto-bar">
+    <span>本次已自动入库 ${autoIds.length} 条（标“AI 建议（待确认）”，可直接使用，也可撤回）</span>
+    <button class="btn" data-kb-auto-undo>撤销本次入库</button>
+  </div>` : "";
+
   const entriesHtml = entries.length ? entries.map((e) => `
     <div class="kb-item">
       <div class="kb-item-head">
         <div class="btn-row" style="gap:6px">
           <span class="chip">${esc(e.category_label || e.category)}</span>
+          ${(e.source_type || "").includes("自动入库") ? `<span class="chip amber">AI 建议（待确认）</span>` : ""}
           <span class="hint">${esc(e.id)} · 来源：${esc(e.source || "—")}${e.source_type ? "（" + esc(e.source_type) + "）" : ""}</span>
         </div>
         <div class="btn-row" style="gap:6px">
@@ -181,7 +188,7 @@ function renderKb() {
   view.innerHTML = tx(`
     <div class="principle-banner" style="margin-top:0">
       <span>◆</span>
-      <div><b>知识库是设计依据：</b>您可随时新增、修改、删除知识；导入资料时 AI 只生成“AI 建议（待确认）”卡片，您确认后才入库，也可以先手动修改。</div>
+      <div><b>知识库是设计依据：</b>您可随时新增、修改、删除知识；导入资料时够完整的卡片会直接入库并标“AI 建议（待确认）”，可一键撤回，不够完整的留作草稿等您确认。</div>
     </div>
     <div class="kb-stats">
       <div class="kb-stat"><b>${kb.total || 0}</b><span>知识条目</span></div>
@@ -195,7 +202,7 @@ function renderKb() {
       <div class="card-head">
         <div>
           <h3 class="card-title">导入资料，让 AI 整理成知识卡片</h3>
-          <p class="card-desc">支持粘贴文字、选择多个文件，或直接选择整个资料文件夹导入（.md / .txt / .docx，一次最多 20 份；PDF 请先另存为 Word 或文本，图片暂不支持）。生成的是“AI 建议（待确认）”草稿，确认后才进入知识库。</p>
+          <p class="card-desc">支持粘贴文字、选择多个文件，或直接选择整个资料文件夹导入（.md / .txt / .docx，一次最多 20 份；PDF 请先另存为 Word 或文本，图片暂不支持）。整理后够完整的卡片会直接入库并标“AI 建议（待确认）”，可一键撤回；不够完整的留作草稿等您确认。</p>
         </div>
         <div class="btn-row">
           <label class="btn" style="cursor:pointer">选择资料文件<input type="file" id="kb-import-file" accept=".md,.txt,.markdown,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none" /></label>
@@ -217,7 +224,7 @@ function renderKb() {
         <span class="hint">支持 JPG / PNG / WebP（10MB 内）；图片只存本机、不进 Git；规范条文截图请务必核对原文。</span>
       </div>
       <textarea class="textarea" id="kb-import-text" placeholder="把资料文字粘贴到这里（至少 20 字；单次建议不超过 12000 字）…" style="min-height:110px;margin-top:8px"></textarea>
-      <div class="kb-draft-list" style="margin-top:12px">${batchHtml}${draftHtml}</div>
+      <div class="kb-draft-list" style="margin-top:12px">${autoHtml}${batchHtml}${draftHtml}</div>
     </div>
 
     <div class="kb-columns" style="margin-top:14px">

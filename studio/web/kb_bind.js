@@ -81,10 +81,16 @@ function bindKb() {
           body: { image_data: reader.result, filename: file.name, kind, notes, folder_id: folderId },
         });
         S.kb = data;
+        S.kbAuto = data.auto_added || [];
         S.kbExtractBusy = false;
-        S.kbImportMsg = t(`已为图片“${file.name}”生成知识草稿（AI 建议，待您确认入库）`);
+        const autoN = S.kbAuto.length;
+        S.kbImportMsg = autoN
+          ? t(`已为图片“${file.name}”自动入库 ${autoN} 条（AI 建议，待确认）`)
+          : t(`已为图片“${file.name}”生成知识草稿（内容需先核对，留作草稿）`);
         renderKb();
-        toast("已生成图片知识草稿（AI 建议，待您确认）", "ok");
+        toast(autoN
+          ? t(`已为图片自动入库 ${autoN} 条知识（AI 建议，待确认，可一键撤回）`)
+          : "已生成图片知识草稿（AI 建议，待您确认）", "ok");
       } catch (e) {
         S.kbExtractBusy = false;
         S.kbImportMsg = "";
@@ -126,6 +132,8 @@ function bindKb() {
       r.readAsText(file, "utf-8");
     });
     let okCount = 0;
+    const autoIds = [];
+    let keptTotal = 0;
     let lastState = null;
     const fails = [];
     for (let i = 0; i < files.length; i++) {
@@ -147,21 +155,28 @@ function bindKb() {
           body: { text: text.slice(0, 12000), source_name: f.name.replace(/\.[^.]+$/, ""), folder_id: folderId },
         });
         lastState = data;
+        autoIds.push(...(data.auto_added || []));
+        keptTotal += data.auto_kept || 0;
         okCount += 1;
       } catch (e) {
         fails.push(f.name + "（" + e.message + "）");
       }
     }
     if (lastState) S.kb = lastState; else await loadKb();
+    S.kbAuto = autoIds;
     S.kbExtractBusy = false;
-    S.kbImportMsg = t("文件夹导入完成：成功 {ok} 份{fails}{skipped}。生成的都是“AI 建议（待确认）”草稿，请逐条确认入库。", {
+    S.kbImportMsg = t("文件夹导入完成：成功 {ok} 份，自动入库 {auto} 条{draft}{fails}{skipped}。可直接用，也可一键撤回。", {
       ok: okCount,
+      auto: autoIds.length,
+      draft: keptTotal ? t("，留作草稿 {n} 条待您确认", { n: keptTotal }) : "",
       fails: fails.length ? t("，未处理 {n} 份（{list}）", { n: fails.length, list: fails.slice(0, 3).join("；") }) : "",
       skipped: skipped ? t("；跳过不支持格式 {n} 个", { n: skipped }) : "",
     });
     dirInput.value = "";
     renderKb();
-    toast(okCount ? t("已生成 {n} 份资料的知识草稿（AI 建议，待您确认）", { n: okCount }) : "没有成功整理出草稿，请看看提示", okCount ? "ok" : "bad");
+    toast(okCount
+      ? t("已整理 {ok} 份资料：自动入库 {n} 条（AI 建议，待确认）", { ok: okCount, n: autoIds.length })
+      : "没有成功整理出草稿，请看看提示", okCount ? "ok" : "bad");
   });
 
   const fileInput = $("#kb-import-file");
@@ -209,9 +224,13 @@ function bindKb() {
     try {
       const data = await api("/api/kb/drafts/extract", { method: "POST", body: { text, source_name: sourceName, folder_id: folderId } });
       S.kb = data;
+      S.kbAuto = data.auto_added || [];
       S.kbExtractBusy = false;
       renderKb();
-      toast("AI 已整理出知识草稿（AI 建议，待您确认入库）", "ok");
+      const n = S.kbAuto.length;
+      toast(n
+        ? t("AI 已整理并自动入库 {n} 条（AI 建议，待确认，可一键撤回）", { n })
+        : "AI 已整理出知识草稿（内容不够完整，留作草稿待您确认）", "ok");
     } catch (e) {
       S.kbExtractBusy = false;
       renderKb();
@@ -349,6 +368,21 @@ function bindKb() {
       toast(e.message, "bad");
     }
   }));
+
+  // 自动入库后的一键撤回
+  const btnUndo = $("[data-kb-auto-undo]");
+  if (btnUndo) btnUndo.addEventListener("click", async () => {
+    const ids = S.kbAuto || [];
+    if (!ids.length) return;
+    if (!window.confirm(t(`确认撤回本次自动入库的 ${ids.length} 条知识吗？撤回后需要重新导入。`))) return;
+    try {
+      const data = await api("/api/kb/entries/revoke", { method: "POST", body: { ids } });
+      S.kb = data;
+      S.kbAuto = [];
+      renderKb();
+      toast(t("已撤回 {n} 条自动入库的知识", { n: data.revoked || 0 }), "ok");
+    } catch (e) { toast(e.message, "bad"); }
+  });
 }
 
 export { bindKb };

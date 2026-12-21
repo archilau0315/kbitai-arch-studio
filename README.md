@@ -1,19 +1,21 @@
-# KBITAI 工作区说明
+﻿# KBITAI 工作区说明
 
 本工作区已完成一套可复用的“建筑概念方案设计技能”，并用一个虚拟的“滨江创意文化中心”项目从头到尾跑通，形成可以直接用于汇报的完整示例成果。
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：交互瘦身 P2 进行中（v0.27.0，2026-12-21）
+## 当前阶段：交互瘦身 P2 进行中（v0.28.0，2026-12-21）
 
-> **English brief** — P2 of the UX report has started with batch draft confirmation: in the knowledge library you can tick several AI drafts (or select all) and confirm or delete them in one click instead of opening each card, with a live “N / M selected” counter, highlighted picked cards, a bilingual confirmation dialog and a per-item failure report. P1 below stays complete. Everything stays local-first.
+> **English brief** — P2 continues: importing material now lands complete cards straight in the knowledge library (marked “AI suggestion (pending)”) with a one-click undo, and only incomplete cards stay as drafts; drafts can be ticked in bulk and confirmed or deleted in one click. P1 below stays complete. Everything stays local-first.
 
-本轮 P2 第一项落地：
+本轮 P2 落地两项：
 
-- **知识库草稿批量确认**：草稿列表顶部新增批量操作条——每张草稿左上角可勾选、支持“全选”，实时显示“已勾选 N / M 条”；勾选后点“确认所选入库”或“删除所选”一次处理完，未勾选时按钮置灰，处理中显示“处理中…”。
+- **导入资料默认入库**：粘贴文字、选文件或整个文件夹导入后，够完整的卡片直接进知识库并标“AI 建议（待确认）”，不用再逐条确认；页面顶部出现“已自动入库 N 条 · 撤销本次入库”，点一下就能整批撤回。
+- **不够完整的留草稿**：置信度低（例如规范条文截图，需核对原文）或摘要/标题太短的卡片仍留作草稿，由您细看后再确认，不会悄悄进库。
+- **草稿批量确认**：草稿列表顶部新增批量操作条——每张草稿左上角可勾选、支持“全选”，实时显示“已勾选 N / M 条”；勾选后点“确认所选入库”或“删除所选”一次处理完，未勾选时按钮置灰，处理中显示“处理中…”。
 - **看得清这次处理哪几条**：被勾选的草稿整卡高亮（浅色底 + 左侧色条），不必担心误确认。
 - **单条出错不影响其他**：批量确认逐条复用单条逻辑，类别或标题为空的草稿只让该条失败，提示“已确认 N 条；M 条失败（多为类别或标题为空，请单独处理）”，其余照常入库。
-- 新增后端模块 `studio/kb_batch.py`（`confirm_batch` / `discard_batch`）与接口 `POST /api/kb/drafts/confirm-batch`、`POST /api/kb/drafts/discard-batch`；中英词条（勾选 / 全选 / 确认所选入库 / 删除所选 / 计数句式 / 确认弹窗 / 结果提示）同步补进 `i18n_dict_kb.js`。
+- 新增后端模块 `studio/kb_batch.py`（批量确认/删除草稿）、`studio/kb_auto.py`（自动入库规则与一键撤回）与接口 `POST /api/kb/drafts/confirm-batch`、`POST /api/kb/drafts/discard-batch`、`POST /api/kb/entries/revoke`；导入接口支持 `drafts_only: true` 的“只看草稿”谨慎模式；中英词条同步补进 `i18n_dict_kb.js`。
 
 P1 五项（v0.25.0 ~ v0.26.0）已完成，路径变化：
 
@@ -25,7 +27,7 @@ P1 五项（v0.25.0 ~ v0.26.0）已完成，路径变化：
 
 新增模块：`studio/web/palette.js`（命令面板）、`studio/web/onboard.js`（3 步引导）、`studio/web/board_card.js`（画布卡片分层渲染，从 `board.js` 拆出）。
 
-顺带修掉一个词典老问题：动态句式原先用字符串替换、拿不到正则捕获组（`$1` 会变成字面量、函数式词条会拿到 offset），改为按匹配分组替换；`工作台等待确认（N）`、`已交办：X` 等句式因此恢复正确英文。自检 157 项仍全部通过（本轮未改后端）。
+顺带修掉一个词典老问题：动态句式原先用字符串替换、拿不到正则捕获组（`$1` 会变成字面量、函数式词条会拿到 offset），改为按匹配分组替换；`工作台等待确认（N）`、`已交办：X` 等句式因此恢复正确英文。自检现为 162 项，全部通过。
 
 上一阶段（v0.24.0）交互瘦身 P0：新建一次点击即开跑（名称自动取任务书首行）、步骤卡内联确认、待我确认收件箱、工作台三分区与首屏“下一步”条。
 
@@ -49,7 +51,7 @@ P1 五项（v0.25.0 ~ v0.26.0）已完成，路径变化：
 ```powershell
 python studio.py            # 自动打开浏览器，默认 http://127.0.0.1:8765/
 python studio.py --port 8766 --no-browser
-python -m studio.selftest   # 当前自检 157 项，全部通过
+python -m studio.selftest   # 当前自检 162 项，全部通过
 ```
 
 已完成的第一批功能：

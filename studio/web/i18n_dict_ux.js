@@ -58,7 +58,7 @@ const exact = {
   "确认 / 否决按钮就在上面那一步的卡片里；这里可以看日志、或直接停止任务。": "Confirm / reject sit in the step card above; here you can read the log or stop the task.",
   "首屏“下一步”条 + 三分区 + 待我确认收件箱 · v0.24.0": "Next-step bar + three sections + confirmation inbox · v0.24.0",
   "导航 5 项 + 画布分层 + 3 步引导 · v0.25.0": "Five nav items + layered canvas + 3-step tour · v0.25.0",
-  "命令面板 Ctrl+K + 画布分层 + 草稿批量确认 · v0.27.0": "Command palette Ctrl+K + layered canvas + batch draft confirm · v0.27.0",
+  "命令面板 + 导入自动入库 + 批量确认 · v0.28.0": "Command palette + auto intake + batch confirm · v0.28.0",
 
   // ---------- 项目页签与零碎文案 ----------
   "已有任务书": "Brief attached",

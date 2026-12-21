@@ -490,3 +490,22 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   3. Playwright（本机 Edge）13 项全过：批量条初始“0 / 3”且按钮禁用 → 勾选 1 条后卡片高亮、计数变 1/3 → 全选后 3/3 且三张卡高亮 → 点“确认所选入库”确认弹窗后草稿清空、toast 含“3” → 切英文后显示 Select all / Confirm selected / Delete selected / `0 of 3 selected`；全程无控制台报错。
   4. `python -m studio.selftest` 157 项全部通过；测试写脏的 4 个 json 已 `git checkout --` 还原。
 - 备注：批量不是原子事务（刻意如此）——单条失败不影响其他条，失败数在 toast 里汇总并提示单独处理；`folder_id` 只在整批确认时统一指定（界面暂未加选择器，用的是各草稿自带文件夹）。
+
+### 57. P2 导入资料默认入库（可一键撤回）+ 自检用例同步
+- 时间：2026-12-21 17:20
+- 模块：`studio/kb_auto.py`（新增 59 行）、`studio/server.py`、`studio/knowledge.py`、`studio/selftest_cases_kb.py`、`studio/web/core.js`、`studio/web/kb.js`、`studio/web/kb_bind.js`、`studio/web/i18n_dict_kb.js`、`studio/web/styles.css`、`studio/web/index.html`、`studio/web/i18n_dict_ux.js`、`studio/__init__.py`、`README.md`
+- 变更：
+  1. 新增 `studio/kb_auto.py`：`auto_intake(state, before)` 把本次新生成、够完整的草稿直接确认入库（`confidence` 非 low、摘要 ≥24 字、标题 ≥4 字），条目标 `source_type = "AI 自动入库，待确认"`，返回 `auto_added`（条目 id）与 `auto_kept`（留草稿数）；`revoke(ids)` 整批删除本次自动入库条目；`new_draft_ids()` 供导入前取快照。
+  2. `knowledge.confirm_draft` 增加可选 `source_type` 参数（默认仍是“导入资料（经用户确认）”），自动入库传自己的标记。
+  3. `server.py`：`/api/kb/drafts/extract` 与 `/api/kb/drafts/from-image` 改为先取草稿快照、再整理、再自动入库；两者都支持 `drafts_only: true` 的谨慎模式（只看草稿）；新增 `POST /api/kb/entries/revoke`（放在单条 entries 路由之前，避免被当成改条目）。
+  4. 前端：`core.js` 加 `S.kbAuto`；`kb.js` 在导入卡顶部显示绿色撤回条“本次已自动入库 N 条（标“AI 建议（待确认）”，可直接使用，也可撤回）+ 撤销本次入库”，自动入库条目在类别徽标旁加“AI 建议（待确认）”黄色徽标，导入说明、空草稿提示、原则条文案同步改写；`kb_bind.js` 三条导入路径改为记录 `auto_added`（文件夹批量累计）、toast 报“自动入库 N 条”，并绑定撤回按钮（确认后调 revoke、清空 `S.kbAuto`）。
+  5. `styles.css` 加 `.kb-auto-bar`（浅绿提示条）；`i18n_dict_kb.js` 更新 3 条旧文案 + 新增 7 条词条与 6 条句式（撤回条、图片自动入库、撤回确认等）。
+  6. 自检用例 `selftest_cases_kb.py` 改为匹配新流程：断言自动入库条数/标记/一键撤回、`drafts_only` 谨慎模式只出草稿、图片够完整自动入库并挂缩略图、图片自动入库可撤回；文件夹与 Word 用例改用 `drafts_only`。自检 157 → 162 项。
+  7. 版本 `0.28.0`；侧栏版本行改为“命令面板 + 导入自动入库 + 批量确认 · v0.28.0”，`i18n_dict_ux.js` 同步。
+- 验证：
+  1. `node --check` 全部前端模块 + Python `ast.parse` 三个改动文件通过；新增 `kb_auto.py` 59 行、`kb.js` 约 265 行、`kb_bind.js` 约 388 行、`server.py` 仍单文件按路由分段，均 < 500 行。
+  2. 后端直测 10 项全过：三条草稿（完整 / 低置信度 / 太短）→ 只自动入库 1 条、保留 2 条草稿、条目 `source_type` 正确、`auto_added` 返回的是条目 id；`revoke` 撤回 1 条后条目消失；空 ids 报中文错。
+  3. 接口层实测：`POST /api/kb/entries/revoke` 空 ids 返回 400（路由未被单条 entries 路由截获）。
+  4. Playwright（本机 Edge，用 route 拦接口造数据）10 项全过：导入后撤回条显示“2 条”、toast 提示自动入库、自动入库条目有“AI 建议（待确认）”徽标；点“撤销本次入库”确认后撤回条消失、toast“已撤回 2 条”；英文模式显示 `2 entries added` / `Undo this import` / `AI suggestion (pending)`；无 JS 报错。
+  5. `python -m studio.selftest` 162 项全部通过；测试写脏的 4 个 json 已 `git checkout --` 还原。
+- 备注：自动入库规则保守优先——规范条文截图固定低置信度，永远留草稿要求核对原文；图片草稿被自动入库后仍会挂缩略图，撤回时图片一并清理（复用 `delete_entry`）。撤回不恢复草稿（来源资料仍在，重新导入即可），规则集中在一个 59 行小模块里，后续要调阈值只改 `MIN_SUMMARY` / `MIN_TITLE`。

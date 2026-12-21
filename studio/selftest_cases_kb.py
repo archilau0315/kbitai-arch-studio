@@ -25,9 +25,19 @@ def part_kb(ctx: Ctx) -> None:
     total0 = kb0.get("total", 0)
     check("知识库可读取且带 8 个类别", code == 200 and total0 >= 40 and len(kb0.get("categories", [])) == 8, str(total0))
     code, ext = _req(base, "POST", "/api/kb/drafts/extract", {"text": SAMPLE, "source_name": "自检资料"})
+    auto_ids = ext.get("auto_added") or []
+    auto_entry = next((e for e in ext.get("entries", []) if e.get("source") == "自检资料"), None)
+    check("导入资料够完整的卡片自动入库", code == 200 and bool(auto_ids) and auto_entry is not None
+          and ext.get("total", 0) == total0 + len(auto_ids), str(ext)[:160])
+    check("自动入库条目标为 AI 建议（待确认）", bool(auto_entry) and "自动入库" in (auto_entry.get("source_type") or "")
+          and "待确认" in (auto_entry.get("source_type") or ""), str(auto_entry)[:100])
+    code, rv = _req(base, "POST", "/api/kb/entries/revoke", {"ids": auto_ids})
+    check("自动入库可一键撤回", code == 200 and rv.get("revoked") == len(auto_ids) and rv.get("total") == total0,
+          str(rv.get("revoked")))
+    code, ext = _req(base, "POST", "/api/kb/drafts/extract", {"text": SAMPLE, "source_name": "自检资料", "drafts_only": True})
     drafts = ext.get("drafts") or []
     sdraft = next((d for d in drafts if d.get("source") == "自检资料"), None)
-    check("导入资料可生成 AI 建议知识草稿", code == 200 and sdraft is not None, str(ext)[:160])
+    check("谨慎模式（drafts_only）导入只出草稿", code == 200 and sdraft is not None and not ext.get("auto_added"), str(ext)[:160])
     check("知识草稿标为 AI 建议（待确认）", bool(sdraft) and sdraft.get("label") == "AI 建议（待确认）", "")
     did = sdraft.get("id", "") if sdraft else ""
     if did:
@@ -84,7 +94,8 @@ def part_kb_folders(ctx: Ctx) -> None:
     check("有子文件夹时不能直接删除", code == 400 and "子文件夹" in cd.get("error", ""), str(cd)[:80])
     code, cd2 = _req(base, "DELETE", f"/api/kb/folders/{fid2}")
     check("删除空子文件夹成功", code == 200 and all(x.get("id") != fid2 for x in cd2.get("folders", [])), "")
-    code, df = _req(base, "POST", "/api/kb/drafts/extract", {"text": SAMPLE, "source_name": "自检文件夹资料", "folder_id": fid1})
+    code, df = _req(base, "POST", "/api/kb/drafts/extract",
+                    {"text": SAMPLE, "source_name": "自检文件夹资料", "folder_id": fid1, "drafts_only": True})
     df_draft = next((d for d in df.get("drafts", []) if d.get("source") == "自检文件夹资料"), None)
     check("文件夹导入的草稿带归属文件夹", code == 200 and df_draft is not None and df_draft.get("folder_id") == fid1, str(df_draft)[:80])
     if df_draft:
@@ -105,7 +116,7 @@ def part_kb_images(ctx: Ctx) -> None:
     check = ctx.check
     print("7c. 知识库图片：上传参考图生成知识草稿，确认入库后挂缩略图")
     code, pi = _req(base, "POST", "/api/kb/drafts/from-image", {
-        "image_data": TINY_PNG_DATAURL, "filename": "参考平面.jpg", "kind": "参考图", "notes": "自检图片",
+        "image_data": TINY_PNG_DATAURL, "filename": "参考平面.jpg", "kind": "参考图", "notes": "自检图片", "drafts_only": True,
     })
     pi_draft = next((d for d in pi.get("drafts", []) if d.get("source") == "图片：参考平面.jpg"), None)
     check("上传参考图可生成知识草稿（AI 建议）", code == 200 and pi_draft is not None and pi_draft.get("image_kind") == "参考图" and "待确认" in (pi_draft.get("label") or ""), str(pi_draft)[:100])
@@ -143,6 +154,16 @@ def part_kb_images(ctx: Ctx) -> None:
     check("条文截图草稿会提示核对原文", code == 200 and pi2_draft is not None and "核对" in (pi2_draft.get("summary") or ""), str(pi2_draft)[:80])
     if pi2_draft:
         _req(base, "DELETE", f"/api/kb/drafts/{pi2_draft['id']}")
+    code, pi3 = _req(base, "POST", "/api/kb/drafts/from-image", {
+        "image_data": TINY_PNG_DATAURL, "filename": "自动入库图.jpg", "kind": "参考图", "notes": "自检自动入库",
+    })
+    auto3 = pi3.get("auto_added") or []
+    auto3_entry = next((e for e in pi3.get("entries", []) if e.get("source") == "图片：自动入库图.jpg"), None)
+    check("图片够完整时自动入库并挂缩略图", code == 200 and bool(auto3) and auto3_entry is not None
+          and bool(auto3_entry.get("image_url")), str(auto3_entry)[:100])
+    if auto3:
+        code, rv3 = _req(base, "POST", "/api/kb/entries/revoke", {"ids": auto3})
+        check("图片自动入库也可一键撤回", code == 200 and rv3.get("revoked") == len(auto3), str(rv3.get("revoked")))
 
     # Word 资料解析
     from docx import Document

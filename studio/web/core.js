@@ -31,6 +31,7 @@ const S = {
   kbFolder: "",
   kbPick: {},
   kbBatchBusy: false,
+  kbAuto: [],
   kbEditing: null,
   kbExtractBusy: false,
   kbImportMsg: "",

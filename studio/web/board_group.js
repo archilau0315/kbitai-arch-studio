@@ -62,6 +62,11 @@ function repaint() {
   if (typeof repaintFn === "function") repaintFn();
 }
 
+// 框选结果变了要让底部命令条跟着换上下文
+function pingSel() {
+  window.dispatchEvent(new CustomEvent("kbitai:selchange"));
+}
+
 async function call(path, opts, okText) {
   if (!S.currentId || JOB) return null;
   JOB = true;
@@ -86,7 +91,7 @@ function makeGroup() {
   const box = boxOf(ids);
   if (!box) return;
   call("groups", { method: "POST", body: { ids, title: "", box } }, "已建分组")
-    .then((data) => { if (data) S.boardPick = []; repaint(); });
+    .then((data) => { if (data) S.boardPick = []; repaint(); pingSel(); });
 }
 
 // 整组拖动：组框 + 成员卡片一起走，松手一次性存坐标
@@ -165,7 +170,7 @@ function startMarquee(ev, stage) {
     const x2 = Math.max(sx, e.clientX);
     const y1 = Math.min(sy, e.clientY);
     const y2 = Math.max(sy, e.clientY);
-    if (Math.abs(x2 - x1) < 8 || Math.abs(y2 - y1) < 8) { S.boardPick = []; repaint(); return; }
+    if (Math.abs(x2 - x1) < 8 || Math.abs(y2 - y1) < 8) { S.boardPick = []; repaint(); pingSel(); return; }
     const picked = [];
     $$("[data-bd-card]", stage).forEach((el) => {
       if (el.offsetParent === null) return;
@@ -175,6 +180,7 @@ function startMarquee(ev, stage) {
     });
     S.boardPick = picked;
     repaint();
+    pingSel();
   };
   window.addEventListener("pointermove", onMove);
   window.addEventListener("pointerup", onUp);
@@ -203,7 +209,7 @@ function bindGroups(onChange) {
   const selBtn = $("#btn-bd-select");
   if (selBtn) selBtn.addEventListener("click", () => { S.boardSelect = !S.boardSelect; repaint(); });
   const clear = $("#btn-bg-clear");
-  if (clear) clear.addEventListener("click", () => { S.boardPick = []; repaint(); });
+  if (clear) clear.addEventListener("click", () => { S.boardPick = []; repaint(); pingSel(); });
   $$("[data-bg-drag]").forEach((head) => head.addEventListener("pointerdown", (ev) => {
     if (ev.target.closest("button")) return;
     dragGroup(head.dataset.bgDrag, ev);

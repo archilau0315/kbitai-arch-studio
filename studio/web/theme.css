@@ -192,6 +192,10 @@
 [data-theme="dark"] .bmini-body { background: #14202b; border-color: #33424f; }
 [data-theme="dark"] .bmini-vp { border-color: #c9996a; background: rgba(201, 153, 106, 0.16); }
 [data-theme="dark"] .bmini-card.grp { border-color: #43525f; background: rgba(255, 255, 255, 0.05); }
+[data-theme="dark"] .ask-sel,
+[data-theme="dark"] .ask-clarify { background: rgba(201, 153, 106, 0.14); border-color: #43525f; }
+[data-theme="dark"] .ask-risk { background: rgba(255, 255, 255, 0.08); }
+[data-theme="dark"] .bcard.ctx { outline-color: #c9996a; }
 
 /* ---------- 高对比：白底黑线，去掉阴影，字重加强 ---------- */
 [data-theme="contrast"] {
@@ -320,3 +324,8 @@
 [data-theme="contrast"] .bmini-body { background: #fff; border-color: #000; }
 [data-theme="contrast"] .bmini-card { opacity: 1; }
 [data-theme="contrast"] .bmini-vp { border-color: #000; background: rgba(0, 0, 0, 0.08); }
+[data-theme="contrast"] .ask-sel,
+[data-theme="contrast"] .ask-clarify { background: #fff; border-color: #000; }
+[data-theme="contrast"] .ask-risk { background: #fff; border: 1px solid #000; }
+[data-theme="contrast"] .ask-sel-acts .btn.on { background: #000; border-color: #000; color: #fff; }
+[data-theme="contrast"] .bcard.ctx { outline-color: #000; }

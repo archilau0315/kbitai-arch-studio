@@ -14,6 +14,49 @@ const ACTION_LABELS = {
   confirm: "确认当前步骤",
 };
 
+// 意图比动作更细一层，用于“意图预览”与低置信澄清按钮
+const INTENT_LABELS = { ask: "提问", adjust: "调整", compare: "比较", generate: "生图", confirm: "确认" };
+const INTENT_ACTION = { ask: "chat", adjust: "opinion", compare: "chat", generate: "image", confirm: "confirm" };
+const CARD_KIND = { image: "图片卡", opinion: "意见卡", reply: "AI 回应", plugin: "插件结果", group: "分组" };
+// 路由给的风险代码 → 中文提示（前端统一出词条，后端只给代码）
+const RISK_LABELS = {
+  cost: "会产生生图费用",
+  candidate: "出新的候选，不覆盖正式成果",
+  gate: "需要您确认",
+  readonly: "只回答，不改任何文件",
+  reference: "引用选中对象，不改原图",
+};
+
+// 当前选中：框选的卡片优先，其次点选的卡片，最后是流程节点
+function selectionOf() {
+  if (S.page !== "collab") return null;
+  const ids = (S.boardPick || []).slice();
+  if (!ids.length && S.boardCtx) ids.push(S.boardCtx);
+  const cards = ids.map((id) => (S.board || []).find((c) => c.id === id)).filter(Boolean);
+  if (cards.length) {
+    const first = cards[0];
+    return {
+      kind: "card",
+      id: cards.length > 1 ? "" : first.id,
+      type: first.type || "",
+      label: cards.length > 1 ? "" : String(first.title || first.text || "").slice(0, 40),
+      role: first.role_id || "",
+      count: cards.length,
+    };
+  }
+  const node = ((S.boardFlow || {}).nodes || []).find((n) => n.id === S.boardSel);
+  if (!node) return null;
+  return {
+    kind: node.kind === "step" ? "step" : "output",
+    id: node.id,
+    type: node.file_kind || node.kind || "",
+    label: String(node.title || "").slice(0, 40),
+    role: "",
+    step_id: node.ref || "",
+    count: 1,
+  };
+}
+
 function currentProject() {
   return S.projects.find((p) => p.id === S.currentId) || S.project || null;
 }
@@ -28,12 +71,58 @@ function actionLabel(route) {
   return ACTION_LABELS[route.action] || route.action;
 }
 
+// 选中感知的命令条：说清“现在选中了什么”，一键把意图定下来
+function selBarHtml(sel) {
+  if (!sel) return "";
+  const multi = sel.count > 1;
+  const kind = multi ? "框选卡片"
+    : sel.kind === "step" ? "步骤节点"
+      : sel.kind === "output" ? "成果节点" : (CARD_KIND[sel.type] || "画布卡片");
+  const name = multi ? `${sel.count} 张卡片` : sel.label;
+  const isStep = sel.kind === "step";
+  const act = (intent, label) =>
+    `<button class="btn${S.askIntent === intent ? " on" : ""}" data-ask-intent="${intent}">${label}</button>`;
+  return `<div class="ask-sel">
+    <span class="ask-sel-lab">已选中：</span>
+    <span class="chip blue">${esc(kind)}</span>
+    <b class="ask-sel-name" title="${esc(sel.label)}">${esc(name)}</b>
+    <span class="ask-sel-acts">
+      ${act("ask", isStep ? "问这一步" : "问这张")}
+      ${act("adjust", isStep ? "改这一步" : "改这张")}
+      ${multi ? act("compare", "和它比较") : ""}
+      <button class="btn ghost" data-ask-clear="1">取消选择</button>
+    </span>
+  </div>`;
+}
+
+// 意图预览：发之前就看清目标、专业、动作和影响范围；拿不准时给两个候选
+function previewHtml(route) {
+  if (!route) return "";
+  const target = route.target || {};
+  const name = target.label || "";
+  let tgt = "新卡片";
+  if (target.kind === "step") tgt = name ? `目标：${name}` : "目标：当前步骤";
+  else if (target.kind !== "new") tgt = name ? `目标：${name}` : "目标：选中的卡片";
+  const risks = (route.risks || []).map((k) => RISK_LABELS[k]).filter(Boolean);
+  const clarify = route.clarify || [];
+  return `<div class="ask-preview">
+      <span class="ask-route"><b>${esc(route.role_name || "")}</b><i>·</i>${esc(INTENT_LABELS[route.intent] || actionLabel(route))}</span>
+      <span class="ask-target">${esc(tgt)}</span>
+      ${risks.map((x) => `<span class="ask-risk">${esc(x)}</span>`).join("")}
+    </div>
+    ${clarify.length ? `<div class="ask-clarify"><span>这句有点含糊，先确认一下：</span>
+      ${clarify.map((c) => `<button class="btn" data-ask-clarify="${esc(c.action)}">${esc(INTENT_LABELS[c.intent] || actionLabel(c))}</button>`).join("")}
+      <button class="btn ghost" data-ask-clarify="keep">按识别结果继续</button>
+    </div>` : ""}`;
+}
+
 function renderAsk() {
   const root = $("#ask-root");
   if (!root) return;
   const project = currentProject();
   const manual = manualRole();
-  const route = S.askRoute;
+  const route = S.askClarify ? null : S.askRoute;
+  const sel = selectionOf();
   const roleControl = S.page === "collab"
     ? `<label class="ask-role">专业<select class="select" id="ask-role" ${S.askBusy ? "disabled" : ""}>
         <option value="auto">自动匹配（默认）</option>
@@ -41,6 +130,7 @@ function renderAsk() {
       </select></label>`
     : `<span class="ask-mode ${manual ? "manual" : ""}">${manual ? `<span>手动指定：</span>${esc(manual.name)}` : "自动匹配专业与动作"}</span>`;
   root.innerHTML = tx(`<section class="ask-dock" aria-label="统一 AI 输入">
+    ${selBarHtml(sel)}
     <div class="ask-line">
       <span class="ask-mark">AI</span>
       <textarea class="ask-input" id="ask-input" rows="1" maxlength="1500"
@@ -54,8 +144,9 @@ function renderAsk() {
       <span class="ask-project">${project ? `<span>当前项目：</span>${esc(project.name)}` : "请先在项目画布新建或选择项目"}</span>
       ${roleControl}
       ${S.askBusy && !route ? `<span class="ask-working">正在识别意图…</span>` : ""}
-      ${route ? `<span class="ask-route"><b>${esc(route.role_name)}</b><i>·</i>${esc(actionLabel(route))}</span>` : ""}
+      ${sel ? `<span class="ask-sel-hint">发送时自动带上选中对象</span>` : ""}
     </div>
+    ${previewHtml(route || (S.askClarify || {}).route)}
   </section>`);
   const input = $("#ask-input");
   if (input) {
@@ -120,26 +211,41 @@ async function runConfirm(route, text) {
   toast(reject ? "已否决本步，任务已停止" : "已确认，继续下一步", "ok");
 }
 
-async function sendAsk() {
+// 命令条按钮给的是“意图”，路由接口要的是“动作”：两种写法都接住
+function actionOf(hint) {
+  if (!hint) return "";
+  return INTENT_ACTION[hint] || (ACTION_LABELS[hint] ? hint : "");
+}
+
+async function sendAsk(actionHint) {
   const text = (S.askDraft || "").trim();
   if (S.askBusy) return;
   if (!text) return toast("请先写下问题或修改要求", "bad");
   if (!S.currentId) return toast("请先选择项目", "bad");
+  const forced = actionOf(actionHint);
   S.askBusy = true;
   S.askRoute = null;
+  S.askClarify = null;
   renderAsk();
   try {
     const detail = await api(`/api/projects/${encodeURIComponent(S.currentId)}`);
     S.project = detail.project;
     S.task = detail.project.active_task || null;
     const pending = !!(S.task && S.task.status === "awaiting_confirmation");
-    const data = await api("/api/route", { method: "POST", body: { text, pending } });
+    const sel = selectionOf();
+    const data = await api("/api/route", { method: "POST", body: { text, pending, selection: sel, action: forced } });
     const route = Object.assign({}, data.route);
     const manual = manualRole();
     if (manual && ["chat", "opinion"].includes(route.action)) {
       route.role = manual.id;
       route.role_name = manual.name;
       route.manual = true;
+    }
+    // 低置信：先给两个意图候选，不擅自执行（高成本动作尤其如此）
+    if ((route.clarify || []).length) {
+      S.askClarify = { text, route };
+      toast("这句有点含糊，先点一下您要做什么", "");
+      return;
     }
     S.askRoute = route;
     renderAsk();
@@ -148,7 +254,7 @@ async function sendAsk() {
     else if (route.action === "image") await runImage(text);
     else if (route.action === "confirm") await runConfirm(route, text);
     S.askDraft = "";
-    S.boardRef = null;
+    if (!sel) S.boardRef = null;
   } catch (e) {
     toast(e.message, "bad");
   } finally {
@@ -157,7 +263,26 @@ async function sendAsk() {
   }
 }
 
+// 澄清按钮：按用户点的意图重发同一句话（keep = 按原识别结果继续）
+async function runClarify(action) {
+  const c = S.askClarify;
+  if (!c || S.askBusy) return;
+  const hint = action === "keep" ? c.route.action : action;
+  S.askDraft = c.text;
+  S.askClarify = null;
+  renderAsk();
+  await sendAsk(hint);
+}
+
 let askEventsBound = false;
+
+function focusAsk() {
+  const input = $("#ask-input");
+  if (!input) return;
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+  input.scrollIntoView({ block: "center", behavior: "smooth" });
+}
 
 function mountAsk() {
   const root = $("#ask-root");
@@ -178,27 +303,54 @@ function mountAsk() {
   document.addEventListener("keydown", (e) => {
     if (e.target.id === "ask-input" && e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      sendAsk();
+      sendAsk(S.askIntent);
     }
   });
   document.addEventListener("click", (e) => {
-    if (e.target.closest("#ask-send")) sendAsk();
+    const ib = e.target.closest ? e.target.closest("[data-ask-intent]") : null;
+    if (ib) {
+      const intent = ib.dataset.askIntent;
+      S.askIntent = S.askIntent === intent ? "" : intent;
+      const has = (S.askDraft || "").trim();
+      renderAsk();
+      if (has) sendAsk(S.askIntent);
+      else focusAsk();
+      return;
+    }
+    if (e.target.closest("[data-ask-clear]")) {
+      S.boardCtx = "";
+      S.boardPick = [];
+      S.askIntent = "";
+      S.askRoute = null;
+      S.askClarify = null;
+      window.dispatchEvent(new CustomEvent("kbitai:selclear"));
+      renderAsk();
+      return;
+    }
+    const cb = e.target.closest("[data-ask-clarify]");
+    if (cb) { runClarify(cb.dataset.askClarify); return; }
+    if (e.target.closest("#ask-send")) sendAsk(S.askIntent);
+  });
+  // 画布上选中/取消选中卡片或步骤节点后，命令条跟着换上下文
+  window.addEventListener("kbitai:selchange", () => {
+    S.askIntent = "";
+    S.askRoute = null;
+    S.askClarify = null;
+    renderAsk();
   });
   window.addEventListener("kbitai:lang", renderAsk);
   window.addEventListener("kbitai:rolemode", renderAsk);
+  window.addEventListener("kbitai:pagechange", renderAsk);
   window.addEventListener("kbitai:projectchange", () => {
     S.askDraft = "";
     S.askRoute = null;
+    S.askClarify = null;
+    S.askIntent = "";
     renderAsk();
   });
   window.addEventListener("kbitai:askdraft", () => {
     renderAsk();
-    const input = $("#ask-input");
-    if (input) {
-      input.focus();
-      input.setSelectionRange(input.value.length, input.value.length);
-      input.scrollIntoView({ block: "center", behavior: "smooth" });
-    }
+    focusAsk();
   });
   renderAsk();
 }

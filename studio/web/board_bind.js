@@ -3,8 +3,19 @@
 import { $, $$, S, api, toast } from "./core.js";
 import { applyBoard, applyBoardView, askBoardCard, loadBoardAssets, loadBoardPlugins, renderCollab } from "./board.js";
 
+let selBound = false;
+
 function bindCollab() {
   const stage = $("#board-stage");
+  // 命令条点“取消选择”时回到画布：清掉选中并重画描边（window 监听只绑一次）
+  if (!selBound) {
+    selBound = true;
+    window.addEventListener("kbitai:selclear", () => {
+      S.boardCtx = "";
+      S.boardPick = [];
+      renderCollab();
+    });
+  }
   const toolsBtn = $("#btn-bd-tools");
   if (toolsBtn) toolsBtn.addEventListener("click", () => { S.boardTools = !S.boardTools; renderCollab(); });
   const toolsClose = $("#btn-bd-tools-close");
@@ -192,6 +203,29 @@ function bindCollab() {
   $$("[data-bd-zoom]").forEach((btn) => btn.addEventListener("click", () => zoomBtn(btn.dataset.bdZoom)));
 
   if (stage) {
+    // 选中感知：点卡片即选中（底部命令条据此带上下文），点空白取消；刚拖动过的卡片不算点击
+    stage.addEventListener("click", (ev) => {
+      if (Date.now() - (S.boardDragMoved || 0) < 300) return;
+      const cardEl = ev.target.closest ? ev.target.closest("[data-bd-card]") : null;
+      if (cardEl) {
+        if (ev.target.closest("button, input, textarea, select, a")) return;
+        const id = cardEl.dataset.bdCard;
+        S.boardCtx = S.boardCtx === id ? "" : id;
+        S.boardPick = [];
+        const card = (S.board || []).find((c) => c.id === S.boardCtx);
+        if (card && card.type === "image" && card.source_rel) {
+          S.boardRef = { rel: card.source_rel, title: card.title || "这张图" };
+        }
+      } else if (ev.target.closest(".bgroup, .bflow, .binsp, .bbatch, .bmini, .board-empty")) {
+        return;
+      } else if (!S.boardCtx) {
+        return;
+      } else {
+        S.boardCtx = "";
+      }
+      renderCollab();
+      window.dispatchEvent(new CustomEvent("kbitai:selchange"));
+    });
     stage.addEventListener("wheel", (ev) => {
       ev.preventDefault();
       const factor = ev.deltaY < 0 ? 1.1 : 0.91;

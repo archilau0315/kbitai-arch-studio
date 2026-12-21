@@ -116,6 +116,48 @@ def part_gates(ctx: Ctx) -> None:
         check("成果文件可通过工作台打开", code == 200 and len(txt.get("_raw", "")) > 20, str(code))
 
 
+def part_route(ctx: Ctx) -> None:
+    base = ctx.base
+    check = ctx.check
+    print("4. 选中感知路由：目标绑定、意图预览与低置信澄清")
+
+    def _route(text, selection=None, action="", pending=False):
+        body = {"text": text, "pending": pending, "action": action}
+        if selection:
+            body["selection"] = selection
+        return _req(base, "POST", "/api/route", body)[1].get("route") or {}
+
+    img_sel = {"kind": "card", "id": "bd-image-1", "type": "image", "label": "A 方案入口效果图",
+               "role": "form", "count": 1}
+    r = _route("这张图的立面太碎了", img_sel)
+    check("选中卡片后目标绑定选中对象", r.get("target", {}).get("kind") == "card"
+          and r.get("target", {}).get("label") == "A 方案入口效果图" and r.get("scope") == "card", str(r.get("target")))
+    check("选中图片的意见带“引用这张图、不改原图”提示",
+          r.get("intent") == "adjust" and "reference" in (r.get("risks") or []) and "candidate" in (r.get("risks") or []),
+          str(r.get("risks")))
+    r2 = _route("再简洁一些", img_sel)
+    check("选中图片后的短句按“调整”处理", r2.get("action") == "opinion" and r2.get("intent") == "adjust", str(r2.get("action")))
+    check("文本没关键词时沿用选中卡片的专业", r2.get("role") == "form" and "沿用选中对象" in r2.get("reason", ""),
+          f"{r2.get('role')} / {r2.get('reason')}")
+    r3 = _route("再简洁一些怎么看", img_sel)
+    check("拿不准时给出两个意图候选且不擅自执行", len(r3.get("clarify") or []) == 2
+          and {c.get("action") for c in r3.get("clarify") or []} == {"opinion", "chat"}, str(r3.get("clarify")))
+    r4 = _route("哪个更好", {"kind": "card", "id": "", "type": "image", "label": "", "count": 2})
+    check("框选两张比较：意图为比较、范围是选中组", r4.get("intent") == "compare" and r4.get("scope") == "selection",
+          f"{r4.get('intent')} / {r4.get('scope')}")
+    r5 = _route("再简洁一些怎么看", img_sel, action="chat")
+    check("用户明确指定动作后不再弹澄清", r5.get("action") == "chat" and r5.get("clarify") == [], str(r5.get("clarify")))
+    r6 = _route("帮我出一张入口效果图")
+    check("无选中时目标为新卡片，并提示会产生生图费用",
+          r6.get("action") == "image" and r6.get("target", {}).get("kind") == "new" and "cost" in (r6.get("risks") or []),
+          str(r6.get("risks")))
+    r7 = _route("确认，可以继续", {"kind": "step", "id": "step:parse", "type": "step", "label": "解读任务书",
+                                 "step_id": "parse", "count": 1}, pending=True)
+    check("有待确认步骤时目标为步骤并提示需要确认",
+          r7.get("action") == "confirm" and r7.get("scope") == "step" and "gate" in (r7.get("risks") or []),
+          f"{r7.get('action')} / {r7.get('risks')}")
+
+
 def part_overrides(ctx: Ctx) -> None:
     base = ctx.base
     check = ctx.check

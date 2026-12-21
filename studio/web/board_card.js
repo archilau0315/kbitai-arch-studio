@@ -113,6 +113,7 @@ function cardShell(c, kind, chipCls, labelText, meta, body, extraHead) {
   let cls = "bcard " + kind;
   if (c.status === "confirmed") cls += " confirmed";
   if (c.status === "resolved") cls += " resolved";
+  if (S.boardCtx === c.id) cls += " ctx";
   const x = Number(c.x) || 0;
   const y = Number(c.y) || 0;
   return `<div class="${cls}" data-bd-card="${esc(c.id)}" data-parent="${esc(c.parent_id || "")}" data-x="${x}" data-y="${y}" style="left:${x}px;top:${y}px">

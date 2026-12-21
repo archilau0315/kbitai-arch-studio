@@ -158,6 +158,7 @@ function fitInspector() {
 
 function bindFlow(onChange) {
   const repaint = typeof onChange === "function" ? onChange : () => {};
+  const pingSel = () => window.dispatchEvent(new CustomEvent("kbitai:selchange"));
   const flow = $("#board-flow");
   if (!flow) return;
   // 节点带和检查器在画布上，但自己的点击/拖动不能带动整块画布平移
@@ -168,10 +169,11 @@ function bindFlow(onChange) {
   const toggle = $("#btn-bflow-toggle");
   if (toggle) toggle.addEventListener("click", () => { S.boardFlowOpen = !S.boardFlowOpen; repaint(); });
   const close = $("#btn-binsp-close");
-  if (close) close.addEventListener("click", () => { S.boardSel = ""; repaint(); });
+  if (close) close.addEventListener("click", () => { S.boardSel = ""; repaint(); pingSel(); });
   $$("[data-bf-node]").forEach((b) => b.addEventListener("click", () => {
     S.boardSel = b.dataset.bfNode || "";
     repaint();
+    pingSel();
   }));
   $$("[data-bf-card]").forEach((b) => b.addEventListener("click", () => focusCard(b.dataset.bfCard)));
   // 左侧“看节点”：直接选中第一个等您确认的步骤节点
@@ -181,6 +183,7 @@ function bindFlow(onChange) {
     S.boardFlowOpen = true;
     S.boardSel = first.id;
     repaint();
+    pingSel();
   }));
   fitInspector();
 }

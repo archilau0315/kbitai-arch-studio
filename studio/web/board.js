@@ -269,6 +269,7 @@ function bindBoardPointer() {
     if (!d || d.mode !== "card" || d.nx == null) return;
     const card = (S.board || []).find((c) => c.id === d.id);
     if (card) { card.x = d.nx; card.y = d.ny; }
+    if (Math.abs(d.nx - d.x) > 3 || Math.abs(d.ny - d.y) > 3) S.boardDragMoved = Date.now();
     if (d.el) { d.el.dataset.x = String(d.nx); d.el.dataset.y = String(d.ny); }
     if (!S.currentId) return;
     try {

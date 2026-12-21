@@ -131,7 +131,8 @@ class StudioHandler(BaseHTTPRequestHandler):
                 raise ValueError("请先写下问题或修改要求")
             if len(text) > 1500:
                 raise ValueError("单次输入请控制在 1500 字以内")
-            return self._json({"ok": True, "route": router.route(text, bool(body.get("pending")))})
+            sel = body.get("selection") if isinstance(body.get("selection"), dict) else None
+            return self._json({"ok": True, "route": router.route(text, bool(body.get("pending")), sel, str(body.get("action") or ""))})
 
         if parts == ["brand"] and method == "GET":
             return self._json({"ok": True, **brand.get_state()})

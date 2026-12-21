@@ -185,6 +185,26 @@ html.nav-collapsed .sidebar-foot { display: none; }
 .ask-route i { font-style: normal; opacity: .55; }
 .ask-role { display: inline-flex; align-items: center; gap: 6px; }
 .ask-role .select { width: auto; max-width: 190px; margin: 0; padding: 3px 24px 3px 8px; font-size: 11.5px; }
+/* 选中感知命令条：选中什么、想做什么、会动到什么，一屏内说完 */
+.ask-sel {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; padding: 6px 9px;
+  border-radius: 10px; background: rgba(194, 87, 26, .07); border: 1px solid rgba(194, 87, 26, .18);
+}
+.ask-sel-lab { font-size: 11.5px; color: var(--muted); }
+.ask-sel-name { font-size: 12px; color: var(--ink); max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ask-sel-acts { margin-left: auto; display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.ask-sel-acts .btn { min-height: 26px; padding: 3px 10px; font-size: 11.5px; }
+.ask-sel-acts .btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ask-sel-hint { color: var(--green); }
+.ask-preview { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 0 45px; font-size: 11.5px; color: var(--muted); }
+.ask-preview .ask-route { margin-left: 0; }
+.ask-target { color: var(--ink); }
+.ask-risk { padding: 1px 7px; border-radius: 999px; background: rgba(0, 0, 0, .045); }
+.ask-clarify {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 0 45px; padding: 6px 9px;
+  border-radius: 10px; background: rgba(194, 87, 26, .08); font-size: 11.5px; color: var(--ink);
+}
+.ask-clarify .btn { min-height: 26px; padding: 3px 10px; font-size: 11.5px; }
 @media (max-width: 680px) {
   .ask-line { gap: 8px; }
   .ask-mark { display: none; }
@@ -192,6 +212,9 @@ html.nav-collapsed .sidebar-foot { display: none; }
   .ask-project { max-width: 100%; }
   .ask-route { margin-left: 0; }
   .ask-send { padding: 8px 13px; }
+  .ask-sel-name { max-width: 100%; }
+  .ask-sel-acts { margin-left: 0; }
+  .ask-preview, .ask-clarify { margin-left: 0; }
 }
 
 /* 通用卡片与按钮 */
@@ -609,6 +632,8 @@ html.nav-collapsed .sidebar-foot { display: none; }
 .bbatch .hint { font-size: 10.5px; }
 .bmarq { position: absolute; z-index: 9; border: 1px solid #a8763f; background: rgba(168, 118, 63, 0.12); border-radius: 4px; pointer-events: none; }
 .bcard.picked { box-shadow: 0 0 0 2px #a8763f, 0 6px 18px rgba(34, 28, 20, 0.12); }
+/* 点选中的单张卡片：底部命令条正带着它的上下文 */
+.bcard.ctx { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ===== 画布流程节点带（步骤 / 成果只读投影） ===== */
 .bflow { position: absolute; z-index: 6; left: 10px; top: 10px; right: 10px; display: flex; align-items: flex-start; gap: 8px; pointer-events: none; }

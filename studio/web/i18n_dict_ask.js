@@ -31,6 +31,47 @@ const exact = {
   "关联图纸 / 成果（可选）": "Link drawing / output (optional)",
   "无限协作画布": "Infinite collaboration canvas",
   "画布缩略图导航 · v0.37.0": "Canvas mini map · v0.37.0",
+  "选中感知命令条 · v0.38.0": "Selection-aware command bar · v0.38.0",
+  // ---- 选中感知命令条 / selection-aware command bar ----
+  "已选中：": "Selected: ",
+  "问这张": "Ask about this",
+  "改这张": "Change this",
+  "问这一步": "Ask about this step",
+  "改这一步": "Change this step",
+  "和它比较": "Compare these",
+  "画布卡片": "Canvas card",
+  "框选卡片": "Selected cards",
+  "图片卡": "Image card",
+  "意见卡": "Opinion card",
+  "AI 回应": "AI reply",
+  "插件结果": "Plugin result",
+  "分组": "Group",
+  "步骤节点": "Step node",
+  "成果节点": "Output node",
+  "发送时自动带上选中对象": "The selected item is sent along automatically",
+  // 意图预览
+  "提问": "Question",
+  "调整": "Change",
+  "比较": "Compare",
+  "生图": "Generate image",
+  "确认": "Confirm",
+  "新卡片": "New card",
+  "目标：当前步骤": "Target: current step",
+  "目标：选中的卡片": "Target: selected card",
+  "会产生生图费用": "Uses image generation",
+  "出新的候选，不覆盖正式成果": "Adds a new candidate; official outputs untouched",
+  "需要您确认": "Needs your confirmation",
+  "只回答，不改任何文件": "Answer only; no files changed",
+  "引用选中对象，不改原图": "References the selection; original untouched",
+  // 低置信澄清
+  "这句有点含糊，先点一下您要做什么": "That was ambiguous. Pick what you meant.",
+  "这句有点含糊，先确认一下：": "That was ambiguous. Which did you mean?",
+  "按识别结果继续": "Use the detected intent",
 };
 
-export default { exact, patterns: [] };
+const patterns = [
+  [/^目标：(.+)$/, "Target: $1"],
+  [/^(\d+) 张卡片$/, "$1 cards"],
+];
+
+export default { exact, patterns };

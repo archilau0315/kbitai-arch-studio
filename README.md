@@ -4,7 +4,21 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：画布缩略图导航（v0.37.0，2026-12-21）
+## 当前阶段：选中感知的统一命令条（v0.38.0，2026-12-21）
+
+> **English brief** — Selecting anything on the canvas now feeds the bottom command bar. Click a card or a step node and a strip appears showing **what** is selected with one-tap intents: *Ask about this / Change this / Compare these* (two or more) / *Clear selection*. The router receives the selection, binds the target, inherits the card's discipline when no keyword matches, and treats a short imperative on a selected output as an **adjustment**. Before acting it returns an **intent preview** — discipline, intent, target, and what will be touched: *new candidate only, official outputs untouched*, *uses image generation*, *needs your confirmation*, *answer only*, *references the drawing but never overwrites it*. When a high-cost action is uncertain the bar **asks instead of acting**, offering at most two intent candidates plus “use the detected intent”. Selecting an image card auto-associates it as the drawing to change, so the project, discipline and reference are never re-picked. Works in Chinese/English, three themes and at 390px width.
+
+本轮（v0.38.0）把“选中”变成输入的一部分，选中成果到出候选不再离开画布：
+
+- **选中即上下文**：点卡片（或流程步骤节点）底部浮出“已选中：类型 + 名称”，后面跟一键意图——`问这张` / `改这张` /（框选两张以上）`和它比较` / `取消选择`；草稿里已有文字时点按钮直接带着意图发出。
+- **意图预览**：发送前就能看到“专业 · 意图 · 目标 · 影响范围”，风险用短标签说清：`出新的候选，不覆盖正式成果` / `会产生生图费用` / `需要您确认` / `只回答，不改任何文件` / `引用选中对象，不改原图`。
+- **不再重复选**：选中图片卡会自动把它设为“关联图纸”（画布工具条显示“已关联”），文本没命中专业关键词时专业从卡片继承，项目无需再选。
+- **低置信不擅自动手**：生图、确认这类高成本动作拿不准时，或“选中图片后一句含糊短语”时，命令条先给最多两个意图候选加一个“按识别结果继续”，点了才执行；实测该路径不会新增任何卡片。
+- **选中对象优先**：选中成果后说“再简洁一些”，按“调整”处理——在画布上出新的候选卡，不改原图。
+- **后端**：`route(text, pending, selection, action)` 新增 `intent / target / scope / risks / clarify` 字段，`/api/route` 透传 `selection` 与 `action`；自检新增 9 项，共 171 项全部通过。
+- **适配**：三主题、中英文词条、390px 窄屏实测通过，控制台无报错。
+
+## 上一阶段：画布缩略图导航（v0.37.0，2026-12-21）
 
 > **English brief** — A **mini map** now sits in the bottom-left corner of the canvas: it draws every card as a small colour-coded block (images blue, opinions amber, AI replies green, plugin results purple, groups dashed) plus an amber frame for the **current viewport**. Click anywhere on the map to jump there, or drag inside it to pan continuously; the viewport frame follows real panning and zooming without redrawing the map. The panel lifts itself above the fixed bottom input bar so it never gets covered, collapses to “Hide”, works in Chinese/English and in light / dark / high-contrast themes, and stays inside the canvas at 390px width. It is display-only — card coordinates and project files are untouched.
 

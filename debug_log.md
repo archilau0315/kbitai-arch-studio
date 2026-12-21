@@ -723,3 +723,23 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   3. 关掉再开均正常；英文下头部为 “Mini map / Click or drag to jump / Hide”；深色为面板 `rgb(24,34,44)` + 画布 `rgb(20,32,43)` + 琥珀视口框，高对比为白底黑框；390px 窄屏地图仍在画布内（`y=969` 于画布 `841~1387`），页面无横向溢出；全程无控制台错误。
   4. `python -X utf8 -m studio.selftest` 162/162 通过。
 - 备注：三处坑已修——（1）小地图上原先加了一个捕获阶段的 `stopPropagation` 监听，Chrome 下连同同一元素上的冒泡监听一起吞掉，导致点地图毫无反应，删除后由 `bindDrag` 自身冒泡阶段 `stopPropagation` 挡住画布平移；（2）`box-sizing: border-box` 下容器 196px 减去内边距只剩 182px 可用，小地图右侧被裁，容器改 210px；（3）地图范围若只取卡片，视口比内容大时视口框会跑到地图外，改为与视口取并集。M1 门禁（流程节点 + 统一检查器 + 框选 + 分组 + 缩略图导航）至此全部完成。
+
+### 72. 选中感知的统一命令条（v0.38.0，M2 第一增量）
+- 时间：2026-12-21 19:05
+- 模块：`studio/router.py`、`studio/server.py`、`studio/selftest.py`、`studio/selftest_cases_core.py`、`studio/web/ask.js`、`board_bind.js`、`board_group.js`、`board_flow.js`、`board_card.js`、`board.js`、`nav.js`、`core.js`、`styles.css`、`theme.css`、`i18n_dict_ask.js`、`index.html`、`studio/__init__.py`、`readme.md`
+- 变更：
+  1. **路由上下文**：`route(text, pending, selection, action)` 新增 `selection`（`kind/id/type/label/role/step_id/count`）与 `action`（用户明确指定，跳过澄清）；`_selection()` 统一清洗脏数据。`/api/route` 透传两者。
+  2. **意图与预览**：返回新增 `intent`（ask / adjust / compare / generate / confirm）、`target`（kind/id/label）、`scope`（new / card / selection / step）、`risks`（代码：cost / candidate / gate / readonly / reference）、`clarify`（0~2 个候选），前端据此出中英预览，不把中文长句写进后端。
+  3. **选中对象优先**：选中任何卡片后，无问句语气的短句按“调整”处理；文本没命中专业关键词时专业从选中卡片继承（`role_from_sel`，理由行写明“沿用选中对象的专业”）；框选≥2 且出现比较词 → `intent=compare`。
+  4. **低置信澄清**：生图/确认这类高成本动作置信度 <0.5，或“选中图片 + 一句含糊短语”时返回两个意图候选，前端暂停执行只给按钮，另加“按识别结果继续”。
+  5. **前端命令条**：`ask.js` 新增 `selectionOf()` / `selBarHtml()` / `previewHtml()`；“已选中：类型 + 名称 + 问这张 / 改这张 / 和它比较 / 取消选择”，草稿非空时点按钮直接带意图发出；`sendAsk(actionHint)` 把 `action` 传给路由，澄清时转 `runClarify()`。
+  6. **选中与联动**：`board_bind.js` 点卡片即选中（拖动位移 >3px 不算点击），点空白取消，选中图片卡同时把它设为“关联图纸”；`board_group.js` / `board_flow.js` 每次改变选中都派发 `kbitai:selchange`，`nav.js` 切页派发 `kbitai:pagechange`，命令条据此重画；`board_card.js` 给选中卡加 `.ctx` 描边。
+  7. **样式与词条**：新增 `.ask-sel*` / `.ask-preview` / `.ask-risk` / `.ask-clarify` / `.bcard.ctx` 与深色、高对比规则、680px 断点；补 30 条中英词条与 `目标：X`、`N 张卡片` 两条句式；版本升至 `0.38.0`，README 新增“当前阶段”、v0.37 降为“上一阶段”。
+- 验证：
+  1. 自检：`python -X utf8 -m studio.selftest` **171/171 通过**（新增 9 项：目标绑定、引用不改原图、选中图片短句按调整、专业沿用、澄清两候选、框选比较、指定动作跳过澄清、新卡片 + 生图费用、待确认步骤 + gate）。
+  2. Playwright（1440×900）：点图片卡出现“已选中：图片卡 A_axo_01_se 问这张 改这张 取消选择”，卡片 `.ctx=1`，工具条自动显示“已关联：A_axo_01_se”；点“改这张”按钮变 `.on` 且焦点落在输入框。
+  3. 含糊短句“再简洁一些怎么看”（选中图片卡）→ 预览“主创助理（总控） · 提问 · 目标：A_axo_01_se · 只回答，不改任何文件 · 引用选中对象，不改原图”，澄清给“调整 / 提问 / 按识别结果继续”，卡片数不变（未擅自执行）。
+  4. Shift 框选两张 → “已选中：框选卡片 2 张卡片 问这张 改这张 和它比较 取消选择”；点“取消选择”后命令条与 `.ctx` 同时消失。
+  5. 点流程节点 → “已选中：步骤节点 解读任务书 问这一步 改这一步”，关掉检查器后命令条自动隐藏。
+  6. 英文为 “Selected: / Image card / Ask about this / Change this / Clear selection”；深色 `.ask-sel` 为 `rgba(201,153,106,.14)`、高对比白底黑框；390px 下命令条换行到 76px 高、页面无横向溢出（`scrollW=390=clientW`）；全程无控制台错误。
+- 备注：M2 门禁（选中感知命令条 / 意图预览 / 低置信澄清）第一增量完成，验收核心“选中成果 → 生成非覆盖候选整条链路不离开画布”已满足；剩余“选中即出候选卡片”的快捷动作与比较视图留到下一增量。首版澄清规则只覆盖“图片/确认”，实测发现插件结果卡上说短句会直接聊天，遂把“选中对象优先”从 `is_output` 放宽到任意选中卡片。

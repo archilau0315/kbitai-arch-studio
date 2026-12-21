@@ -153,6 +153,8 @@ async function showPage(page) {
     renderDoctor();
     runDoctor();
   }
+  // 让全局底部命令条跟着页面切换重画（选中上下文只在画布页出现）
+  window.dispatchEvent(new CustomEvent("kbitai:pagechange"));
 }
 
 // 切语言时外壳被重画：重新绑定导航与收件箱，并按新语言重绘当前页（不刷新页面）。

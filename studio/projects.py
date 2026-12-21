@@ -73,6 +73,26 @@ def list_projects() -> list[dict]:
     return items
 
 
+def _new_project_id(name: str, folder: str) -> str:
+    """生成可读且不撞名的项目目录名；撞名时自动追加 -2 / -3，而不是报错。"""
+    base = safe_slug(folder, "") if folder else safe_slug(name, "")
+    if not folder:
+        # 中文名经 slug 常只剩 "1"、"a" 这类碎片：太短就回退为时间戳目录，可读也不易撞。
+        if not base or not all(ord(c) < 128 for c in base) or len(base) < 4:
+            base = "proj-" + datetime.now().strftime("%Y%m%d-%H%M%S")
+    if not base:
+        base = "project"
+    pid = base
+    n = 2
+    while n <= 99:
+        root = PROJECTS_DIR / pid
+        if not root.exists() or not any(root.iterdir()):
+            return pid
+        pid = f"{base}-{n}"
+        n += 1
+    raise ValueError("同名项目太多，请换个名称")
+
+
 def create_project(payload: dict) -> dict:
     name = str(payload.get("name") or "").strip()
     if not name:
@@ -87,15 +107,8 @@ def create_project(payload: dict) -> dict:
     if not brief_text.strip():
         raise ValueError("请粘贴任务书内容，或使用示例任务书")
     PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
-    if folder:
-        pid = safe_slug(folder)
-    else:
-        pid = safe_slug(name, "")
-        if not pid or not all(ord(c) < 128 for c in pid):
-            pid = "proj-" + datetime.now().strftime("%Y%m%d-%H%M%S")
+    pid = _new_project_id(name, folder)
     root = project_root(pid)
-    if root.exists() and any(root.iterdir()):
-        raise ValueError("同名项目文件夹已存在，请换个名称或稍后重试")
     root.mkdir(parents=True, exist_ok=True)
     (root / "inputs").mkdir(exist_ok=True)
     (root / BRIEF_REL).write_text(brief_text, encoding="utf-8")

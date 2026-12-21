@@ -580,3 +580,16 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   1. 走查脚本先抓到 `#btn-palette` 点击无反应，网络层追踪定位到 404 的是 `/static/workspace.js`（不是 palette.js），据此找到根因二；修复前页面 `#view` 一直停在 loading。
   2. 修复后 Playwright（本机 Edge 无头）12 项全过：中文点 ⌘K 开面板 → 切英文再点 ⌘K 仍开 → Ctrl+K 可用 → 收件箱开/关 → 主题循环 → “更多”展开 → 切回中文再点 ⌘K 仍开 → 导航到模型设置再回工作台；全程无控制台错误。
 - 备注：纯前端改动，刷新页面即生效，不必重启服务（重启仅为同步 `/api/health` 的版本号）。教训：回退/删除模块后必须全仓 grep 引用名，ES 模块图任一环节 404 都会让整页白屏，且报错指向的往往不是真正的坏文件。
+
+### 62. 中文项目名 id 退化为 1/2/a、同名项目直接报错（v0.30.3）
+- 时间：2026-12-21 14:05
+- 模块：`studio/projects.py`、`studio/__init__.py`、`studio/web/index.html`、`studio/web/i18n_dict_ux.js`、`readme.md`
+- 变更：
+  1. **根因**：`create_project` 用 `safe_slug(name, "")` 生成目录名，正则是 `[^A-Za-z0-9_-]+ → -`，中文全部变连字符后被 strip，只剩名字里的 ASCII 碎片（“删除入口测试 2” → `2`）；空则回退秒级时间戳。既不可读也容易撞，撞了还直接报“同名项目文件夹已存在，请换个名称或稍后重试”。
+  2. **修复**：新增 `_new_project_id(name, folder)`。自动派生时 slug 必须是纯 ASCII 且长度 ≥4 才采用，否则回退 `proj-年月日-时分秒`；显式传 `folder` 时尊重指定名（只做 slug 清洗）；撞名统一自动追加 `-2`、`-3`（上限 99），不再报错。既有项目目录不受影响。
+  3. 前端零改动：创建接口返回的 id 直接用于选中与跳转。版本 `0.30.3`，侧栏版本行与英文词条同步。
+- 验证：
+  1. `py_compile` 通过；模块级实测 7 个场景全过：纯中文 → `proj-<时间戳>`、中文+数字 → `proj-<时间戳>`（不再是 `2`）、英文 → `riverside-loft`、同名英文 → `riverside-loft-2`、中英混合 → `retreat-2026`、显式 folder → `my-folder`、同名中文 → 新时间戳目录。
+  2. 测试项目全部用 `delete_project` 清理，`projects/` 只剩示例项目。
+  3. `python -m studio.selftest` 162 项全过；自检写脏的 4 个 json 已 `git checkout --` 还原。
+- 备注：未引入拼音库（保持零依赖），中文名统一走时间戳目录，可读性靠界面上的项目名而不是目录名。`folder` 参数目前只有接口调用方会传，界面新建表单没有该输入项，行为不变。

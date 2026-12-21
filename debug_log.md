@@ -560,10 +560,23 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   5. **确认与刷新**：`deleteProject()` 先弹确认框，写清“目录、图纸、汇报、对话与画布记录一起删除、无法恢复”，并指路“更多 → 环境自检 → 数据备份与恢复”；成功后替换 `S.projects`、清空当前项目、重绘工作台、toast 带停掉的任务数，并刷新收件箱。
   6. **样式与主题**：`.project-item` 加 `position: relative`、`.name` 留出右侧 42px，`.proj-del` 绝对定位右上；深色与高对比各补一条悬停配色，避免深色下白块。
   7. **双语**：新增 `"删除项目" / "删除这个项目"` 词条，确认框与两条 toast 收进动态句式（含“并停止了 N 个任务”的变体）。
-  8. 版本 `0.30.1`；侧栏版本行与对应英文词条同步；README 补删除入口说明与下一步表述；验收报告“已知限制”中“删除仍需手工”改为已支持并写明风险与备份建议。
-- 验证：
+  8. 版本 `0.30.1`；侧栏版本行与对应英文词条同步；README 补删除入口说明与下一步表述；验收报告“已知限制”中“删除仍需手工”改为已支持并写明风险与备份建议。- 验证：
   1. `python -X utf8 -m py_compile`（projects/tasks/server）与 `node --check`（`workbench.js`、`i18n_dict_workbench.js` 复制为 `.mjs`）全部通过。
   2. **接口级**：新建临时项目 → 起任务 → `DELETE /api/projects/<pid>` 返回 `ok=True, name=删除入口测试, stopped_tasks=1`；目录已删除、列表已移除、`GET /api/tasks/<tid>` 变失败（任务已清）、`GET /api/projects/<pid>` 报“项目不存在”；删不存在的项目返回 `ok=False` + 中文错误，进程不崩。
   3. **界面级**（Playwright + 本机 Edge）：任务页签与项目页签都能看到“删除项目”；行内“删除”悬停显示、深色主题下悬停不透明度 1；确认框文案完整；删除后 `projects/<id>` 目录消失、列表即时刷新、toast 为“已删除项目「待删B」”，控制台无报错。
   4. 清理测试残留：用新接口删掉本轮产生的 4 个空项目，`projects/` 只剩 `riverfront-creative-center`。
 - 备注：删除不可恢复，界面上已把“先备份”写进确认文案；动手时两次 Edit 误删相邻语句（`confirm_final` 的 `root = ...`、`server.py` 的 GET 分支），已补回并复测。中文项目名经 `safe_slug` 可能只剩 `1`、`2`、`a` 这类极短 id，容易撞名，属既有问题、本轮未改。
+
+### 61. 切语言后命令面板按钮失效 + 三处模块引用残留导致白屏（v0.30.2）
+- 时间：2026-12-21 13:53
+- 模块：`studio/web/palette.js`、`studio/web/aigen.js`、`studio/web/templates.js`、`studio/web/refcards.js`、`studio/__init__.py`、`studio/web/index.html`、`studio/web/i18n_dict_ux.js`、`readme.md`、`docs/v1-acceptance-report.html`
+- 变更：
+  1. **根因一（已知限制）**：切语言时 `i18n.paintShell()` 用 `innerHTML` 重画整个外壳，顶栏命令面板按钮 `#btn-palette` 在 `bindPalette()` 里直接 `addEventListener`，旧节点销毁后监听丢失，按钮点不动（Ctrl+K 走 document 委托不受影响）。导航、收件箱、新手引导靠 `setLangRerender` 里的 `bindNav()` 重绑，主题按钮本来就是事件委托，均无碍。
+  2. **修复**：`palette.js` 的按钮点击改为 document 事件委托（`e.target.closest("#btn-palette")`），与 `theme.js` 同一套做法；初始化时绑一次，外壳重画多少次都有效。
+  3. **根因二（走查中发现的更严重问题）**：回退统一工作空间时，`aigen.js` / `templates.js` / `refcards.js` 三个模块仍 `import { renderWorkspace } from "./workspace.js"`，而 `workspace.js` 已删除 → 整个 ES 模块图加载失败，页面停在“正在加载工作室…”，所有按钮都不可用。
+  4. **修复**：三个文件恢复为 v0.30.1（`1beb0a8`）版本（差异仅为 `renderWorkspace` → `renderWorkbench` 及文件头 BOM），全仓 grep 确认无 `workspace.js` / `inspector.js` 残留引用。
+  5. 版本 `0.30.2`；侧栏版本行与英文词条同步；README 与验收报告的“语言切换边角问题”改为已修复。
+- 验证：
+  1. 走查脚本先抓到 `#btn-palette` 点击无反应，网络层追踪定位到 404 的是 `/static/workspace.js`（不是 palette.js），据此找到根因二；修复前页面 `#view` 一直停在 loading。
+  2. 修复后 Playwright（本机 Edge 无头）12 项全过：中文点 ⌘K 开面板 → 切英文再点 ⌘K 仍开 → Ctrl+K 可用 → 收件箱开/关 → 主题循环 → “更多”展开 → 切回中文再点 ⌘K 仍开 → 导航到模型设置再回工作台；全程无控制台错误。
+- 备注：纯前端改动，刷新页面即生效，不必重启服务（重启仅为同步 `/api/health` 的版本号）。教训：回退/删除模块后必须全仓 grep 引用名，ES 模块图任一环节 404 都会让整页白屏，且报错指向的往往不是真正的坏文件。

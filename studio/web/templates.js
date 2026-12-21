@@ -1,7 +1,7 @@
-﻿// 图纸版式重排：模板识别、字段编辑与重排图应用。
+// 图纸版式重排：模板识别、字段编辑与重排图应用。
 
 import { $, $$, S, api, esc, toast } from "./core.js";
-import { renderWorkspace } from "./workspace.js";
+import { renderWorkbench } from "./workbench.js";
 
 function setTplState(t) {
   S.tpl = {
@@ -126,16 +126,16 @@ function bindTemplates() {
     const reader = new FileReader();
     reader.onload = async () => {
       S.tplBusy = true;
-      renderWorkspace();
+      renderWorkbench();
       try {
         const t = await api("/api/templates/analyze", { method: "POST", body: { image_data: reader.result, filename: file.name, name } });
         setTplState(t);
         S.tplBusy = false;
-        renderWorkspace();
+        renderWorkbench();
         toast("模板拆解草案已生成（AI 建议，待您确认）", "ok");
       } catch (e) {
         S.tplBusy = false;
-        renderWorkspace();
+        renderWorkbench();
         toast(e.message, "bad");
       }
     };
@@ -152,7 +152,7 @@ function bindTemplates() {
     const saveB = card.querySelector("[data-tf-save]");
     const confB = card.querySelector("[data-tf-confirm]");
     const delB = card.querySelector("[data-tf-del]");
-    const apply = (t) => { setTplState(t); renderWorkspace(); };
+    const apply = (t) => { setTplState(t); renderWorkbench(); };
     if (saveB) saveB.addEventListener("click", async () => {
       try { apply(await api(`/api/templates/drafts/${encodeURIComponent(tid)}`, { method: "POST", body: readTpl(card) })); toast("模板草案修改已保存", "ok"); } catch (e) { toast(e.message, "bad"); }
     });
@@ -168,7 +168,7 @@ function bindTemplates() {
   $$("[data-tf-edit]").forEach((b) => b.addEventListener("click", () => {
     const id = b.dataset.tfEdit;
     if (S.tplEdit[id]) delete S.tplEdit[id]; else S.tplEdit[id] = true;
-    renderWorkspace();
+    renderWorkbench();
   }));
   $$("[data-tf-confirmed-save]").forEach((b) => b.addEventListener("click", async () => {
     const id = b.dataset.tfConfirmedSave;
@@ -178,7 +178,7 @@ function bindTemplates() {
       const t = await api(`/api/templates/confirmed/${encodeURIComponent(id)}`, { method: "POST", body: readTpl(card) });
       delete S.tplEdit[id];
       setTplState(t);
-      renderWorkspace();
+      renderWorkbench();
       toast("模板修改已保存", "ok");
     } catch (e) { toast(e.message, "bad"); }
   }));
@@ -187,7 +187,7 @@ function bindTemplates() {
     try {
       const t = await api(`/api/templates/confirmed/${encodeURIComponent(b.dataset.tfConfirmedDel)}`, { method: "DELETE" });
       setTplState(t);
-      renderWorkspace();
+      renderWorkbench();
       toast("模板已删除", "ok");
     } catch (e) { toast(e.message, "bad"); }
   }));
@@ -201,19 +201,19 @@ function bindTemplates() {
     const notes = (($("#tpl-apply-notes") || {}).value || "").trim();
     if (!templateId || !sourceRels.length) return toast("请先选择模板和要重排的图片（可按住 Ctrl 多选）", "bad");
     S.tplBusy = true;
-    renderWorkspace();
+    renderWorkbench();
     try {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/template-apps`, {
         method: "POST", body: { template_id: templateId, source_rels: sourceRels, title, subtitle, notes },
       });
       S.tplApps = data.items || [];
       S.tplBusy = false;
-      renderWorkspace();
+      renderWorkbench();
       const n = (data.created || []).length || sourceRels.length;
       toast(`已按模板生成 ${n} 张排版图（AI 建议，待您确认）`, "ok");
     } catch (e) {
       S.tplBusy = false;
-      renderWorkspace();
+      renderWorkbench();
       toast(e.message, "bad");
     }
   });
@@ -222,7 +222,7 @@ function bindTemplates() {
     try {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/template-apps/${encodeURIComponent(b.dataset.taConfirm)}`, { method: "POST", body: {} });
       S.tplApps = data.items || [];
-      renderWorkspace();
+      renderWorkbench();
       toast("已确认采用该重排排版图", "ok");
     } catch (e) { toast(e.message, "bad"); }
   }));
@@ -231,7 +231,7 @@ function bindTemplates() {
     try {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/template-apps/${encodeURIComponent(b.dataset.taDel)}`, { method: "DELETE" });
       S.tplApps = data.items || [];
-      renderWorkspace();
+      renderWorkbench();
       toast("重排排版图已删除", "ok");
     } catch (e) { toast(e.message, "bad"); }
   }));

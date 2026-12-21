@@ -155,8 +155,11 @@ function bindPalette() {
       open();
     }
   });
-  const btn = $("#btn-palette");
-  if (btn) btn.addEventListener("click", open);
+  // 顶栏按钮走事件委托：切语言时外壳会被 innerHTML 重画，直接绑在按钮上会丢监听。
+  document.addEventListener("click", (e) => {
+    const hit = e.target instanceof Element ? e.target.closest("#btn-palette") : null;
+    if (hit) open();
+  });
 }
 
 export { bindPalette, close as closePalette, open as openPalette };

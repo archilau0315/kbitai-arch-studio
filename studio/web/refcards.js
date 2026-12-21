@@ -1,7 +1,7 @@
-﻿// 参考图与草图解读卡：AI 建议、编辑、确认与入库。
+// 参考图与草图解读卡：AI 建议、编辑、确认与入库。
 
 import { $, $$, S, api, esc, toast } from "./core.js";
-import { renderWorkspace } from "./workspace.js";
+import { renderWorkbench } from "./workbench.js";
 
 async function loadRefcards() {
   if (!S.currentId) { S.refcards = []; return; }
@@ -70,18 +70,18 @@ function bindRefcards() {
     const reader = new FileReader();
     reader.onload = async () => {
       S.refBusy = true;
-      renderWorkspace();
+      renderWorkbench();
       try {
         const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/refcards`, {
           method: "POST", body: { image_data: reader.result, filename: file.name, kind, title, notes },
         });
         S.refcards = data.items || [];
         S.refBusy = false;
-        renderWorkspace();
+        renderWorkbench();
         toast("解读卡已生成（AI 建议，待您确认）", "ok");
       } catch (e) {
         S.refBusy = false;
-        renderWorkspace();
+        renderWorkbench();
         toast(e.message, "bad");
       }
     };
@@ -101,7 +101,7 @@ function bindRefcards() {
       try {
         const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/refcards/${encodeURIComponent(cid)}`, { method: "POST", body: payload(card) });
         S.refcards = data.items || [];
-        renderWorkspace();
+        renderWorkbench();
         toast("解读卡修改已保存", "ok");
       } catch (e) { toast(e.message, "bad"); }
     });
@@ -110,7 +110,7 @@ function bindRefcards() {
       try {
         const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/refcards/${encodeURIComponent(cid)}/confirm`, { method: "POST", body: payload(card) });
         S.refcards = data.items || [];
-        renderWorkspace();
+        renderWorkbench();
         toast("已确认采用，后续 AI 对话会遵守这条参考依据", "ok");
       } catch (e) { toast(e.message, "bad"); }
     });
@@ -119,7 +119,7 @@ function bindRefcards() {
       try {
         const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/refcards/${encodeURIComponent(cid)}`, { method: "DELETE" });
         S.refcards = data.items || [];
-        renderWorkspace();
+        renderWorkbench();
         toast("解读卡已删除", "ok");
       } catch (e) { toast(e.message, "bad"); }
     });

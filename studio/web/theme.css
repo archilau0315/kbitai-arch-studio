@@ -109,7 +109,6 @@
 [data-theme="dark"] .kb-item-summary,
 [data-theme="dark"] .kb-item-points,
 [data-theme="dark"] .bside-h,
-[data-theme="dark"] .bside-steps li,
 [data-theme="dark"] .bside-todos li,
 [data-theme="dark"] .bcard-text,
 [data-theme="dark"] .board-empty,
@@ -170,7 +169,19 @@
 [data-theme="dark"] .bside-bar { background: #2a3540; }
 [data-theme="dark"] .bside-todos li { border-color: #33424f; }
 [data-theme="dark"] .bside-todos li:hover { background: #1e2a34; border-color: #4a5d6b; }
-[data-theme="dark"] .bside-steps .dot { background: #3a4650; }
+[data-theme="dark"] .bflow-tab,
+[data-theme="dark"] .bflow-body,
+[data-theme="dark"] .binsp { background: var(--panel); border-color: var(--line); color: var(--ink-2); }
+[data-theme="dark"] .bflow-node { background: #1b2631; border-color: #33424f; color: var(--ink-2); }
+[data-theme="dark"] .bflow-node.ok { background: #152a20; border-color: #2f5c42; }
+[data-theme="dark"] .bflow-node.wait { background: #2a2415; border-color: #5d4a24; }
+[data-theme="dark"] .bflow-node.bad { background: #2b1a1a; border-color: #5c3330; }
+[data-theme="dark"] .bflow-node.sel { border-color: #c9996a; background: #22303c; }
+[data-theme="dark"] .bflow-nodes > .bflow-node + .bflow-node::before { background: #3a4a57; }
+[data-theme="dark"] .binsp-head { border-color: var(--line); }
+[data-theme="dark"] .binsp-sec + .binsp-sec { border-color: var(--line); }
+[data-theme="dark"] .binsp-kv { color: var(--ink-2); }
+[data-theme="dark"] .binsp-file { background: #1b2631; border-color: #33424f; color: var(--ink-2); }
 
 /* ---------- 高对比：白底黑线，去掉阴影，字重加强 ---------- */
 [data-theme="contrast"] {
@@ -282,3 +293,10 @@
 [data-theme="contrast"] .bcard-dispatch,
 [data-theme="contrast"] .bcard-more { background: #fff; border-color: #000; color: #000; }
 [data-theme="contrast"] .board-empty { background: #fff; border-color: #000; color: #000; }
+[data-theme="contrast"] .bflow-tab,
+[data-theme="contrast"] .bflow-body,
+[data-theme="contrast"] .binsp,
+[data-theme="contrast"] .bflow-node,
+[data-theme="contrast"] .binsp-file { background: #fff; border-color: #000; color: #000; box-shadow: none; }
+[data-theme="contrast"] .bflow-node.sel { outline: 2px solid #000; }
+[data-theme="contrast"] .bflow-nodes > .bflow-node + .bflow-node::before { background: #000; }

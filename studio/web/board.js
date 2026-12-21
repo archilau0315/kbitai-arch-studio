@@ -4,6 +4,7 @@ import { $, $$, S, TASK_STATUS, api, esc, toast } from "./core.js";
 import { tx } from "./i18n.js";
 import { bindCollab } from "./board_bind.js";
 import { renderBoardCard } from "./board_card.js";
+import { bindFlow, boardFlowHtml, boardInspHtml } from "./board_flow.js";
 import { boardSideHtml, renderZones } from "./board_zone.js";
 import { selectProject } from "./data.js";
 import { createAndStart, renderNewProjectForm, sampleRun } from "./workbench.js";
@@ -13,6 +14,7 @@ function applyBoard(data) {
   const d = data || {};
   if (Array.isArray(d.cards)) S.board = d.cards;
   if (Array.isArray(d.zones)) S.boardZones = d.zones;
+  if (d.flow && Array.isArray(d.flow.nodes)) S.boardFlow = d.flow;
   if (d.step_notes && typeof d.step_notes === "object") S.stepNotes = d.step_notes;
 }
 
@@ -197,6 +199,8 @@ function renderCollab() {
           ${cardsHtml}
         </div>
         ${emptyHtml}
+        ${boardFlowHtml()}
+        ${boardInspHtml()}
       </div>
     </div>`);
   applyBoardView();
@@ -204,6 +208,7 @@ function renderCollab() {
   drawBoardLines();
   bindProjectEntry();
   bindCollab();
+  bindFlow(renderCollab);
 }
 
 async function askBoardCard(cid) {

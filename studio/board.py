@@ -5,7 +5,7 @@ import threading
 import uuid
 from pathlib import Path
 
-from . import board_layout, chat, gateway, intents, models, projects, roles, templates
+from . import board_layout, board_nodes, chat, gateway, intents, models, projects, roles, templates
 from .store import now_text, read_json, write_json
 
 _LOCK = threading.RLock()
@@ -360,13 +360,15 @@ def delete_card(project_id: str, card_id: str) -> dict:
 
 
 def board_view(project_id: str) -> dict:
-    """画布视图：卡片 + 方案分区框（按当前坐标算，不移动卡片）。"""
+    """画布视图：卡片 + 方案分区框（按当前坐标算，不移动卡片）+ 步骤/成果只读节点。"""
     root = _root(project_id)
     if not root.exists():
         raise ValueError("项目不存在")
     with _LOCK:
         cards = _load(root)
-    return _result(cards)
+    data = _result(cards)
+    data["flow"] = board_nodes.project_nodes(project_id)
+    return data
 
 
 def layout_now(project_id: str) -> dict:

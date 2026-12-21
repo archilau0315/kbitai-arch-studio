@@ -543,14 +543,7 @@ html.nav-collapsed .sidebar-foot { display: none; }
 .bside-bar i { display: block; height: 100%; background: linear-gradient(90deg, #c9a786, #a8763f); }
 .bside-sub { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.6; }
 .bside-link { color: #a8763f; text-decoration: none; border-bottom: 1px dashed #c9a786; }
-.bside-steps { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow: auto; }
-.bside-steps li { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: #5c5147; }
-.bside-steps .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bside-steps em { font-style: normal; font-size: 10.5px; color: var(--muted); }
-.bside-steps .dot { width: 7px; height: 7px; border-radius: 50%; background: #d6cabb; flex: 0 0 auto; }
-.bside-steps li.ok .dot { background: #6fae7b; }
-.bside-steps li.wait .dot { background: #d8a24a; }
-.bside-steps li.bad .dot { background: #cc6b5a; }
+.bside-link.as-btn { background: none; border: none; border-bottom: 1px dashed #c9a786; padding: 0; font: inherit; color: #a8763f; cursor: pointer; }
 .bside-todos { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
 .bside-todos li { font-size: 11.5px; padding: 5px 7px; border: 1px dashed #e7d9c8; border-radius: 8px; cursor: pointer; color: #5c5147; }
 .bside-todos li:hover { background: #fdf6ec; border-color: #c9a786; }
@@ -599,6 +592,50 @@ html.nav-collapsed .sidebar-foot { display: none; }
 .step-notes b { color: #a8763f; display: block; margin-bottom: 2px; }
 .step-notes i { font-style: normal; color: var(--muted); }
 .board-empty { position: absolute; z-index: 2; pointer-events: none; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(520px, 86%); padding: 18px 20px; border: 1px dashed #dcc8b0; border-radius: 14px; background: rgba(255, 253, 248, 0.92); text-align: center; color: #7a6a58; font-size: 13px; line-height: 1.85; cursor: default; }
+
+/* ===== 画布流程节点带（步骤 / 成果只读投影） ===== */
+.bflow { position: absolute; z-index: 6; left: 10px; top: 10px; right: 10px; display: flex; align-items: flex-start; gap: 8px; pointer-events: none; }
+.bflow-tab { pointer-events: auto; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 10px; border: 1px solid #dcc9af; background: rgba(255, 253, 249, 0.96); color: #6b5b4a; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(34, 28, 20, 0.08); }
+.bflow-tab em { font-style: normal; font-weight: 600; font-size: 11px; color: var(--muted); }
+.bflow-body { pointer-events: auto; flex: 1; min-width: 0; padding: 7px 9px 8px; border: 1px solid #e6d8c6; border-radius: 12px; background: rgba(255, 253, 249, 0.96); box-shadow: 0 6px 18px rgba(34, 28, 20, 0.08); }
+.bflow.mini .bflow-body { display: none; }
+.bflow-row { display: flex; align-items: center; gap: 7px; }
+.bflow-row + .bflow-row { margin-top: 6px; }
+.bflow-lab { flex: 0 0 auto; font-size: 10.5px; font-weight: 800; letter-spacing: 0.5px; color: var(--muted); }
+.bflow-nodes { display: flex; align-items: center; gap: 14px; overflow-x: auto; overflow-y: hidden; padding: 2px 2px 4px; }
+.bflow-node { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 9px; border: 1px solid #e0d0bb; background: #fffdf8; color: #5c5147; font-size: 11.5px; cursor: pointer; white-space: nowrap; transition: 0.15s ease; }
+.bflow-node:hover { border-color: #c9a786; background: #fff; }
+.bflow-node .bf-ord { font-size: 10px; font-weight: 800; color: #a8763f; }
+.bflow-node .bf-out { width: 6px; height: 6px; border-radius: 50%; background: #6fae7b; }
+.bflow-node.ok { border-color: #cfe6d8; background: #f6fbf7; }
+.bflow-node.wait { border-color: #f3d7a8; background: #fffaf0; }
+.bflow-node.bad { border-color: #f2c6c2; background: #fff7f6; }
+.bflow-node.outp { border-style: dashed; }
+.bflow-node.sel { border-color: #a8763f; box-shadow: 0 0 0 2px rgba(168, 118, 63, 0.22); background: #fff; }
+.bflow-nodes > .bflow-node + .bflow-node::before { content: ""; position: absolute; left: -11px; top: 50%; width: 8px; height: 1px; background: #d9c4a8; }
+.bflow-note { margin-top: 5px; font-size: 10.5px; color: var(--muted); }
+
+/* ===== 右侧统一节点检查器 ===== */
+.binsp { position: absolute; z-index: 7; right: 10px; top: 58px; bottom: 10px; width: min(330px, 86%); display: flex; flex-direction: column; border: 1px solid #e3d3c2; border-radius: 13px; background: rgba(255, 253, 249, 0.98); box-shadow: -10px 10px 30px rgba(34, 28, 20, 0.12); }
+.binsp-head { display: flex; align-items: center; gap: 7px; padding: 9px 10px; border-bottom: 1px dashed #ecdfd0; }
+.binsp-head b { flex: 1; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.binsp-body { flex: 1; overflow: auto; padding: 10px; }
+.binsp-sec + .binsp-sec { margin-top: 10px; padding-top: 9px; border-top: 1px dashed #efe3d3; }
+.binsp-kv { display: flex; gap: 8px; font-size: 11.5px; line-height: 1.75; color: #4a4036; }
+.binsp-kv span { flex: 0 0 58px; color: var(--muted); }
+.binsp-kv b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.binsp-h { font-size: 11px; font-weight: 800; letter-spacing: 0.4px; color: var(--muted); margin-bottom: 6px; }
+.binsp-files { display: flex; flex-direction: column; gap: 5px; }
+.binsp-file { display: flex; justify-content: space-between; gap: 8px; padding: 5px 8px; border: 1px solid #eadfd2; border-radius: 8px; background: #fff; font-size: 11.5px; color: #4a4036; text-decoration: none; }
+.binsp-file:hover { border-color: #c9a786; }
+.binsp-file em { font-style: normal; color: var(--muted); font-size: 10.5px; white-space: nowrap; }
+.binsp .btn-row { margin-top: 8px; }
+.binsp .btn { padding: 4px 8px; font-size: 11.5px; }
+@media (max-width: 720px) {
+  .binsp { position: fixed; left: 8px; right: 8px; width: auto; top: auto; bottom: var(--ask-h, 12px); max-height: 60vh; z-index: 55; }
+  .bflow-note { display: none; }
+}
+
 
 /* ===== 待我确认收件箱 ===== */
 .inbox-btn { position: relative; padding: 6px 10px; font-size: 14px; line-height: 1; }

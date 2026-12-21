@@ -4,11 +4,24 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：自定义侧栏 Logo（v0.34.0，2026-12-21）
+## 当前阶段：画布流程节点 + 统一节点检查器（v0.35.0，2026-12-21）
+
+> **English brief** — The canvas now projects the nine workbench steps and every finished deliverable as **read-only nodes** in a slim flow rail above the canvas, plus a **unified node inspector** on the right. Clicking a step or output node shows its type, source, status, confirmation record, the files that step actually produced and the opinion cards attached to it, with one-click jumps to the workbench or to the relevant canvas card. The rail can be collapsed to a single “Flow 0/9” chip; both panels work in Chinese/English, in light / dark / high-contrast themes and at 390px width. The projection only reads project files — nothing is written, and card coordinates are never touched, so existing boards keep their layout.
+
+本轮（v0.35.0）把“工作台步骤 + 已出成果”搬上画布，并统一了节点详情：
+
+- **流程节点带**：画布顶部一条可收起的节点带，上排 9 个步骤节点（`01 解读任务书` …），下排是已经存在的成果节点（HTML 成果页 / 汇报 PPTX / 无限画布 …）；节点颜色跟状态走（已确认绿、待确认琥珀、否决/失败红、未开始灰），有成果的步骤带一个绿点。
+- **只读投影**：后端新增 `studio/board_nodes.py`，只读项目文件算出节点（步骤状态、真实产出文件、成果链接），随 `/board` 接口的 `flow` 字段下发；不写项目文件、不改卡片坐标，已有画布布局不受影响。
+- **统一节点检查器**：右侧浮层（不额外占画布宽度），分“类型 / 来源 / 状态 / 产出 / 确认时间 / 确认备注”，再列出“这一步产出的文件”“挂在画布上的意见”，底部给“去工作台处理这一步 / 定位相关意见 / 打开成果 / 看来源步骤”。
+- **定位与高亮**：点待确认事项或“看节点”，自动选中对应步骤节点并打开检查器；点“定位”会平移画布到对应卡片并闪一下。
+- **不再重复**：左侧“项目步骤进度”只保留进度条与统计，步骤明细交给画布节点带，一屏内不重复两遍。
+- **适配**：三套主题、中英文词条、390px 窄屏（节点带横向滚动、检查器改到底部上方）均实测通过，控制台无报错。
+
+## 上一阶段：自定义侧栏 Logo（v0.34.0，2026-12-21）
 
 > **English brief** — The sidebar logo is now user-customisable: click the brand mark to pick any image, it is downscaled to 128px in the browser and stored on this machine at `settings/brand/` (not in the repo, `settings/` is git-ignored), so it survives reloads and browser restarts. Right-click the mark to restore the default “K”. The picker accepts PNG/JPG/WebP, rejects non-images and files whose decoded size exceeds 512KB, and the tooltip plus screen-reader label follow the UI language. Collapsed mode keeps the same 40px square, so the icon-only rail stays tidy.
 
-本轮（v0.34.0）**品牌标识可自定义**：
+上一轮（v0.34.0）**品牌标识可自定义**：
 
 - **入口**：侧栏左上角 Logo 就是一个按钮——单击选图、右键恢复默认、Tab 聚焦后回车同样可以更换，提示文案随中英文切换。
 - **处理**：选中的图片在浏览器内等比缩到最长边 128px 再存 PNG（测试图从 640px 压到 2.8KB），避免大图拖慢加载。

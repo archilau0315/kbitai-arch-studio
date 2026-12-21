@@ -16,14 +16,6 @@ function renderZones() {
   box.innerHTML = tx((S.boardZones || []).map((z) => `<div class="bzone ${toneOf(z.key)}" style="left:${Number(z.x) || 0}px;top:${Number(z.y) || 0}px;width:${Number(z.w) || 0}px;height:${Number(z.h) || 0}px"><span class="bzone-head">${esc(t(z.title))} · ${Number(z.count) || 0} 张</span></div>`).join(""));
 }
 
-const STEP_TONE = { confirmed: "ok", pending: "wait", rejected: "bad", failed: "bad", cancelled: "idle", not_started: "idle" };
-
-function stepsHtml(steps) {
-  return steps.map((s) => `<li class="${STEP_TONE[s.status] || "idle"}">
-      <span class="dot"></span><span class="nm">${esc(s.name)}</span><em>${esc(s.label)}</em>
-    </li>`).join("");
-}
-
 function todoItem(id, tag, text) {
   const brief = String(text || "").replace(/\s+/g, " ").slice(0, 38);
   return `<li data-bd-jump="${esc(id)}"><b>${esc(tag)}</b><span>${esc(brief)}</span></li>`;
@@ -48,11 +40,11 @@ function boardSideHtml() {
       <div class="bside-h">项目步骤进度</div>
       <div class="bside-bar"><i style="width:${pct}%"></i></div>
       <div class="bside-sub">已出成果 ${done} / ${steps.length} 步 · 已确认 ${confirmed} 步</div>
-      <ul class="bside-steps">${steps.length ? stepsHtml(steps) : `<li class="idle"><span class="dot"></span><span class="nm">暂无步骤</span></li>`}</ul>
+      <p class="hint" style="margin-top:7px">每一步的节点在画布上方，点节点可看状态、产出与关联文件。</p>
     </div>
     <div class="bside">
       <div class="bside-h">待确认事项 <span class="chip ${total ? "amber" : "green"}">${total}</span></div>
-      ${waitSteps.length ? `<div class="bside-sub">工作台有 ${waitSteps.length} 个步骤等您确认 <a class="bside-link" href="#workbench">去处理</a></div>` : ""}
+      ${waitSteps.length ? `<div class="bside-sub">工作台有 ${waitSteps.length} 个步骤等您确认 <a class="bside-link" href="#workbench">去处理</a> <button class="bside-link as-btn" data-bf-first="1">看节点</button></div>` : ""}
       <ul class="bside-todos">${items || `<li class="hint">暂无待确认的 AI 建议或意见卡。</li>`}</ul>
     </div>
     <div class="bside">

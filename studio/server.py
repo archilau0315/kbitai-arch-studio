@@ -162,6 +162,9 @@ class StudioHandler(BaseHTTPRequestHandler):
             pid = parts[1]
             task = tasks.start_task(pid, self._body())
             return self._json({"ok": True, "task": task})
+        if len(parts) == 5 and parts[0] == "projects" and parts[2] == "steps" and parts[4] == "rerun" and method == "POST":
+            task = tasks.start_step(parts[1], parts[3], self._body())
+            return self._json({"ok": True, "task": task})
         if len(parts) == 3 and parts[0] == "projects" and parts[2] == "chat":
             pid = parts[1]
             if method == "GET":

@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import socket
 import threading
 import time
 import urllib.error
@@ -136,25 +137,41 @@ class MockLLM(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
+# 自检只连本机，用裸 socket 发一次 HTTP/1.0 短请求：
+# 本机 http.client / urllib 在本机会话量大时会报 WinError 10048（临时端口冲突），
+# 裸 socket 实测稳定，所以自检请求单独走这一条路径。
 def req(base: str, method: str, path: str, body: dict | None = None):
+    host, _, port = base.replace("http://", "").partition(":")
     data = json.dumps(body).encode("utf-8") if body is not None else None
-    req = urllib.request.Request(
-        base + path, data=data, method=method,
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
-    )
+    head = [
+        f"{method} {path} HTTP/1.0",
+        f"Host: {host}:{port}",
+        "Accept: application/json",
+        "Content-Type: application/json",
+        "Connection: close",
+    ]
+    if data is not None:
+        head.append(f"Content-Length: {len(data)}")
+    raw_req = ("\r\n".join(head) + "\r\n\r\n").encode("latin-1") + (data or b"")
+    sock = socket.create_connection((host, int(port)), timeout=30)
+    chunks: list[bytes] = []
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            raw = resp.read().decode("utf-8", errors="replace")
-            try:
-                return resp.status, json.loads(raw)
-            except Exception:
-                return resp.status, {"_raw": raw}
-    except urllib.error.HTTPError as exc:
-        raw = exc.read().decode("utf-8", errors="replace")
-        try:
-            return exc.code, json.loads(raw)
-        except Exception:
-            return exc.code, {"_raw": raw}
+        sock.sendall(raw_req)
+        while True:
+            buf = sock.recv(65536)
+            if not buf:
+                break
+            chunks.append(buf)
+    finally:
+        sock.close()
+    head_raw, _, payload = b"".join(chunks).partition(b"\r\n\r\n")
+    first = head_raw.decode("latin-1").split("\r\n")[0].split(" ")
+    status = int(first[1]) if len(first) > 1 and first[1].isdigit() else 0
+    text = payload.decode("utf-8", errors="replace")
+    try:
+        return status, json.loads(text)
+    except Exception:
+        return status, {"_raw": text}
 
 
 def wait(base: str, task_id: str, statuses: tuple[str, ...], timeout: float = 90) -> dict:

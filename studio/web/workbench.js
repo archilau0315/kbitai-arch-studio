@@ -364,6 +364,19 @@ function bindWorkbenchEvents() {
       loadInbox();
     } catch (e) { toast(e.message, "bad"); renderWorkbench(); }
   });
+  $$(".step-rerun").forEach((el) => el.addEventListener("click", async () => {
+    const sid = el.dataset.rerun;
+    el.disabled = true;
+    el.textContent = "正在重跑…";
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/steps/${encodeURIComponent(sid)}/rerun`, { method: "POST", body: {} });
+      S.task = data.task;
+      renderWorkbench();
+      toast("已重跑这一步：画布意见会带上，跑完会停下来等你确认", "ok");
+      schedulePoll();
+      loadInbox();
+    } catch (e) { toast(e.message, "bad"); renderWorkbench(); }
+  }));
   bindRefcards();
   bindTemplates();
   bindAigen();

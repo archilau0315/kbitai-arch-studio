@@ -120,6 +120,29 @@ def start_task(project_id: str, payload: dict | None = None) -> dict:
     return _public(task)
 
 
+def start_step(project_id: str, step_id: str, payload: dict | None = None) -> dict:
+    """只重跑某一步：自动带上该步当前的画布要求，跑完回到“待确认”。"""
+    payload = payload or {}
+    if not skills.skill_info(step_id):
+        raise ValueError("没有这个步骤")
+    current = active_task_for_project(project_id)
+    if current and current.get("status") in ("queued", "running", "awaiting_confirmation"):
+        raise ValueError("当前还有任务在跑或等您确认，请先确认或停止，再重跑单步")
+    root = projects.project_root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    if step_id == "parse":
+        detail = projects.get_project(project_id)
+        if not (root / detail.get("brief_file", "inputs/brief.md")).exists():
+            raise ValueError("这一步需要任务书文件，当前项目没有，无法重跑")
+    task = start_task(project_id, {"steps": [step_id], "workers": payload.get("workers")})
+    with _LOCK:
+        record = _TASKS.get(task["id"])
+    if record:
+        _append(record, f"单步重跑：{skills.skill_info(step_id).get('name', step_id)}。跑完会回到“待确认”，画布意见会一并带上。")
+    return task
+
+
 def _finish_run(task: dict, project_id: str, sid: str, status: str) -> None:
     """收尾对账：把这一步“本次要求几条、产出变了什么”写进运行记录与日志。"""
     try:

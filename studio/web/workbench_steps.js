@@ -44,6 +44,8 @@ function renderSteps(project) {
       ? (s.status === "awaiting_confirmation" ? "awaiting" : s.status) : "";
     const notes = (S.stepNotes || {})[s.id] || [];
     const awaiting = !!S.task && S.task.status === "awaiting_confirmation" && S.task.pending_step === s.id;
+    const busy = !!S.task && ["queued", "running"].includes(S.task.status);
+    const canRerun = !awaiting && !busy && s.id !== "check";
     const prefill = notes.map((n) => n.text).join("；");
     return `<div class="step ${activeCls}" data-step="${esc(s.id)}">
       <div class="step-top">
@@ -55,6 +57,7 @@ function renderSteps(project) {
       ${s.comment ? `<div class="step-desc" style="color:#7a4a26">您的意见：${esc(s.comment)}</div>` : ""}
       ${notes.length ? `<div class="step-notes"><b>来自画布的意见 ${notes.length} 条</b>${notes.map((n) => `<div>· ${esc(n.text)}${n.ref_title ? `<i>（关联：${esc(n.ref_title)}）</i>` : ""}</div>`).join("")}</div>` : ""}
       ${renderRunLine((S.stepRuns || {})[s.id])}
+      ${canRerun ? `<div class="step-actions"><button class="btn ghost step-rerun" data-rerun="${esc(s.id)}">重跑这一步</button></div>` : ""}
       ${awaiting ? renderInlineConfirm(notes, prefill) : ""}
     </div>`;
   }).join("") + `</div>`;

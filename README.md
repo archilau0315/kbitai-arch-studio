@@ -4,7 +4,21 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：执行对账（v0.41.0，2026-12-21）
+## 当前阶段：单步重跑（v0.42.0，2026-12-21）
+
+> **English brief** — Change one thing, re-run one step. Every step card now has a **Re-run this step** button: it re-executes just that step (not the whole flow), carries whatever canvas requirements are attached to it, ends in “AI suggestion (pending your confirmation)”, and refreshes the reconciliation line. The button stays hidden while a task is running or while that step is waiting for your confirmation, so it can never be used to skip a gate. Re-running resets the project's final confirmation flag — results changed, so you confirm again. Also fixed: the self-test client now uses plain short HTTP requests, because this machine's `http.client`/`urllib` threw `WinError 10048` (local port conflict) after roughly 50 connections, which made self-tests fail at random points. No model is called, no output file is rewritten, and the V1 command line is untouched.
+
+本轮（v0.42.0）把上一轮的“对账”变成“可动手”：发现产出没变，就在这一张卡上带上意见重跑，不用整条流程重来。
+
+- **一步一按钮**：工作台 9 个步骤卡里，除了“交付检查”，每张卡都多了“重跑这一步”。点了只跑这一步，日志写“单步重跑：…”，接口为 `POST /api/projects/{pid}/steps/{sid}/rerun`。
+- **不会绕过闸门**：任务正在跑、或这一步正等着您确认时，按钮不显示；正在确认的那一步要先“确认 / 否决”，避免一个按钮把关键确认点跳过去。
+- **跑完回到待确认**：重跑完成同样停在“AI 建议（待确认）”，并把该步的确认状态清掉；项目整体也会回到“待确认”，因为成果变了需要您再拍一次板。
+- **重新对账**：重跑会重写该步的对账记录（要求几条、产出新增 / 更新几个文件），步骤卡那一行随之刷新。
+- **画布意见照旧带上**：重跑前已确认过一次的步骤，它的画布意见在确认时被清成“已解决”，所以重跑带的是 0 条；想带新要求，先在画布上写并交给这一步，再点重跑。
+- **自检修复（重要）**：本机 `http.client` / `urllib` 在连续约 50 次短连接后会报 `WinError 10048`（本地端口冲突），导致自检在随机位置中断。自检请求改为裸 socket 发 HTTP/1.0 短请求后恢复正常，连续两次跑满 **196/196 通过**。
+- **验证**：Playwright 实测按钮 8 个（9 步去掉交付检查）、中英文案（`重跑这一步` / `Re-run this step`）、点击命中正确接口并给出提示、390px 无横向溢出、控制台无报错。
+
+## 上一阶段：执行对账（v0.41.0，2026-12-21）
 
 > **English brief** — Every workbench step now **keeps a receipt of each run**. Before a step starts, the app snapshots the canvas requirements attached to it (the “opinions” you sent over) and writes them to a readable file, so the requirement list is *carried into* the run instead of living only in the UI. After the step ends, it compares the step's registered outputs against that snapshot and reports **what actually changed** — files added, files updated, or “no output change”. Each step card shows one line: *Requirements this run: 2; outputs: 1 added · 1 updated* (hover for the file names), and the task log prints the same reconciliation. Because the snapshot is stored separately, the receipt survives the point where confirming a step clears its canvas notes. No model is called, no output file is judged or rewritten, and the V1 command line is untouched. Works in Chinese/English, three themes and 390px.
 

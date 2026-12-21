@@ -12,7 +12,7 @@ from http.server import ThreadingHTTPServer
 
 from .paths import PROJECTS_DIR
 from .selftest_cases_assets import part_aigen, part_refcards, part_templates
-from .selftest_cases_collab import part_board, part_candidates, part_intents, part_minutes, part_roles, part_vision
+from .selftest_cases_collab import part_board, part_candidates, part_intents, part_minutes, part_roles, part_step_rerun, part_vision
 from .selftest_cases_core import part_basic, part_gates, part_models, part_overrides, part_route
 from .selftest_cases_kb import (
     part_board_plugins,
@@ -31,6 +31,7 @@ PART_ORDER = (
     part_basic,
     part_models,
     part_gates,
+    part_step_rerun,
     part_route,
     part_overrides,
     part_refcards,

@@ -794,3 +794,18 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   2. Playwright（1440×900，演示项目 `riverfront-creative-center`，先手工写一份演示用 `step_runs.json`）：中文卡片显示“本次要求 2 条；产出变化：新增 1 · 更新 1”，`title` 为 `comparison/comparison.json / comparison/comparison.md`；切英文为 “Requirements this run: 2; outputs: 1 added · 1 updated”；深色文字 `rgb(240,207,166)`，高对比白底 `rgb(255,255,255)` + 黑字 `rgb(0,0,0)`；390px 下无横向溢出（`scrollWidth - clientWidth = 0`）；控制台无报错。
   3. 演示用 `step_runs.json` 已删除、验证服务已停止，演示项目其它文件未改动。
 - 备注：先把“要求清单”落成文件、再单独记一份快照，是因为确认该步时原有逻辑会把画布意见标为已解决并清空（闭环），只靠 `step_notes` 就查不到“当时带了几条”。产出对账只看文件大小与修改时间，不判断内容好坏，也不改 V1 命令行参数。
+
+### 76. 单步重跑：改一处不用重来（v0.42.0，M3 第二步）
+- 时间：2026-12-21 20:35
+- 模块：`studio/tasks.py`、`studio/server.py`、`studio/web/{workbench_steps.js,workbench.js,i18n_dict_workbench.js,styles.css,index.html,i18n_dict_ask.js}`、`studio/selftest.py`、`studio/selftest_cases_collab.py`、`studio/selftest_support.py`、`studio/__init__.py`、`readme.md`
+- 变更：
+  1. **新接口 `POST /api/projects/{pid}/steps/{sid}/rerun`**：对应 `tasks.start_step()`，只跑指定一步（复用 `start_task` 的单步任务），跑完仍停在“AI 建议（待确认）”。
+  2. **防越过闸门**：任务在 `queued / running / awaiting_confirmation` 时直接拒绝（“当前还有任务在跑或等您确认”）；`parse` 步在项目没有任务书文件时拒绝重跑。
+  3. **会重置最终确认**：重跑走 `start_task`，因此 `final_confirmed` 归零、该步确认状态清空——成果变了必须再拍板一次，这是有意设计。
+  4. **前端**：每个步骤卡（除“交付检查”）新增“重跑这一步”按钮，任务在跑或该步正等确认时不显示；点击后置灰显示“正在重跑…”，成功后刷新任务面板与对账行；`styles.css` 加 `.step-actions`，`i18n_dict_workbench.js` 补 `重跑这一步` / `正在重跑…` 两条词条。
+  5. **自检**：新增分区 `part_step_rerun`（6 项：等待确认时禁止重跑、确认后画布意见已清空、可单步重跑且只跑该步、重跑完成回到待确认、重跑后重新对账、重跑后该步回到“AI 建议”），并 `_cleanup` 前自动删掉自检用的 `selftest-rerun` 项目。
+- 验证：
+  1. `python -X utf8 -m studio.selftest` **196/196 通过，连续两次稳定**。
+  2. Playwright：按钮 8 个（9 步去掉交付检查）；中文“重跑这一步”/英文“Re-run this step”；点击命中 `/api/projects/{pid}/steps/parse/rerun`（用 mock 拦截，避免真跑）并弹出“已重跑这一步…”；390px 无横向溢出；正常加载无任何 4xx、控制台无报错。
+  3. 演示项目未改动（`git status` 干净），验证服务已停止。
+- 备注（排障，值得记住）：自检在改造前突然开始报 `<urlopen error [WinError 10048] 本地端口已被占用>`，且失败位置随机。排查结论：本机 `urllib` / `http.client` 在连续约 50 次短连接后就会撞上本地临时端口冲突（裸 socket 连发 300 次、同时 bind 400 次都正常），与业务代码无关；期间试过“关代理”“复用 keep-alive 连接”都不稳妥（keep-alive 还让响应串了台，因为服务端有路径不读请求体）。最终把自检请求改为裸 socket 发 HTTP/1.0 短请求，问题消失。另清掉了 2 个早期遗留的 python 验证服务进程（占着 8795 / 8793）。

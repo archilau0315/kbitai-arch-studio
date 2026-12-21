@@ -29,6 +29,8 @@ const exact = {
   "关键确认点": "Key confirmation gate",
   "您的意见：": "Your comment:",
   "来自画布的意见": "Canvas opinions:",
+  "重跑这一步": "Re-run this step",
+  "正在重跑…": "Re-running…",
 
   // ---------- 执行与确认 ----------
   "执行与确认": "Run & confirm",

@@ -6,7 +6,49 @@ import os
 
 from PIL import Image
 
-from .selftest_support import Ctx, req as _req, TEST_PROJECT, TINY_PNG_DATAURL
+from .selftest_support import Ctx, req as _req, wait as _wait, TEST_PROJECT, TINY_PNG_DATAURL
+
+RERUN_PROJECT = "selftest-rerun"
+
+
+def part_step_rerun(ctx: Ctx) -> None:
+    """单步重跑：任务跑完并确认后，可只重跑某一步，跑完回到待确认并重新对账。"""
+    base = ctx.base
+    check = ctx.check
+    print("3c. 单步重跑：带上当前画布要求重跑一步，跑完回到待确认并重新对账")
+    _req(base, "DELETE", f"/api/projects/{RERUN_PROJECT}")
+    code, created = _req(base, "POST", "/api/projects", {"name": "自检单步重跑", "use_sample": True, "folder": RERUN_PROJECT})
+    check("可创建单步重跑用项目", code == 200 and (created.get("project") or {}).get("id") == RERUN_PROJECT, str(created)[:100])
+    task = (_req(base, "POST", f"/api/projects/{RERUN_PROJECT}/start", {"steps": ["parse"], "workers": 2})[1] or {}).get("task") or {}
+    tid = task.get("id", "")
+    task = _wait(base, tid, ("awaiting_confirmation", "failed"))
+    check("单步任务先跑到待确认", task.get("status") == "awaiting_confirmation" and task.get("pending_step") == "parse", str(task.get("status")))
+    code, card = _req(base, "POST", f"/api/projects/{RERUN_PROJECT}/board/cards", {"text": "自检：重跑前请把退线要求写清楚。"})
+    cid = (card.get("card") or {}).get("id", "")
+    _req(base, "POST", f"/api/projects/{RERUN_PROJECT}/board/cards/{cid}/dispatch", {"step_id": "parse"})
+    code, blocked = _req(base, "POST", f"/api/projects/{RERUN_PROJECT}/steps/parse/rerun", {})
+    check("等待确认时不允许重跑单步", code != 200 and "确认" in str(blocked), str(blocked)[:100])
+    _req(base, "POST", f"/api/tasks/{tid}/confirm", {"comment": ""})
+    _wait(base, tid, ("done", "failed"))
+    code, before = _req(base, "GET", f"/api/projects/{RERUN_PROJECT}/step-runs")
+    check("确认后画布意见已清空（重跑不会重复带上）",
+          ((before.get("runs") or {}).get("parse") or {}).get("requirement_count") == 0, str(before)[:100])
+    code, rerun = _req(base, "POST", f"/api/projects/{RERUN_PROJECT}/steps/parse/rerun", {})
+    new_task = rerun.get("task") or {}
+    rid = new_task.get("id", "")
+    check("可单步重跑且只跑这一步", code == 200 and (new_task.get("steps") or []) == ["parse"], str(rerun)[:110])
+    task2 = _wait(base, rid, ("awaiting_confirmation", "failed"))
+    check("重跑完成后回到待确认", task2.get("status") == "awaiting_confirmation" and task2.get("pending_step") == "parse",
+          str(task2.get("status")))
+    code, after = _req(base, "GET", f"/api/projects/{RERUN_PROJECT}/step-runs")
+    rec = (after.get("runs") or {}).get("parse") or {}
+    check("重跑后重新对账（记录已刷新）",
+          rec.get("status") == "done" and rec.get("task_id") == rid and rec.get("requirement_count") == 0, str(rec)[:120])
+    code, detail = _req(base, "GET", f"/api/projects/{RERUN_PROJECT}")
+    parse_step = next((s for s in detail["project"]["steps"] if s["id"] == "parse"), {})
+    check("重跑后该步回到“AI 建议（待确认）”", parse_step.get("label") == "AI 建议（待确认）", str(parse_step.get("label")))
+    _req(base, "POST", f"/api/tasks/{rid}/reject", {"comment": "自检结束"})
+    _req(base, "DELETE", f"/api/projects/{RERUN_PROJECT}")
 
 
 def part_roles(ctx: Ctx) -> None:

@@ -9,6 +9,7 @@ function applyBoard(data) {
   const d = data || {};
   if (Array.isArray(d.cards)) S.board = d.cards;
   if (Array.isArray(d.zones)) S.boardZones = d.zones;
+  if (d.step_notes && typeof d.step_notes === "object") S.stepNotes = d.step_notes;
 }
 
 async function loadBoard() {
@@ -123,6 +124,20 @@ function renderBoardCard(c) {
     c.edited ? "含手动修改" : "",
     c.at ? esc(c.at) : "",
   ].filter(Boolean).join(" · ");
+  const isOpinion = !isReply && !isImage && !isPlugin;
+  let dispatchHtml = "";
+  if (isOpinion) {
+    const steps = ((S.boardProject || {}).steps || []).filter((s) => s.status !== "confirmed");
+    const stepOptions = steps.map((s) => `<option value="${esc(s.id)}" ${s.id === c.dispatch_step ? "selected" : ""}>${esc(s.name)}</option>`).join("");
+    dispatchHtml = `<div class="bcard-dispatch">
+      ${c.dispatch_step
+        ? `<span class="chip blue">已交给工作台：${esc(c.dispatch_step_name || c.dispatch_step)}</span><button class="btn" data-bd-undispatch="${esc(c.id)}">撤回</button>`
+        : (stepOptions
+          ? `<select class="select" data-bd-step-of="${esc(c.id)}">${stepOptions}</select><button class="btn" data-bd-dispatch="${esc(c.id)}">交给这个步骤</button>`
+          : `<span class="hint">工作台步骤都已确认，暂时无处可交。</span>`)}
+      ${c.intent_at ? `<span class="chip green">已加为主创约束</span>` : `<button class="btn" data-bd-intent="${esc(c.id)}">加为主创约束</button>`}
+    </div>`;
+  }
   return `<div class="${cls}" data-bd-card="${esc(c.id)}" data-parent="${esc(c.parent_id || "")}" data-x="${Number(c.x) || 0}" data-y="${Number(c.y) || 0}" style="left:${Number(c.x) || 0}px;top:${Number(c.y) || 0}px">
     <div class="bcard-head" title="按住这里可拖动卡片">
       <span class="chip ${chipCls}">${esc(labelText)}</span>
@@ -131,6 +146,7 @@ function renderBoardCard(c) {
     </div>
     ${body}
     <div class="bcard-actions">${actions.join("")}</div>
+    ${dispatchHtml}
   </div>`;
 }
 

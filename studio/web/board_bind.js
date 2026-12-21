@@ -48,6 +48,40 @@ function bindCollab() {
     S.boardRef = null;
     renderCollab();
   }));
+  $$("[data-bd-dispatch]").forEach((b) => b.addEventListener("click", async () => {
+    const cid = b.dataset.bdDispatch;
+    const sel = document.querySelector(`[data-bd-step-of="${cid}"]`);
+    const stepId = sel ? sel.value : "";
+    if (!stepId) return toast("请先选择要交给的工作台步骤", "bad");
+    b.disabled = true;
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(cid)}/dispatch`, {
+        method: "POST", body: { step_id: stepId },
+      });
+      applyBoard(data);
+      renderCollab();
+      toast(`已交给工作台：${(data.step || {}).name || stepId}；该步骤会显示这条意见`, "ok");
+    } catch (e) {
+      b.disabled = false;
+      toast(e.message, "bad");
+    }
+  }));
+  $$("[data-bd-undispatch]").forEach((b) => b.addEventListener("click", async () => {
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(b.dataset.bdUndispatch)}/undispatch`, { method: "POST", body: {} });
+      applyBoard(data);
+      renderCollab();
+      toast("已从工作台撤回这条意见", "ok");
+    } catch (e) { toast(e.message, "bad"); }
+  }));
+  $$("[data-bd-intent]").forEach((b) => b.addEventListener("click", async () => {
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(b.dataset.bdIntent)}/to-intent`, { method: "POST", body: {} });
+      applyBoard(data);
+      renderCollab();
+      toast("已加为“主创约束”，后续 AI 对话必须遵守", "ok");
+    } catch (e) { toast(e.message, "bad"); }
+  }));
   $$("[data-bd-jump]").forEach((li) => li.addEventListener("click", () => {
     const el = document.querySelector(`[data-bd-card="${li.dataset.bdJump}"]`);
     if (!el || !stage) return;

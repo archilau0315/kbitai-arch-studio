@@ -67,7 +67,8 @@ def card_size(card: dict) -> tuple[int, int]:
     text = str(card.get("text") or card.get("title") or "")
     lines = max(1, math.ceil(len(text) / 18))
     body = min(240, max(24, lines * 21))
-    return width, 34 + body + 12 + 44
+    extra = 44 if card.get("type") == "opinion" else 0
+    return width, 34 + body + 12 + 44 + extra
 
 
 def _ordered(items: list[dict]) -> list[dict]:

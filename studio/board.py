@@ -5,11 +5,12 @@ import threading
 import uuid
 from pathlib import Path
 
-from . import board_layout, chat, gateway, models, projects, roles, templates
+from . import board_layout, chat, gateway, intents, models, projects, roles, templates
 from .store import now_text, read_json, write_json
 
 _LOCK = threading.RLock()
 BOARD_REL = "studio/board.json"
+NOTES_REL = "studio/step_notes.json"
 LABEL_USER = "用户提出"
 LABEL_AI = "AI 建议（待确认）"
 LABEL_CONFIRMED = "已确认（用户）"
@@ -351,6 +352,10 @@ def delete_card(project_id: str, card_id: str) -> dict:
         cards = _load(root)
         cards = [c for c in cards if c.get("id") != card_id and c.get("parent_id") != card_id]
         _save(root, cards)
+        data = _notes_load(root)
+        if data.get("notes"):
+            _notes_drop(data, card_id)
+            _notes_save(root, data)
     return _result(cards)
 
 
@@ -376,3 +381,116 @@ def layout_now(project_id: str) -> dict:
         board_layout.arrange(cards)
         _save(root, cards)
     return _result(cards)
+
+
+def _notes_load(root: Path) -> dict:
+    data = read_json(root / NOTES_REL, None)
+    if not isinstance(data, dict) or not isinstance(data.get("notes"), dict):
+        return {"notes": {}}
+    return data
+
+
+def _notes_save(root: Path, data: dict) -> None:
+    data["updated_at"] = now_text()
+    write_json(root / NOTES_REL, data)
+
+
+def _notes_drop(data: dict, card_id: str) -> None:
+    notes = data.get("notes", {})
+    for sid in list(notes.keys()):
+        notes[sid] = [n for n in notes[sid] if n.get("card_id") != card_id]
+        if not notes[sid]:
+            notes.pop(sid, None)
+
+
+def step_notes(project_id: str) -> dict:
+    """工作台读取：每个步骤上挂着哪些画布意见。"""
+    root = _root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    with _LOCK:
+        return _notes_load(root).get("notes", {})
+
+
+def dispatch_note(project_id: str, card_id: str, step_id: str) -> dict:
+    """把一条意见卡交给工作台的某个步骤：写执行要求清单，并标记卡片去向。"""
+    root = _root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    step_id = str(step_id or "").strip()
+    detail = projects.get_project(project_id)
+    step = next((s for s in (detail.get("steps") or []) if s.get("id") == step_id), None)
+    if not step:
+        raise ValueError("请选择要交给的工作台步骤")
+    if step.get("status") in ("confirmed",):
+        raise ValueError("这一步已确认生效，如需修改请先在工作台重新执行该步骤")
+    with _LOCK:
+        cards = _load(root)
+        target = next((c for c in cards if c.get("id") == card_id), None)
+        if not target:
+            raise ValueError("意见卡不存在，可能已被删除")
+        if target.get("type") != "opinion":
+            raise ValueError("只有用户意见卡可以交给工作台")
+        if target.get("dispatch_step") == step_id:
+            raise ValueError("这条意见已经交给该步骤了")
+        data = _notes_load(root)
+        _notes_drop(data, card_id)
+        data["notes"].setdefault(step_id, []).append({
+            "card_id": card_id,
+            "text": str(target.get("text") or "")[:1500],
+            "ref_rel": str(target.get("ref_rel") or ""),
+            "ref_title": str(target.get("ref_title") or ""),
+            "at": now_text(),
+        })
+        _notes_save(root, data)
+        target["dispatch_step"] = step_id
+        target["dispatch_step_name"] = step.get("name") or step_id
+        target["dispatched_at"] = now_text()
+        target["updated_at"] = now_text()
+        _save(root, cards)
+        notes = data["notes"]
+    return _result(cards, step_notes=notes, step={"id": step_id, "name": step.get("name") or step_id})
+
+
+def undispatch_note(project_id: str, card_id: str) -> dict:
+    root = _root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    with _LOCK:
+        cards = _load(root)
+        target = next((c for c in cards if c.get("id") == card_id), None)
+        if not target:
+            raise ValueError("卡片不存在，可能已被删除")
+        data = _notes_load(root)
+        _notes_drop(data, card_id)
+        _notes_save(root, data)
+        for key in ("dispatch_step", "dispatch_step_name", "dispatched_at"):
+            target.pop(key, None)
+        target["updated_at"] = now_text()
+        _save(root, cards)
+        notes = data["notes"]
+    return _result(cards, step_notes=notes)
+
+
+def to_intent(project_id: str, card_id: str) -> dict:
+    """把画布意见升级为“主创已确认约束”，之后 AI 对话必须遵守。"""
+    root = _root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    with _LOCK:
+        cards = _load(root)
+        target = next((c for c in cards if c.get("id") == card_id), None)
+        if not target:
+            raise ValueError("意见卡不存在，可能已被删除")
+        if target.get("intent_at"):
+            raise ValueError("这条意见已经加为主创约束了")
+        text = str(target.get("text") or "").strip()
+        ref_title = str(target.get("ref_title") or "").strip()
+        if ref_title:
+            text = f"关于《{ref_title}》：{text}"
+        items = intents.add_intent(project_id, text[:600])
+        target["intent_at"] = now_text()
+        target["updated_at"] = now_text()
+        _save(root, cards)
+    return _result(cards, items=items)
+

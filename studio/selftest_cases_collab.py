@@ -143,6 +143,25 @@ def _board_ref_and_layout(ctx: Ctx) -> None:
     check("分区框返回位置与卡片张数", bool(zones) and all(z.get("count") and z.get("w") for z in zones), str(zones)[:90])
     code, view = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board")
     check("画布视图带分区框（刷新后仍在）", code == 200 and len(view.get("zones") or []) == len(zones), str(len(view.get("zones") or [])))
+    code, bad_step = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{ref_id}/dispatch", {"step_id": "not-a-step"})
+    check("交给工作台的步骤必须有效", code == 400, str(bad_step)[:80])
+    code, proj = _req(base, "GET", f"/api/projects/{TEST_PROJECT}")
+    open_steps = [s.get("id") for s in ((proj.get("project") or {}).get("steps") or []) if s.get("status") != "confirmed"]
+    tsid = open_steps[0] if open_steps else ""
+    code, disp = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{ref_id}/dispatch", {"step_id": tsid})
+    notes = (disp.get("step_notes") or {}).get(tsid) or []
+    check("意见卡可交给工作台某一步", code == 200 and any(n.get("card_id") == ref_id for n in notes), str(disp)[:110])
+    code, disp2 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{ref_id}/dispatch", {"step_id": tsid})
+    check("同一条意见不能重复交给同一步骤", code == 400, str(disp2)[:80])
+    code, notes_api = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/step-notes")
+    check("工作台可读取画布意见", code == 200 and bool((notes_api.get("notes") or {}).get(tsid)), str(notes_api)[:90])
+    code, und = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{ref_id}/undispatch")
+    check("可把意见从工作台撤回", code == 200 and not ((und.get("step_notes") or {}).get(tsid)), str(und)[:90])
+    code, ti = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{ref_id}/to-intent")
+    items = ti.get("items") or []
+    check("画布意见可升级为主创约束", code == 200 and any("入口效果图" in str(x.get("text")) for x in items), str(items[-1])[:90])
+    if items:
+        _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/intents/{items[-1].get('id')}")
 
 
 def part_minutes(ctx: Ctx) -> None:

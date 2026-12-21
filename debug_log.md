@@ -377,3 +377,13 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   3. 右侧侧栏：`board_zone.js` 输出分区背景与侧栏（步骤进度条 + 9 步状态点、待确认事项统计：待确认 AI 建议、未解决意见卡、工作台待确认步骤），点条目把卡片居中高亮，工作台项可跳转 `#workbench`。
 - 验证：`python -m studio.selftest` 148 项全过（新增 8 项：图纸入素材、关联成功、越权拒绝、关联卡可请 AI 回应、一键整理含方案 A、整理后写 zone 与坐标、分区框位置张数、GET 刷新后分区框保持）；`node --check` 对 board.js / board_zone.js / board_bind.js / nav.js / core.js 全部通过；浏览器点检 `#collab`（临时端口 8792）：左侧「项目步骤进度 8/9」「待确认事项 10」正常、画布显示「方案 A · 2 张 / 方案 B · 1 张 / 方案 C · 1 张 / 综合与待归类 · 1 张」分区带，点「一键整理（按方案分区）」后绿色提示且无红色错误。点检用的临时卡片已还原，示例项目 `board.json` 未提交改动。
 - 备注：分区判定故意只看路径/文件名/标题，不改动图纸本身；「一键整理」只改卡片坐标与 zone 标记，可随时再拖。`_check_ref` 用 `Path.is_relative_to` 防止越权读取，本机 Python 3.14。
+
+### 49. 画布意见直连工作台：交给某一步、撤回、升级为主创约束
+- 时间：2026-12-21 17:55
+- 模块：`studio/board.py`(492)、`studio/board_layout.py`、`studio/server.py`、`studio/web/board.js`、`studio/web/board_bind.js`、`studio/web/workbench.js`、`studio/web/data.js`、`studio/web/core.js`、`studio/web/styles.css`、`studio/selftest_cases_collab.py`、`studio/__init__.py`（0.21.0）、`README.md`
+- 变更：
+  1. 后端：`dispatch_note` 把意见卡挂到指定步骤（校验步骤有效、未确认；同一卡同一步骤不可重复），写 `studio/step_notes.json`（按步骤分组，带意见原文、关联图纸与时间），并在卡片上记 `dispatch_step` / `dispatch_step_name`；`undispatch_note` 撤回；`step_notes` 供工作台读取；`to_intent` 把意见（连同关联图名）写入主创约束清单（`intents`，截断 600 字）；`delete_card` 同步清理该卡的所有挂单；`_notes_drop` 清空数组时连键一起删。
+  2. 接口：`POST /api/projects/<pid>/board/cards/<cid>/dispatch|undispatch|to-intent`、`GET /api/projects/<pid>/step-notes`；画布写接口返回值统一带 `step_notes`。
+  3. 前端：意见卡底部新增“步骤下拉 + 交给这个步骤”，已交显示蓝标与“撤回”；另加“加为主创约束”（已加显示绿标）。工作台步骤卡显示“来自画布的意见 N 条”，待确认时确认留言框自动预填这些意见；`data.js` 载入项目时一并拉取 step-notes。
+- 验证：`python -m studio.selftest` 154 项全过（新增 6 项：步骤有效性、交给步骤、重复拒绝、工作台可读、撤回、升级主创约束）；`node --check` 6 个前端模块通过；浏览器点检：意见卡下拉选“推导设计策略”→ 点“交给这个步骤”→ 卡片出现“已交给工作台：推导设计策略”蓝标 + toast，切到 #workbench 该步骤卡显示“来自画布的意见 1 条”。点检数据已清理（临时卡删除、`step_notes.json` 移除、`board.json` 还原）。
+- 备注：步骤由外部执行脚本驱动，“交给工作台”不会自动重跑该步，只把意见固定显示在该步并预填到确认留言；要真正让 AI 必须遵守，请用“加为主创约束”（进 AI 对话上下文）。已确认生效的步骤不接受挂单，避免挂到不能改的成果上。

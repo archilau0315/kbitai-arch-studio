@@ -26,6 +26,7 @@ async function selectProject(id) {
     S.project = data.project;
     S.task = S.project.active_task || null;
     S.showNew = false;
+    await loadStepNotes();
     await loadRefcards();
     await loadAigen();
     await loadTemplateExtras();
@@ -114,6 +115,14 @@ async function loadMinutes() {
   } catch (e) { S.minutes = { draft: null, confirmed: [] }; }
 }
 
+async function loadStepNotes() {
+  if (!S.currentId) { S.stepNotes = {}; return; }
+  try {
+    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/step-notes`);
+    S.stepNotes = data.notes || {};
+  } catch (e) { S.stepNotes = {}; }
+}
+
 async function loadIntents() {
   if (!S.currentId) { S.intents = []; return; }
   try {
@@ -155,4 +164,4 @@ async function runDoctor() {
   renderDoctor();
 }
 
-export { loadChat, loadIntents, loadMinutes, loadModels, loadProjects, loadRoles, loadSkills, refreshProject, renderIntents, runDoctor, schedulePoll, selectProject };
+export { loadChat, loadIntents, loadMinutes, loadModels, loadProjects, loadRoles, loadSkills, loadStepNotes, refreshProject, renderIntents, runDoctor, schedulePoll, selectProject };

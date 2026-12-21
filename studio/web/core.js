@@ -48,6 +48,7 @@ const S = {
   boardProject: null,
   boardRef: null,
   boardLayoutBusy: false,
+  stepNotes: {},
   boardBusy: false,
   boardAsk: {},
   boardEditing: {},

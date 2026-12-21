@@ -266,6 +266,11 @@ const exact = {
 };
 
 const patterns = [
+  [/^本次要求 (\d+) 条$/, "Requirements this run: $1"],
+  [/^；正在执行，产出待核对$/, "; running, outputs pending review"],
+  [/^；本步未成功完成，产出未计入对账$/, "; step did not finish, outputs not counted"],
+  [/^；产出变化：新增 (\d+) · 更新 (\d+)$/, "; outputs: $1 added · $2 updated"],
+  [/^；产出未见变化$/, "; no output change detected"],
   [/^编辑 \/ 覆盖：([\s\S]+)$/, "Edit / override: $1"],
   [/^等待您确认：([\s\S]+)$/, (m, n) => `Awaiting your confirmation: ${t(n)}`],
   [/^来自画布的意见 (\d+) 条$/, "Canvas opinions: $1"],

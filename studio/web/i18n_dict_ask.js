@@ -33,7 +33,7 @@ const exact = {
   "画布缩略图导航 · v0.37.0": "Canvas mini map · v0.37.0",
   "选中感知命令条 · v0.38.0": "Selection-aware command bar · v0.38.0",
   "候选版本与并排比较 · v0.39.0": "Candidates & side-by-side compare · v0.39.0",
-  "候选落地到工作台 · v0.40.0": "Candidates land in the workbench · v0.40.0",
+  "执行对账：要求带上、产出可核 · v0.41.0": "Run reconciliation: requirements carried, outputs verified · v0.41.0",
   // ---- 选中感知命令条 / selection-aware command bar ----
   "已选中：": "Selected: ",
   "问这张": "Ask about this",

@@ -118,6 +118,7 @@
 [data-theme="dark"] .confirm-panel p,
 [data-theme="dark"] .step-confirm-head,
 [data-theme="dark"] .step-notes,
+[data-theme="dark"] .step-run,
 [data-theme="dark"] .bcard-cf .cf-txt,
 [data-theme="dark"] .role-boundary,
 [data-theme="dark"] .bside-link,
@@ -301,6 +302,8 @@
 [data-theme="contrast"] .kb-tag,
 [data-theme="contrast"] .intent-chip { background: #fff; color: #000; font-weight: 700; }
 [data-theme="contrast"] :focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+[data-theme="contrast"] .step-run { background: #fff; border-color: #000; color: #000; }
+[data-theme="contrast"] .step-run b { color: #000; }
 [data-theme="contrast"] .palette-row.active,
 [data-theme="contrast"] .palette-row:hover { background: #e6e6e6; }
 [data-theme="contrast"] .board-stage { background: #fff; border-color: #000; }

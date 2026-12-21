@@ -85,10 +85,20 @@ def part_gates(ctx: Ctx) -> None:
     op_id = (op_card.get("card") or {}).get("id", "")
     code, op_disp = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{op_id}/dispatch", {"step_id": "parse"})
     check("意见可交给当前待确认步骤", code == 200 and bool((op_disp.get("step_notes") or {}).get("parse")), str(op_disp)[:90])
+    code, s_card = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {"text": "自检：策略阶段请把滨水步道写成主策略之一。"})
+    s_op_id = (s_card.get("card") or {}).get("id", "")
+    _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{s_op_id}/dispatch", {"step_id": "strategy"})
     code, approved = _req(base, "POST", f"/api/tasks/{tid}/confirm", {"comment": "自检：同意解析结果"})
     check("确认接口可用", code == 200 and approved.get("task", {}).get("status") == "running", str(approved)[:120])
     task = _wait(base, tid, ("awaiting_confirmation", "failed"))
     check("仅推进到下一步并再次停下", task.get("status") == "awaiting_confirmation" and task.get("pending_step") == "strategy", f"{task.get('status')} / {task.get('pending_step')}")
+    code, runs = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/step-runs")
+    strat_run = (runs.get("runs") or {}).get("strategy") or {}
+    check("运行对账：本步带上了画布要求", strat_run.get("requirement_count") == 1
+          and any("滨水步道" in str(r.get("text")) for r in strat_run.get("requirements") or []), str(strat_run)[:120])
+    check("运行对账：产出变化可核对", strat_run.get("status") == "done"
+          and (strat_run.get("added", 0) + strat_run.get("updated", 0)) >= 1, str(strat_run.get("changed"))[:120])
+    check("运行对账：要求清单落成可读文件", bool(strat_run.get("requirements_file")), str(strat_run.get("requirements_file")))
     code, bd_closed = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board")
     closed_card = next((c for c in (bd_closed.get("cards") or []) if c.get("id") == op_id), {})
     code, notes_closed = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/step-notes")
@@ -102,6 +112,10 @@ def part_gates(ctx: Ctx) -> None:
     code, approved = _req(base, "POST", f"/api/tasks/{tid}/confirm", {"comment": ""})
     task = _wait(base, tid, ("done", "failed"))
     check("全部完成后任务结束", task.get("status") == "done", str(task.get("status")))
+    code, runs2 = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/step-runs")
+    check("确认后要求清单仍可对账", ((runs2.get("runs") or {}).get("strategy") or {}).get("requirement_count") == 1, str(runs2)[:100])
+    if s_op_id:
+        _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{s_op_id}")
     code, detail = _req(base, "GET", f"/api/projects/{TEST_PROJECT}")
     check("全部完成但未最终确认时仍为 AI 建议", detail["project"]["final_label"] == "AI 建议（待确认）", "")
     code, final = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/confirm-final", {})

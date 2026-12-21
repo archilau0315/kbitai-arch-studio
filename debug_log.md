@@ -779,3 +779,18 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   3. 深色主题下拉底色 `rgb(19,28,36)`；390px 无横向溢出；控制台无报错。
   4. 测试卡与演示数据已还原（`git checkout -- .../board.json`，并删除测试生成的空 `step_notes.json`）。
 - 备注：交办写的是“要求清单”，不覆盖任何已生成成果（图纸/PPTX/HTML），也不调用模型；这样既满足“候选可落地”，又不动正式交付物。踩到一个自检坑：`GET /api/projects/{id}` 返回的是 `{"project": {...}}` 包了一层，直接取 `steps` 会拿到空列表，已改为先取 `project` 再读步骤，并把返回体补上 `card` 字段供前端定位。
+
+### 75. 执行对账：运行前带上要求、运行后核对产出（v0.41.0，M3 起点）
+- 时间：2026-12-21 20:40
+- 模块：`studio/step_run.py`（新增）、`studio/tasks.py`、`studio/server.py`、`studio/selftest_cases_core.py`、`studio/web/{core.js,data.js,workbench_steps.js,i18n_dict_workbench.js,styles.css,theme.css,index.html,i18n_dict_ask.js}`、`studio/__init__.py`、`readme.md`
+- 变更：
+  1. **新模块 `studio/step_run.py`**：`begin()` 在运行前把该步挂着的画布要求拍成快照，并落成可读清单 `studio/step_requirements/<步骤>.md`（时间 / 任务号 / 条数 / 逐条文字），同时记下该步登记输出的“大小 + 修改时间”基线；`finish()` 跑完后对比基线算出 `changed / removed / added / updated`；`summaries()` 供工作台读取。数据单独存 `studio/step_runs.json`，不动 `board.json` 与任何成果文件。
+  2. **`tasks.py` 自动对账**：每步 `Popen` 前调 `begin()`，日志打“已带上画布交办的要求 N 条（清单：…）”；成功 / 失败 / 取消三条出口都调 `_finish_run()` 写“对账：本次要求 N 条；产出新增 a 个文件、更新 b 个文件”，无变化时明确提示“产出未见变化”。
+  3. **接口**：`GET /api/projects/{pid}/step-runs` 返回 `{ok, runs}`，与 `step-notes` 相邻，不影响既有路由。
+  4. **前端**：`data.js` 新增 `loadStepRuns()`（选中项目、任务结束刷新时都拉一次，状态 `S.stepRuns`）；`workbench_steps.js` 每个步骤卡多一行 `本次要求 N 条；产出变化：新增 a · 更新 b`，`title` 里列出具体文件；`styles.css` / `theme.css` 新增 `.step-run` 样式与高对比白底黑字覆盖。
+  5. **词条与版本**：`i18n_dict_workbench.js` 补 5 条句式（`本次要求 N 条`、`；产出变化：新增 a · 更新 b`、`；产出未见变化` 等）；版本升 `0.41.0`，页脚“执行对账：要求带上、产出可核”，README 新增“当前阶段”，v0.40 降为“上一阶段”。
+- 验证：
+  1. 自检：`python -X utf8 -m studio.selftest` **188/188 通过**（新增 4 项：本步带上了画布要求、产出变化可核对、要求清单落成可读文件、确认后要求清单仍可对账——最后一条专门验证“确认清空画布意见”之后快照仍然留存）。
+  2. Playwright（1440×900，演示项目 `riverfront-creative-center`，先手工写一份演示用 `step_runs.json`）：中文卡片显示“本次要求 2 条；产出变化：新增 1 · 更新 1”，`title` 为 `comparison/comparison.json / comparison/comparison.md`；切英文为 “Requirements this run: 2; outputs: 1 added · 1 updated”；深色文字 `rgb(240,207,166)`，高对比白底 `rgb(255,255,255)` + 黑字 `rgb(0,0,0)`；390px 下无横向溢出（`scrollWidth - clientWidth = 0`）；控制台无报错。
+  3. 演示用 `step_runs.json` 已删除、验证服务已停止，演示项目其它文件未改动。
+- 备注：先把“要求清单”落成文件、再单独记一份快照，是因为确认该步时原有逻辑会把画布意见标为已解决并清空（闭环），只靠 `step_notes` 就查不到“当时带了几条”。产出对账只看文件大小与修改时间，不判断内容好坏，也不改 V1 命令行参数。

@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, aigen, backup, board, board_candidate, board_groups, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, tasks, templates, vision, webimport
+from . import __version__, aigen, backup, board, board_candidate, board_groups, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, step_run, tasks, templates, vision, webimport
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 # Windows 的注册表常把 .js 认成 text/plain，浏览器会拒绝加载 ES 模块，这里显式指定
@@ -258,6 +258,8 @@ class StudioHandler(BaseHTTPRequestHandler):
             return self._json({"ok": True, **board.to_intent(parts[1], parts[4])})
         if len(parts) == 3 and parts[0] == "projects" and parts[2] == "step-notes" and method == "GET":
             return self._json({"ok": True, "notes": board.step_notes(parts[1])})
+        if len(parts) == 3 and parts[0] == "projects" and parts[2] == "step-runs" and method == "GET":
+            return self._json({"ok": True, "runs": step_run.summaries(parts[1])})
         if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "plugins" and parts[5] == "run" and method == "POST":
             run = plugins.run_plugin(parts[4], parts[1])
             return self._json({"ok": True, "run": run, **board.add_plugin_result(parts[1], run)})

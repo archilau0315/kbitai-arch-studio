@@ -23,6 +23,21 @@ function renderInlineConfirm(notes, prefill) {
   </div>`;
 }
 
+// 运行对账：这一步跑的时候带上了几条画布要求、产出到底变了什么。
+function renderRunLine(run) {
+  if (!run || !run.started_at) return "";
+  const req = run.requirement_count || 0;
+  const added = run.added || 0;
+  const updated = run.updated || 0;
+  let tail = "";
+  if (run.status === "running") tail = "正在执行，产出待核对";
+  else if (run.status !== "done") tail = "本步未成功完成，产出未计入对账";
+  else if (added || updated) tail = `产出变化：新增 ${added} · 更新 ${updated}`;
+  else tail = "产出未见变化";
+  const files = (run.changed || []).map((c) => c.path).join(" / ");
+  return `<div class="step-run"${files ? ` title="${esc(files)}"` : ""}><b>本次要求 ${req} 条</b>；${esc(tail)}</div>`;
+}
+
 function renderSteps(project) {
   return `<div class="steps">` + project.steps.map((s) => {
     const activeCls = ["running", "awaiting_confirmation", "done", "confirmed", "rejected", "failed"].includes(s.status)
@@ -39,6 +54,7 @@ function renderSteps(project) {
       <div class="step-desc">${esc(s.desc)}</div>
       ${s.comment ? `<div class="step-desc" style="color:#7a4a26">您的意见：${esc(s.comment)}</div>` : ""}
       ${notes.length ? `<div class="step-notes"><b>来自画布的意见 ${notes.length} 条</b>${notes.map((n) => `<div>· ${esc(n.text)}${n.ref_title ? `<i>（关联：${esc(n.ref_title)}）</i>` : ""}</div>`).join("")}</div>` : ""}
+      ${renderRunLine((S.stepRuns || {})[s.id])}
       ${awaiting ? renderInlineConfirm(notes, prefill) : ""}
     </div>`;
   }).join("") + `</div>`;

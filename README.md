@@ -4,7 +4,21 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：候选落地到工作台（v0.40.0，2026-12-21）
+## 当前阶段：执行对账（v0.41.0，2026-12-21）
+
+> **English brief** — Every workbench step now **keeps a receipt of each run**. Before a step starts, the app snapshots the canvas requirements attached to it (the “opinions” you sent over) and writes them to a readable file, so the requirement list is *carried into* the run instead of living only in the UI. After the step ends, it compares the step's registered outputs against that snapshot and reports **what actually changed** — files added, files updated, or “no output change”. Each step card shows one line: *Requirements this run: 2; outputs: 1 added · 1 updated* (hover for the file names), and the task log prints the same reconciliation. Because the snapshot is stored separately, the receipt survives the point where confirming a step clears its canvas notes. No model is called, no output file is judged or rewritten, and the V1 command line is untouched. Works in Chinese/English, three themes and 390px.
+
+本轮（v0.41.0）把“要求交下去”补成一条能对账的闭环：运行前带上要求，运行后说清产出变没变。
+
+- **运行前带上要求**：每步开跑前，把挂在它上面的画布要求拍成快照，并落成一份可读清单 `studio/step_requirements/<步骤>.md`（含时间、任务号、条数与逐条文字），任务日志同时打一行“已带上画布交办的要求 N 条”。
+- **运行后核对产出**：跑完（成功 / 失败 / 取消都会核对）按该步骤登记的输出路径做对比，算出**新增几个文件、更新几个文件**，日志写“对账：本次要求 N 条；产出新增 a 个、更新 b 个”。
+- **步骤卡一行看懂**：工作台每个步骤卡下面多一行 `本次要求 N 条；产出变化：新增 a · 更新 b`（鼠标悬停显示具体文件名）；产出没变时明确写“产出未见变化”，提示可补充意见后重跑，而不是让人以为跑成功了。
+- **确认后仍可对账**：快照与产出结论单独存在 `studio/step_runs.json`，确认该步会清掉画布要求（原有闭环），但这次运行的“要求几条、产出变了什么”仍然留着可查。
+- **不评好坏、不动成果**：只统计文件大小与修改时间的变化，不判断内容质量，不覆盖任何图纸 / PPTX / HTML，也不改 V1 命令行参数。
+- **后端**：新增 `studio/step_run.py`（`begin` 记要求与基线、`finish` 算差异、`summaries` 给界面）；`tasks.py` 在每步前后各调一次；接口 `GET /api/projects/{pid}/step-runs`。自检新增 4 项，共 188 项全部通过。
+- **适配**：中英词条补齐（`本次要求 N 条` 等 5 条句式），深色 / 高对比 / 390px 实测通过，控制台无报错。
+
+## 上一阶段：候选落地到工作台（v0.40.0，2026-12-21）
 
 > **English brief** — An adopted candidate can now be **sent to a workbench step**. Pick a step in the candidate card and press *Send this version to the step*: the board writes that version into the step's **requirement list** (the notes the workbench shows before running it), marks the candidate as “sent”, and keeps everything reversible — *Withdraw* removes the requirement and the mark. Nothing generated is overwritten: no drawing, no PPTX, no HTML is touched, and no model is called. Steps already confirmed are refused with a plain-language reason, so the confirmation gate stays intact. Works in Chinese/English, three themes and 390px.
 

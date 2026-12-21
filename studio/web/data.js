@@ -31,6 +31,7 @@ async function selectProject(id) {
     S.task = S.project.active_task || null;
     S.showNew = false;
     await loadStepNotes();
+    await loadStepRuns();
     await loadRefcards();
     await loadAigen();
     await loadTemplateExtras();
@@ -48,6 +49,8 @@ async function refreshProject(keepTask) {
     const data = await api("/api/projects/" + encodeURIComponent(S.currentId));
     S.project = data.project;
     if (!keepTask && data.project.active_task) S.task = data.project.active_task;
+    await loadStepNotes();
+    await loadStepRuns();
     await loadRefcards();
     await loadAigen();
     await loadTemplateExtras();
@@ -143,6 +146,14 @@ async function loadStepNotes() {
   } catch (e) { S.stepNotes = {}; }
 }
 
+async function loadStepRuns() {
+  if (!S.currentId) { S.stepRuns = {}; return; }
+  try {
+    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/step-runs`);
+    S.stepRuns = data.runs || {};
+  } catch (e) { S.stepRuns = {}; }
+}
+
 async function loadIntents() {
   if (!S.currentId) { S.intents = []; return; }
   try {
@@ -184,4 +195,4 @@ async function runDoctor() {
   renderDoctor();
 }
 
-export { loadChat, loadIntents, loadMinutes, loadModels, loadProjects, loadRoles, loadSkills, loadStepNotes, refreshProject, renderIntents, runDoctor, schedulePoll, selectProject };
+export { loadChat, loadIntents, loadMinutes, loadModels, loadProjects, loadRoles, loadSkills, loadStepNotes, loadStepRuns, refreshProject, renderIntents, runDoctor, schedulePoll, selectProject };

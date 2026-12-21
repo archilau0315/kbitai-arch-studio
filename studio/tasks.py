@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from . import projects, sessions, skills
+from . import projects, sessions, skills, step_run
 from .paths import ARCH_SCRIPT, WORKSPACE_ROOT
 from .store import now_text
 
@@ -120,6 +120,25 @@ def start_task(project_id: str, payload: dict | None = None) -> dict:
     return _public(task)
 
 
+def _finish_run(task: dict, project_id: str, sid: str, status: str) -> None:
+    """收尾对账：把这一步“本次要求几条、产出变了什么”写进运行记录与日志。"""
+    try:
+        rec = step_run.finish(project_id, sid, status)
+    except Exception as exc:  # noqa: BLE001
+        _append(task, f"产出核对失败（不影响执行）：{exc}", "warn")
+        return
+    if not rec:
+        return
+    req = rec.get("requirement_count") or 0
+    added, updated = rec.get("added") or 0, rec.get("updated") or 0
+    if status != "done":
+        _append(task, f"本步未成功完成，产出未计入对账（本次要求 {req} 条）。", "warn")
+    elif added or updated:
+        _append(task, f"对账：本次要求 {req} 条；产出新增 {added} 个文件、更新 {updated} 个文件。", "success")
+    else:
+        _append(task, f"对账：本次要求 {req} 条；产出文件未见变化，如与预期不符可补充意见后重跑本步。", "warn")
+
+
 def _finish_step_state(root: Path, project_id: str, name: str, step_id: str, status: str, **extra) -> None:
     sess = sessions.load_session(project_id, root, name)
     if step_id == "check":
@@ -169,6 +188,15 @@ def _advance(task_id: str) -> None:
             task["current_step"] = sid
             task["updated_at"] = now_text()
         _append(task, f"[{idx + 1}/{len(task['steps'])}] 开始：{info.get('name', sid)}（AI 正在执行，结果待您确认）")
+        try:
+            run_rec = step_run.begin(project_id, sid, task_id)
+            req = run_rec.get("requirement_count") or 0
+            if req:
+                _append(task, f"已带上画布交办的要求 {req} 条（清单：{run_rec.get('requirements_file')}）。")
+            else:
+                _append(task, "本次没有画布交办的要求，按任务书与已有成果执行。")
+        except Exception as exc:  # noqa: BLE001
+            _append(task, f"要求清单记录失败（不影响执行）：{exc}", "warn")
 
         cmd = skills.build_command(root, sid, name, brief if brief.exists() else None, workers=task.get("workers", 3))
         env = dict(os.environ)
@@ -186,6 +214,7 @@ def _advance(task_id: str) -> None:
                 task["status"] = "failed"
                 task["error"] = str(exc)
             _finish_step_state(root, project_id, name, sid, "failed", error=str(exc), task_id=task_id)
+            _finish_run(task, project_id, sid, "failed")
             return
         with _LOCK:
             _PROCS[task_id] = proc
@@ -218,6 +247,7 @@ def _advance(task_id: str) -> None:
                 task["status"] = "cancelled"
             _append(task, "步骤已取消，本步结果未生效。", "warn")
             _finish_step_state(root, project_id, name, sid, "cancelled", task_id=task_id)
+            _finish_run(task, project_id, sid, "cancelled")
             return
         if rc != 0:
             err = last_lines[-1] if last_lines else f"命令退出码 {rc}"
@@ -227,12 +257,14 @@ def _advance(task_id: str) -> None:
                 task["updated_at"] = now_text()
             _append(task, f"步骤失败：{info.get('name', sid)}（{err}）", "error")
             _finish_step_state(root, project_id, name, sid, "failed", error=err, task_id=task_id)
+            _finish_run(task, project_id, sid, "failed")
             return
 
         # 步骤成功
         with _LOCK:
             task["step_results"].append({"step": sid, "status": "done", "at": now_text()})
         _finish_step_state(root, project_id, name, sid, "pending", task_id=task_id)
+        _finish_run(task, project_id, sid, "done")
         if info.get("gate"):
             with _LOCK:
                 task["status"] = "awaiting_confirmation"

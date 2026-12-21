@@ -25,6 +25,8 @@ const exact = {
   "流程与成果": "Flow & Outputs",
   "专业团队": "Specialist Team",
   "更多": "More",
+  "收起导航": "Collapse sidebar",
+  "展开导航": "Expand sidebar",
   "AI 员工": "AI Team",
   "协作画布": "Collab Canvas",
   "模型设置": "Model Settings",

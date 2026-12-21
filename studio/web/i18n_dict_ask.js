@@ -30,7 +30,7 @@ const exact = {
   "画布还是空的，在上方统一输入第一条意见。": "The canvas is empty. Add your first opinion in the unified input above.",
   "关联图纸 / 成果（可选）": "Link drawing / output (optional)",
   "无限协作画布": "Infinite collaboration canvas",
-  "统一输入与智能路由 · v0.32.0": "Unified input & smart routing · v0.32.0",
+  "统一输入与智能路由 · v0.33.0": "Unified input & smart routing · v0.33.0",
 };
 
 export default { exact, patterns: [] };

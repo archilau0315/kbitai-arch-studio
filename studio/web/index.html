@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KbitAI Studio · AI 辅助设计工作室</title>
   <link rel="icon" href="data:," />
+  <script>
+    // 首屏渲染前恢复上次的侧栏状态，避免先展开再收起的闪动
+    try {
+      if (localStorage.getItem("kbitai.nav") === "collapsed") document.documentElement.classList.add("nav-collapsed");
+    } catch (e) { /* 隐私模式忽略 */ }
+  </script>
   <link rel="stylesheet" href="/static/styles.css" />
   <link rel="stylesheet" href="/static/theme.css" />
 </head>
@@ -13,28 +19,32 @@
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-mark">K</div>
-        <div>
+        <div class="brand-txt">
           <div class="brand-name">KbitAI Studio</div>
           <div class="brand-sub">建筑概念方案 · AI 辅助工作室</div>
         </div>
       </div>
 
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-controls="nav" aria-expanded="true" title="收起导航">
+        <span class="ico nav-toggle-ico">«</span><span class="nav-txt">收起导航</span>
+      </button>
+
       <nav class="nav" id="nav">
-        <button class="nav-item" data-page="collab"><span>◫</span> 项目画布</button>
-        <button class="nav-item" data-page="workbench"><span>◻</span> 流程与成果</button>
-        <button class="nav-item" data-page="team"><span>◎</span> 专业团队</button>
-        <button class="nav-item" data-page="kb"><span>▤</span> 知识库</button>
-        <button class="nav-item" id="nav-more" aria-expanded="false"><span>⋯</span> 更多<i class="nav-more-caret">▾</i></button>
+        <button class="nav-item" data-page="collab" title="项目画布"><span class="ico">◫</span><span class="nav-txt">项目画布</span></button>
+        <button class="nav-item" data-page="workbench" title="流程与成果"><span class="ico">◻</span><span class="nav-txt">流程与成果</span></button>
+        <button class="nav-item" data-page="team" title="专业团队"><span class="ico">◎</span><span class="nav-txt">专业团队</span></button>
+        <button class="nav-item" data-page="kb" title="知识库"><span class="ico">▤</span><span class="nav-txt">知识库</span></button>
+        <button class="nav-item" id="nav-more" aria-expanded="false" title="更多"><span class="ico">⋯</span><span class="nav-txt">更多</span><i class="nav-more-caret">▾</i></button>
         <div class="nav-sub" id="nav-sub">
-          <button class="nav-item sub" data-page="models"><span>⚙</span> 模型设置</button>
-          <button class="nav-item sub" data-page="skills"><span>✦</span> 技能清单</button>
-          <button class="nav-item sub" data-page="plugins"><span>⬡</span> 插件</button>
-          <button class="nav-item sub" data-page="doctor"><span>✓</span> 环境自检</button>
+          <button class="nav-item sub" data-page="models" title="模型设置"><span class="ico">⚙</span><span class="nav-txt">模型设置</span></button>
+          <button class="nav-item sub" data-page="skills" title="技能清单"><span class="ico">✦</span><span class="nav-txt">技能清单</span></button>
+          <button class="nav-item sub" data-page="plugins" title="插件"><span class="ico">⬡</span><span class="nav-txt">插件</span></button>
+          <button class="nav-item sub" data-page="doctor" title="环境自检"><span class="ico">✓</span><span class="nav-txt">环境自检</span></button>
         </div>
       </nav>
 
       <div class="sidebar-foot">
-        <div class="version">统一输入与智能路由 · v0.32.0</div>
+        <div class="version">统一输入与智能路由 · v0.33.0</div>
       </div>
     </aside>
 

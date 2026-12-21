@@ -10,9 +10,36 @@ import { loadSkillFactory, renderSkills } from "./skills.js";
 import { loadBackups, loadPlugins, renderDoctor, renderPlugins } from "./plugins.js";
 import { loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, renderCollab } from "./board.js";
 import { bindInbox, closeInbox, loadInbox, setInboxGoto } from "./inbox.js";
-import { setLangRerender } from "./i18n.js";
+import { setLangRerender, t } from "./i18n.js";
 
 let winBound = false;
+const NAV_KEY = "kbitai.nav";
+
+// ---------- 侧栏收起 / 展开 ----------
+// 状态挂在 <html> 上：切语言重建外壳时不会被清掉，CSS 也无需重新计算。
+function navCollapsed() {
+  return document.documentElement.classList.contains("nav-collapsed");
+}
+
+function syncNavToggle() {
+  const btn = $("#nav-toggle");
+  if (!btn) return;
+  const collapsed = navCollapsed();
+  const label = t(collapsed ? "展开导航" : "收起导航");
+  btn.title = label;
+  btn.setAttribute("aria-label", label);
+  btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+  const ico = btn.querySelector(".nav-toggle-ico");
+  if (ico) ico.textContent = collapsed ? "»" : "«";
+  const txt = btn.querySelector(".nav-txt");
+  if (txt) txt.textContent = label;
+}
+
+function setNavCollapsed(collapsed) {
+  document.documentElement.classList.toggle("nav-collapsed", !!collapsed);
+  try { localStorage.setItem(NAV_KEY, collapsed ? "collapsed" : "open"); } catch (e) { /* 隐私模式忽略 */ }
+  syncNavToggle();
+}
 
 // ---------- 导航 ----------
 function bindNav() {
@@ -28,6 +55,9 @@ function bindNav() {
     const sub = $("#nav-sub");
     setMoreOpen(!(sub && sub.classList.contains("open")));
   });
+  const toggle = $("#nav-toggle");
+  if (toggle) toggle.addEventListener("click", () => setNavCollapsed(!navCollapsed()));
+  syncNavToggle();
   if (!winBound) {
     winBound = true;
     window.addEventListener("hashchange", () => {

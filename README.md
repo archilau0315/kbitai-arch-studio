@@ -4,7 +4,18 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：统一项目画布入口（v0.32.0，2026-12-21）
+## 当前阶段：侧栏可收起 + 底部固定输入条（v0.33.0，2026-12-21）
+
+> **English brief** — The sidebar can now collapse to an icon-only rail (76px wide, icons centred, animated) and the global AI input is a floating bar pinned to the bottom of the viewport, above page content and unaffected by scrolling. The collapsed/expanded choice is remembered in `localStorage` (`kbitai.nav`) and restored before first paint, so reloads keep the user’s layout. Both behaviours adapt to narrow screens: below 820px the sidebar becomes a top bar where collapsing only hides labels, and the dock spans the full width. Chinese/English labels, tooltips and `aria` attributes switch with the UI language.
+
+本轮（v0.33.0）**布局可用性改造**：
+
+- **侧栏可收起**：新增“收起导航”按钮，收起后宽度固定 76px，只保留图标并逐个居中，宽度、内边距、图标间距与文字透明度同步过渡（0.22s），主工作区可用宽度随之增加。
+- **底部固定输入条**：统一 AI 输入改为 `position: fixed` 悬浮在视口底部，层级 60（低于弹窗 / 收件箱 / 命令面板），左侧边距随侧栏宽度联动，正文滚动时位置不变；正文底部预留留白，最后一块内容不会被遮住。
+- **状态本地记忆**：收起 / 展开写入 `localStorage`，并在首屏脚本中提前恢复，刷新不会出现“先展开再收起”的闪动。
+- **响应式**：820px 以下侧栏是顶部横排，收起只隐藏文字、不缩窄整行；输入条改为通栏。浅色、深色、高对比三套主题与中英文均同步适配。
+
+## 上一阶段：统一项目画布入口（v0.32.0，2026-12-21）
 
 > **English brief** — The project canvas is now the default creation entry. Each project keeps one canvas and one unified input for questions, change requests, AI image generation, and step confirmation or rejection. Requests are routed to existing capabilities automatically, with specialist override available. Flow/output management and the specialist team remain accessible; no legacy page or execution engine was removed. The local router passes all 116 regression cases. This is the entry-layer stage, not the later typed-node DAG or artifact-versioning stage.
 >

@@ -260,7 +260,7 @@ class StudioHandler(BaseHTTPRequestHandler):
             body = self._body()
             return self._json({"ok": True, **board.add_reference_card(
                 parts[1], str(body.get("kind") or ""), str(body.get("ref_id") or ""),
-                str(body.get("title") or ""), str(body.get("text") or ""))})
+                str(body.get("title") or ""), str(body.get("text") or ""), body.get("x"), body.get("y"))})
         if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and parts[5] == "lineage" and method == "GET":
             return self._json({"ok": True, **board_candidate.lineage(parts[1], parts[4])})
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "compare" and method == "POST":
@@ -283,8 +283,10 @@ class StudioHandler(BaseHTTPRequestHandler):
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "links" and method == "DELETE":
             return self._json({"ok": True, **board_links.remove_link(parts[1], parts[3])})
         if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "plugins" and parts[5] == "run" and method == "POST":
+            body = self._body()
             run = plugins.run_plugin(parts[4], parts[1])
-            return self._json({"ok": True, "run": run, **board.add_plugin_result(parts[1], run)})
+            return self._json({"ok": True, "run": run, **board.add_plugin_result(
+                parts[1], run, source_id=str(body.get("source_id") or ""))})
         if len(parts) == 5 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards":
             if method == "POST":
                 return self._json({"ok": True, **board.update_card(parts[1], parts[4], self._body())})

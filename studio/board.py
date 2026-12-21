@@ -175,26 +175,36 @@ def add_image_cards(project_id: str, source_rels, title: str = "") -> dict:
     return _result(cards, created=created)
 
 
-def add_plugin_result(project_id: str, run: dict, x=None, y=None) -> dict:
-    """把插件试运行结果作为一张参考卡片放到画布下方，不改动项目成果文件。"""
+def add_plugin_result(project_id: str, run: dict, x=None, y=None, source_id: str = "") -> dict:
+    """插件结果独立成卡；从插件节点运行时保留父子连线和运行次数。"""
     root = _root(project_id)
     if not root.exists():
         raise ValueError("项目不存在")
     text = str((run or {}).get("result") or "").strip()
     if not text:
         raise ValueError("插件没有返回任何内容")
+    source_id = str(source_id or "")
     with _LOCK:
         cards = _load(root)
-        if x is None:
-            x = 120
-        if y is None:
-            bottoms = []
-            for c in cards:
-                if c.get("type") == "image":
-                    bottoms.append(float(c.get("y", 0)) + float(c.get("h", 300) or 300))
-                else:
-                    bottoms.append(float(c.get("y", 0)) + 280)
-            y = (max(bottoms) + 60) if cards else 120
+        source = next((c for c in cards if c.get("id") == source_id
+                       and c.get("type") == "reference" and c.get("ref_kind") == "plugin"), None)
+        if source_id and not source:
+            raise ValueError("插件节点不存在，请刷新后重试")
+        if source and source.get("ref_id") != run.get("plugin_id"):
+            raise ValueError("插件节点与运行插件不一致")
+        if source:
+            run_count = int(source.get("run_count") or 0)
+            if x is None:
+                x = float(source.get("x", 0)) + 340
+            if y is None:
+                y = float(source.get("y", 0)) + run_count * 320
+        else:
+            if x is None:
+                x = 120
+            if y is None:
+                bottoms = [float(c.get("y", 0)) + (float(c.get("h", 300) or 300) if c.get("type") == "image" else 280)
+                           for c in cards]
+                y = (max(bottoms) + 60) if cards else 120
         card = {
             "id": "bd" + uuid.uuid4().hex[:8],
             "type": "plugin",
@@ -207,7 +217,14 @@ def add_plugin_result(project_id: str, run: dict, x=None, y=None) -> dict:
             "at": now_text(),
             "updated_at": now_text(),
         }
+        if source:
+            card["parent_id"] = source["id"]
         cards.append(card)
+        if source:
+            source["run_count"] = run_count + 1
+            source["last_run_at"] = card["at"]
+            source["status"] = "done"
+            source["updated_at"] = card["at"]
         _save(root, cards)
     return _result(cards, card=card)
 
@@ -546,8 +563,8 @@ LABEL_REF = "引用参考"
 
 
 def board_assets() -> dict:
-    """汇总可引用到画布的结构化资产：知识条目、已确认模板、技能清单（轻量摘要，不含全文）。"""
-    from . import knowledge, skills
+    """汇总可放入画布的知识、模板、技能和可用插件（轻量摘要，不含全文）。"""
+    from . import knowledge, plugins, skills
 
     kb = []
     try:
@@ -580,20 +597,40 @@ def board_assets() -> dict:
             })
     except Exception:  # noqa: BLE001
         pass
-    return {"knowledge": kb, "templates": tpl, "skills": sk}
+    pl = []
+    try:
+        for p in plugins.list_plugins():
+            if p.get("healthy") and p.get("enabled"):
+                pl.append({
+                    "id": p.get("id", ""),
+                    "title": str(p.get("name") or "")[:80],
+                    "category": str(p.get("domain") or "插件"),
+                    "summary": str(p.get("description") or "")[:200],
+                })
+    except Exception:  # noqa: BLE001
+        pass
+    return {"knowledge": kb, "templates": tpl, "skills": sk, "plugins": pl}
 
 
 def add_reference_card(project_id: str, kind: str, ref_id: str, title: str,
                        text: str, x=None, y=None) -> dict:
-    """把知识/模板/技能等结构化资产作为引用卡放到画布上，供讨论时参考。"""
+    """知识/模板/技能形成参考卡；可用插件形成待运行节点。"""
     root = _root(project_id)
     if not root.exists():
         raise ValueError("项目不存在")
     kind = str(kind or "").strip()
-    if kind not in ("knowledge", "template", "skill"):
-        raise ValueError("引用类型不支持，仅支持知识、模板、技能")
+    ref_id = str(ref_id or "").strip()
+    if kind not in ("knowledge", "template", "skill", "plugin"):
+        raise ValueError("引用类型不支持，仅支持知识、模板、技能、插件")
     title = str(title or "").strip()[:80]
     text = str(text or "").strip()[:2500]
+    if kind == "plugin":
+        from . import plugins
+        item = next((p for p in plugins.list_plugins() if p.get("id") == ref_id), None)
+        if not item or not item.get("healthy") or not item.get("enabled"):
+            raise ValueError("插件不可用，请刷新资产面板后重试")
+        title = str(item.get("name") or "")[:80]
+        text = str(item.get("description") or text)[:2500]
     if not title:
         raise ValueError("引用标题不能为空")
     with _LOCK:
@@ -607,15 +644,17 @@ def add_reference_card(project_id: str, kind: str, ref_id: str, title: str,
             "id": "bd" + uuid.uuid4().hex[:8],
             "type": "reference",
             "ref_kind": kind,
-            "ref_id": str(ref_id or ""),
+            "ref_id": ref_id,
             "title": title,
             "text": text,
             "x": _clamp(x), "y": _clamp(y),
-            "label": LABEL_REF,
-            "status": "done",
+            "label": "插件节点" if kind == "plugin" else LABEL_REF,
+            "status": "ready" if kind == "plugin" else "done",
             "at": now_text(),
             "updated_at": now_text(),
         }
+        if kind == "plugin":
+            card["run_count"] = 0
         cards.append(card)
         _save(root, cards)
     return _result(cards, card=card)

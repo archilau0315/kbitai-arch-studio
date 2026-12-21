@@ -38,6 +38,7 @@ const exact = {
   "审核节点与收件箱统一 · v0.49.0": "Unified review nodes and inbox · v0.49.0",
   "版本谱系与跨节点分支 · v0.50.0": "Version lineage and cross-node branches · v0.50.0",
   "画布资产引用 · v0.51.0": "Canvas asset references · v0.51.0",
+  "资产拖入与插件节点 · v0.52.0": "Asset drag-in & plugin nodes · v0.52.0",
   // ---- 选中感知命令条 / selection-aware command bar ----
   "已选中：": "Selected: ",
   "问这张": "Ask about this",
@@ -121,9 +122,21 @@ const exact = {
   // 资产面板 / asset panel
   "资产引用": "Assets",
   "资产引用（知识/模板/技能）": "Assets (knowledge/templates/skills)",
+  "资产引用（知识/模板/技能/插件）": "Assets (knowledge/templates/skills/plugins)",
   "收起资产引用": "Close assets",
   "把知识、模板、技能引用到画布，供讨论参考": "Reference knowledge, templates and skills on the canvas",
+  "拖入知识、模板、技能或插件；插件需点击运行": "Drag in knowledge, templates, skills or plugins; click to run plugins",
+  "拖到画布，或点击按钮添加": "Drag to the canvas or click to add",
   "引用到画布": "Cite to canvas",
+  "添加插件节点": "Add plugin node",
+  "插件节点": "Plugin node",
+  "插件节点已添加，点击“运行插件”执行": "Plugin node added. Click “Run plugin” to execute.",
+  "待运行": "Ready to run",
+  "运行插件": "Run plugin",
+  "插件不可用，请刷新资产面板后重试": "Plugin unavailable. Refresh assets and try again.",
+  "插件节点不存在，请刷新后重试": "Plugin node no longer exists. Refresh and try again.",
+  "插件节点与运行插件不一致": "The plugin node does not match the plugin being run.",
+  "还没有已启用且健康的插件": "No enabled, healthy plugins yet",
   "知识库": "Knowledge",
   "模板": "Templates",
   "技能": "Skills",
@@ -133,6 +146,7 @@ const exact = {
   "引用参考": "Reference",
   "知识": "Knowledge",
   "引用类型不支持，仅支持知识、模板、技能": "Unsupported type. Only knowledge, template and skill are allowed.",
+  "引用类型不支持，仅支持知识、模板、技能、插件": "Unsupported type. Only knowledge, template, skill and plugin are allowed.",
   "引用标题不能为空": "Reference title is required",
   // 采纳后交给工作台
   "用这一版交给该步": "Send this version to the step",
@@ -157,6 +171,7 @@ const patterns = [
   [/^同一谱系，当前采用 v(\d+)$/, "Same lineage, adopted v$1"],
   // 资产面板 / asset panel
   [/^已引用「(.+)」到画布$/, "Cited \"$1\" to canvas"],
+  [/^已运行 (\d+) 次$/, "Ran $1 times"],
 ];
 
 export default { exact, patterns };

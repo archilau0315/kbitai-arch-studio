@@ -951,3 +951,18 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   2. Chrome 实测：资产面板可打开，知识库 30 条 / 模板 0 条 / 技能 9 项三个标签均可切换；知识与技能均可生成 reference 卡，修改正文后保存成功，删除后卡片归零；英文标签、提示和卡片来源文案正确，控制台无脚本错误。
   3. 自检残留的 `projects/selftest-downstream/` 已清理，未新增临时验收脚本。
 - 备注：本轮只建立「资产 → 画布参考卡」链路，不含真正拖拽、技能执行或自动注入 AI 提示词；M4 的其它迁移与节点能力尚未完成。
+
+### 86. 资产拖入与插件节点（v0.52.0，M4 第二小步）
+- 时间：2026-12-22 06:20
+- 模块：`studio/board.py`、`studio/server.py`、`studio/selftest_cases_kb.py`、`studio/selftest_cases_lineage.py`、`studio/web/{board_assets.js,board.js,board_bind.js,board_card.js,styles.css,i18n_dict_ask.js,i18n_dict_board.js,index.html}`、`studio/__init__.py`、`README.md`
+- 变更：
+  1. **四类资产拖入**：资产面板新增「插件」标签，知识、模板、技能、插件统一支持按钮添加与 HTML5 拖放；拖放落点按画布缩放和平移换算，路由把 `x / y` 写入引用卡，面板每次展开重新读取资产，避免插件启停状态过期。
+  2. **插件节点**：`board_assets()` 只返回健康且已启用的插件；`add_reference_card()` 接受 `plugin` 类型并复核可用性，名称与说明取自插件清单，生成 `status=ready / run_count=0` 的持久节点，拖入本身不执行插件。
+  3. **手动运行与来源关联**：插件卡新增「运行插件」，复用 `POST /api/projects/{pid}/board/plugins/{plugin}/run`；请求可带 `source_id`，结果卡记录 `parent_id` 并自动排在来源节点右侧，来源节点累计运行次数和最近运行时间。重复运行生成新卡，旧结果不覆盖；旧插件面板继续走原有无来源模式。
+  4. **中英界面**：新增拖放、插件节点、待运行、运行结果等词条；运行次数使用独立文本节点，修复英文模式下与时间合并导致「已运行 N 次」漏译的问题；页脚与版本号升级到 v0.52.0。
+  5. **自检**：新增 4 项，覆盖统一资产清单中的插件、指定坐标建待运行节点、首次运行的来源连线与计数、二次运行保留两份独立结果；资产接口检查同步加入 `plugins`。
+- 验证：
+  1. 相关 Python 编译、JavaScript `node --check` 与 `git diff --check` 通过；`python -X utf8 -m studio.selftest` → **252/252 通过，失败 0 项**。
+  2. Chrome 实测：资产面板显示知识库 30 / 模板 0 / 技能 9 / 插件 1；拖入「建筑图纸交付清单」形成插件节点，点击两次运行后得到两张独立结果卡、两条 SVG 来源连线和「已运行 2 次」，控制台无错误。
+  3. 英文复验确认 `Plugin node / Run plugin / Ran 2 times / Plugin result (reference only)`，连线与两张结果卡保持完整；测试卡、临时服务和 `projects/selftest-downstream/` 自检残留均清理。
+- 备注：知识、模板、技能仍只形成参考卡；本轮未实现技能执行、模板自动套用、引用自动注入提示词，也不代表 M4 已完成。

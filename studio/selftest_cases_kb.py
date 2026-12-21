@@ -273,6 +273,34 @@ def part_board_plugins(ctx: Ctx) -> None:
     if bcid:
         code, bd_del = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{bcid}")
         check("插件结果卡片可删除", code == 200 and all(c.get("id") != bcid for c in bd_del.get("cards", [])), "")
+    code, assets = _req(base, "GET", "/api/board-assets")
+    plugin_asset = next((p for p in assets.get("plugins", []) if p.get("id") == "drawing-checklist"), None)
+    check("统一资产面板包含已启用且健康的插件", code == 200 and plugin_asset is not None, str(assets.get("error", "")))
+    code, made = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/reference", {
+        "kind": "plugin", "ref_id": "drawing-checklist", "title": "不可信标题", "text": "", "x": 730, "y": 460,
+    })
+    node = made.get("card") or {}
+    node_id = node.get("id", "")
+    check("插件可拖入指定位置形成待运行节点，名称取自插件清单",
+          code == 200 and node.get("type") == "reference" and node.get("ref_kind") == "plugin"
+          and node.get("status") == "ready" and node.get("run_count") == 0
+          and node.get("title") == (plugin_asset or {}).get("title") and node.get("x") == 730 and node.get("y") == 460,
+          str(made.get("error", "")))
+    code, run1 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/plugins/drawing-checklist/run", {"source_id": node_id})
+    result1 = run1.get("card") or {}
+    source1 = next((c for c in run1.get("cards", []) if c.get("id") == node_id), {})
+    check("插件节点运行后来源连线与运行次数完整",
+          code == 200 and result1.get("parent_id") == node_id and source1.get("run_count") == 1
+          and result1.get("x") == node.get("x", 0) + 340, str(run1.get("error", "")))
+    code, run2 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/plugins/drawing-checklist/run", {"source_id": node_id})
+    result2 = run2.get("card") or {}
+    source2 = next((c for c in run2.get("cards", []) if c.get("id") == node_id), {})
+    ids = {c.get("id") for c in run2.get("cards", [])}
+    check("重复运行保留两份独立结果，不覆盖旧结果",
+          code == 200 and result2.get("id") != result1.get("id") and result1.get("id") in ids
+          and result2.get("parent_id") == node_id and source2.get("run_count") == 2, str(run2.get("error", "")))
+    if node_id:
+        _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{node_id}")
 
 
 def part_models_cleanup(ctx: Ctx) -> None:

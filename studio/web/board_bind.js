@@ -6,6 +6,30 @@ import { focusCard } from "./board_flow.js";
 
 let selBound = false;
 
+async function runBoardPlugin(pluginId, sourceId = "") {
+  if (S.boardPluginBusy || !S.currentId) return;
+  S.boardPluginBusy = pluginId;
+  renderCollab();
+  try {
+    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/plugins/${encodeURIComponent(pluginId)}/run`, {
+      method: "POST", body: sourceId ? { source_id: sourceId } : {},
+    });
+    applyBoard(data);
+    S.boardPluginBusy = "";
+    renderCollab();
+    if (sourceId) {
+      focusCard((data.card || {}).id || sourceId);
+      toast("插件已运行，结果已连接到插件节点", "ok");
+    } else {
+      toast("插件已运行，结果卡片已放到画布下方（仅供参考）", "ok");
+    }
+  } catch (e) {
+    S.boardPluginBusy = "";
+    renderCollab();
+    toast(e.message, "bad");
+  }
+}
+
 function bindCollab() {
   const stage = $("#board-stage");
   // 命令条点“取消选择”时回到画布：清掉选中并重画描边（window 监听只绑一次）
@@ -148,22 +172,12 @@ function bindCollab() {
   });
   const assetsBtn = $("#btn-bd-assets");
   if (assetsBtn) assetsBtn.addEventListener("click", () => openAssets());
-  $$("[data-bd-plugin]").forEach((btn) => btn.addEventListener("click", async () => {
-    const pluginId = btn.dataset.bdPlugin;
-    if (S.boardPluginBusy || !S.currentId) return;
-    S.boardPluginBusy = pluginId;
-    renderCollab();
-    try {
-      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/plugins/${encodeURIComponent(pluginId)}/run`, { method: "POST", body: {} });
-      applyBoard(data);
-      S.boardPluginBusy = "";
-      renderCollab();
-      toast("插件已运行，结果卡片已放到画布下方（仅供参考）", "ok");
-    } catch (e) {
-      S.boardPluginBusy = "";
-      renderCollab();
-      toast(e.message, "bad");
-    }
+  $$("[data-bd-plugin]").forEach((btn) => btn.addEventListener("click", () => {
+    runBoardPlugin(btn.dataset.bdPlugin);
+  }));
+  $$("[data-bd-plugin-node]").forEach((btn) => btn.addEventListener("click", () => {
+    const card = (S.board || []).find((c) => c.id === btn.dataset.bdPluginNode);
+    if (card && card.ref_kind === "plugin") runBoardPlugin(card.ref_id, card.id);
   }));
   const addImgsBtn = $("#btn-bd-add-images");
   if (addImgsBtn) addImgsBtn.addEventListener("click", async () => {

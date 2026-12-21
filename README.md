@@ -4,17 +4,28 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：画布资产引用（v0.51.0，2026-12-22）
+## 当前阶段：资产拖入与插件节点（v0.52.0，2026-12-22）
 
-> **English brief** — The canvas tools now include an asset panel for knowledge, confirmed templates and skills. Each tab loads lightweight summaries, and one click creates a generic reference card on the current project board. Reference cards reuse the existing edit and delete actions; the plugin panel is unchanged. This is the first small M4 increment: it does not yet provide drag-and-drop, skill execution, or automatic injection into AI prompts.
+> **English brief** — Knowledge, confirmed templates, skills and enabled healthy plugins can now be dragged directly from the asset panel onto the canvas. A plugin becomes a persistent, manually triggered node: dropping it never executes anything. Each click on *Run plugin* creates a separate reference-only result card linked to its source node, while the node records its run count. Earlier results remain unchanged, and the legacy plugin panel is still available. Knowledge, templates and skills remain reference cards; this increment does not claim skill execution or completion of M4.
+
+本轮（v0.52.0）把「资产引用」升级为可拖入的画布入口，并让插件成为真正可手动运行的节点。
+
+- **四类资产直接拖入**：知识库、已确认模板、技能和已启用且健康的插件都可点击添加，也可拖到画布空白处；落点会按当前缩放和平移换算，面板每次展开都会刷新资产状态。
+- **插件节点手动运行**：插件拖入后只生成「待运行」节点，不会自动执行；用户点击「运行插件」才调用原有只读试运行接口，节点名称与说明以插件清单为准。
+- **结果独立且可追溯**：每次运行生成独立结果卡，通过 `parent_id` 连线到来源节点；节点记录运行次数和最近运行时间，重复运行不会覆盖旧结果，原插件面板保持可用。
+- **范围边界**：知识、模板、技能仍是参考卡，尚未实现技能执行、模板自动套用或引用自动注入 AI 提示词；本轮不代表 M4 已完成。
+- **验证**：全量自检 **252/252 通过**；Chrome 实测插件拖入、两次独立运行、两条来源连线、运行计数与英文界面均通过，控制台无错误。英文复验时拆分运行次数与时间文本节点，确保 “Ran 2 times” 完整翻译。
+
+## 上一阶段：画布资产引用（v0.51.0，2026-12-22）
+
+> **English brief** — The canvas tools include an asset panel for knowledge, confirmed templates and skills. Each tab loads lightweight summaries, and one click creates a generic reference card on the current project board. Reference cards reuse the existing edit and delete actions. This first M4 increment establishes the asset-to-card path without executing skills or injecting references into AI prompts.
 
 本轮（v0.51.0）打通「资产 → 画布参考卡」链路，让知识、已确认模板和技能可以先成为讨论中的可见参考。
 
-- **资产面板**：画布工具抽屉新增「资产引用」，分知识库、模板、技能三个标签；只读取标题、分类和摘要等轻量字段，模板仅列已确认项，已有插件面板保持不变。
+- **资产面板**：画布工具抽屉新增「资产引用」，分知识库、模板、技能三个标签；只读取标题、分类和摘要等轻量字段，模板仅列已确认项。
 - **通用引用卡**：点击「引用到画布」生成 `type="reference"` 卡片，记录来源类型、来源 id、标题与正文；直接复用画布现有编辑、保存和删除能力。
 - **接口**：新增 `GET /api/board-assets` 与 `POST /api/projects/{pid}/board/reference`；卡片仍保存在项目 `studio/board.json`，不调用模型、不修改正式成果。
-- **范围边界**：本轮是 M4 的第一小步，尚未实现真正拖拽、技能节点执行或把引用自动带入 AI 提示词，不代表 M4 已完成。
-- **验证**：全量自检 **248/248 通过**（新增资产引用 6 项）；Chrome 实测三个标签、知识与技能引用、引用卡编辑删除和英文界面均通过，控制台无脚本错误。实测中修正了复数标签 `skills / templates` 到接口单数类型 `skill / template` 的映射。
+- **验证**：全量自检 **248/248 通过**；Chrome 实测三个标签、知识与技能引用、引用卡编辑删除和英文界面均通过，控制台无脚本错误。
 
 ## 上一阶段：版本谱系与跨节点分支（v0.50.0，2026-12-21）
 

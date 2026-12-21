@@ -80,7 +80,7 @@ def part_board_assets(ctx: Ctx) -> None:
     print("4b-3. 资产面板：知识/模板/技能引用到画布")
     code, assets = _req(base, "GET", "/api/board-assets")
     check("资产列表接口可读取",
-          code == 200 and "knowledge" in assets and "templates" in assets and "skills" in assets,
+          code == 200 and all(k in assets for k in ("knowledge", "templates", "skills", "plugins")),
           str(assets.get("error", "")))
     kb_count = len(assets.get("knowledge") or [])
     check("知识条目列表非空（前面分区已导入）", kb_count > 0, f"knowledge={kb_count}")

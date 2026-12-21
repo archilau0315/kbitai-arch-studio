@@ -61,6 +61,7 @@ const exact = {
   "已从工作台撤回这条意见": "Opinion withdrawn from the workbench",
   "已加为“主创约束”，后续 AI 对话必须遵守": "Added as a design constraint; later AI chats must follow it",
   "插件已运行，结果卡片已放到画布下方（仅供参考）": "Plugin ran; the result card is below the canvas (reference only)",
+  "插件已运行，结果已连接到插件节点": "Plugin ran; the result is linked to its node",
   "请先选择要铺到画布的图片（可按住 Ctrl 多选）": "Choose images to lay out first (Ctrl to multi-select)",
   "请在意见框里补充您的具体意见，再点“添加意见卡并请 AI 回应”": "Add your specific comment in the box, then click “Add card and ask AI”",
   "请先写下您的意见或修改要求": "Please write your opinion or change request first",

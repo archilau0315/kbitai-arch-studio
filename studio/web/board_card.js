@@ -148,7 +148,7 @@ function pluginCard(c) {
 }
 
 function referenceCard(c) {
-  const kindLabel = { knowledge: "知识", template: "模板", skill: "技能" }[c.ref_kind] || "参考";
+  const kindLabel = { knowledge: "知识", template: "模板", skill: "技能", plugin: "插件" }[c.ref_kind] || "参考";
   const more = moreBox(c.id, `<button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>
     <button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
   let body = `<div class="bcard-text">${esc(c.text || "")}</div>`;
@@ -156,10 +156,13 @@ function referenceCard(c) {
     body = `<textarea class="textarea" data-bd-edit-text="${esc(c.id)}" maxlength="2500">${esc(c.text || "")}</textarea>
       <div class="bcard-actions"><button class="btn primary" data-bd-save="${esc(c.id)}">保存修改</button><button class="btn" data-bd-cancel="${esc(c.id)}">取消</button></div>`;
   }
-  const meta = [c.at ? esc(c.at) : ""].filter(Boolean).join(" · ");
+  const plugin = c.ref_kind === "plugin";
+  const runMeta = plugin ? `<span>${c.run_count ? `已运行 ${c.run_count} 次` : "待运行"}</span>` : "";
+  const meta = [runMeta, c.at ? esc(c.at) : ""].filter(Boolean).join(" · ");
+  const run = plugin ? `<button class="btn primary" data-bd-plugin-node="${esc(c.id)}" ${S.boardPluginBusy ? "disabled" : ""}>${S.boardPluginBusy === c.ref_id ? "运行中…" : "运行插件"}</button>` : "";
   return cardShell(c, "reference", "blue", c.label || "引用参考", meta,
     `<div class="bcard-title">${esc(c.title || "")}</div>` + body +
-    `<div class="bcard-actions"><span class="chip slate">${kindLabel}</span>${moreBtn(c.id, true)}</div>${more}`);
+    `<div class="bcard-actions">${run}<span class="chip slate">${kindLabel}</span>${moreBtn(c.id, true)}</div>${more}`);
 }
 
 function cardShell(c, kind, chipCls, labelText, meta, body, extraHead) {

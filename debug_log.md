@@ -331,3 +331,10 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
 - 变更：原文件一个 `parse_brief` 就占 568 行，读文件、抽数、推演、算指标、写 Markdown、CLI 全挤在一起。现按职责拆开：`brief_reader.py` 只负责把 md/txt/docx/json 读成纯文本；`brief_extract.py` 放文本小工具与六段抽取（项目名、硬指标原值、类型判定、目标/场地/功能分段、场地与气候、功能项）；`brief_derive.py` 放指标推演与功能归一化，并持有 `GROUND_H/UPPER_H/PARAPET_H` 常量；`brief_parser.py` 只剩编排 `parse_brief`、Markdown 输出与命令行入口。函数体按原文切片搬移，跨段变量改为显式参数与返回值，`assumptions/sources/derived/conflicts` 仍按原顺序就地追加，保证假设列表文字与顺序不变。
 - 验证：4 组文本（示例项目任务书、模板、最小任务书、自造高指标任务书）新旧 `parse_brief` 结果逐键比对全部一致；`arch.py parse` 跑通，生成 JSON 与仓库内 `projects/riverfront-creative-center/analysis/brief_analysis.json` 除 `parsed_at`/`input_file` 外完全一致；`compileall` 通过。
 - 备注：新增抽取规则加到 `brief_extract.py`，新增指标换算加到 `brief_derive.py`；`brief_parser.parse_brief` 的签名与返回结构未变，下游无需改动。
+
+### 43. 拆分 draw_plan.py（845 行）为底座 / 场地 / 楼层 / 图册四层
+- 时间：2026-12-21 10:05
+- 模块：`scripts/draw_plan.py`(130) + `plan_base.py`(142) + `plan_site.py`(316) + `plan_floors.py`(292)
+- 变更：按“画什么”拆开。`plan_base.py` 放米制坐标映射 `PlanMap`、四至文字缩写与 `scheme_spaces` 公共空间定位；`plan_site.py` 放场地底图与配景（周边环境、道路、红线退线、景观庭院、树木、阴影、屋面纹理、出入口、指北针）；`plan_floors.py` 放楼层平面（房间排布、家具、核心筒、屋面块、总尺寸）；`draw_plan.py` 只保留图册组装 `draw_floor_sheet`，并把旧名字全部重新导出，`draw_site` / `draw_service_plans` / `draw_axonometric` / `draw_diagrams` / `drawings` 的导入一行都不用改。
+- 验证：同一项目复制两份分别用拆分前后代码跑 `arch.py draw`，69 个 SVG 逐文件 MD5 比对 **0 处差异**，图纸与效果图错误 0 个（期间发现并修正 `plan_floors` 漏导入 `draw_shadow_rect`、`roof_pattern`，导致 8~10 张图报错，补齐后归零）。
+- 备注：新增平面配景画到 `plan_site.py`，房间与家具画到 `plan_floors.py`；跨模块共用函数从 `plan_site` 导入即可，不要在 `plan_floors` 里复制。

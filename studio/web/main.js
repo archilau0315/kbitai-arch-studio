@@ -5,9 +5,11 @@ import { applyShell } from "./i18n.js";
 import { bindNav, showPage } from "./nav.js";
 import { bindPalette } from "./palette.js";
 import { maybeStartOnboard } from "./onboard.js";
+import { initTheme } from "./theme.js";
 
 async function init() {
   applyShell();
+  initTheme();
   bindNav();
   bindPalette();
   bindBoardPointer();

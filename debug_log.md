@@ -509,3 +509,19 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   4. Playwright（本机 Edge，用 route 拦接口造数据）10 项全过：导入后撤回条显示“2 条”、toast 提示自动入库、自动入库条目有“AI 建议（待确认）”徽标；点“撤销本次入库”确认后撤回条消失、toast“已撤回 2 条”；英文模式显示 `2 entries added` / `Undo this import` / `AI suggestion (pending)`；无 JS 报错。
   5. `python -m studio.selftest` 162 项全部通过；测试写脏的 4 个 json 已 `git checkout --` 还原。
 - 备注：自动入库规则保守优先——规范条文截图固定低置信度，永远留草稿要求核对原文；图片草稿被自动入库后仍会挂缩略图，撤回时图片一并清理（复用 `delete_entry`）。撤回不恢复草稿（来源资料仍在，重新导入即可），规则集中在一个 59 行小模块里，后续要调阈值只改 `MIN_SUMMARY` / `MIN_TITLE`。
+
+### 58. P2 深色 / 高对比主题（顶栏一键切换）
+- 时间：2026-12-21 19:10
+- 模块：`studio/web/theme.js`（新增 59 行）、`studio/web/theme.css`（新增 286 行）、`studio/web/index.html`、`studio/web/main.js`、`studio/web/i18n_dict_shell.js`、`studio/web/i18n_dict_ux.js`、`studio/__init__.py`、`README.md`
+- 变更：
+  1. 新增 `studio/web/theme.js`：`ORDER = ["light","dark","contrast"]`，`apply()` 只改 `document.documentElement.dataset.theme` 并写 `localStorage["kbitai.theme"]`，`cycle()` 按顺序轮换，`syncBtn()` 把按钮文案同步为当前主题名（走 `t()`，英文界面显示 Light / Dark / High contrast）。点击用 `document` 上的事件委托：切语言时 `paintShell()` 会重画外壳，直接绑在按钮上的监听会丢，委托则不受影响；`kbitai:lang` 事件里再刷一次按钮文案。
+  2. 新增 `studio/web/theme.css`（不动 `styles.css`，浅色维持原样）：`[data-theme="dark"]` / `[data-theme="contrast"]` 两套变量（新增 `--soft` 次级面、`--field` 输入底、`--ink-2` 深灰字、`--warm-bg/line/ink` 暖色提示面），再按“面 → 状态 → 输入 → 文字 → 画布”分组覆盖硬编码的浅色组件；深色下主按钮文字改深色（浅橙底白字对比不足），`.btn.dark` 反相为白底深字；高对比下白底黑线、去阴影、焦点 3px 黑描边、有色提示面统一改白底黑字、侧栏纯黑。
+  3. `index.html` 多引一张 `theme.css`，顶栏在 `EN` 左边加 `#btn-theme`（`◐ 浅色` / `◑ 深色` / `◼ 高对比`，`title` 说明切换顺序）；`main.js` 在 `applyShell()` 之后调 `initTheme()`。
+  4. 中英词条：`i18n_dict_shell.js` 加“浅色 / 深色 / 高对比 / 切换主题：…”；侧栏版本行改为“深色 / 高对比主题 · v0.29.0”，`i18n_dict_ux.js` 对应词条同步；`studio/__init__.py` 升 `0.29.0`。
+  5. README 顶部改为 P2 完成（v0.29.0），补主题三项说明与新增模块清单。
+- 验证：
+  1. `node --check` 检查 `theme.js` / `main.js` / 两个词典通过；`theme.js` 59 行、`theme.css` 286 行，均 < 500。
+  2. Playwright（本机 Edge）点检：浅 → 深 → 高对比三次点击后 `data-theme`、`localStorage` 与按钮文案三者一致；刷新后仍停在原主题；切英文后按钮变 `◼ High contrast`，且再点仍能切到浅色（验证外壳重画后事件委托有效）。实测对比度：深色 workbench / kb / collab 的正文 13.9~15.9:1，高对比全部 21:1。
+  3. 逐页深色审计（`workbench`、`team`、`collab`、`kb`、`models`、`skills`、`plugins`，含带 9 个步骤的项目详情、工具抽屉、待我确认收件箱）：扫描所有可见元素的底色与文字色，浅色块 0 处、对比度 < 3.2 的文字 0 处；高对比同样 0 / 0。首轮审计发现 5 处（`.local-badge` 仍白底、`.role-avatar` 橙底白字、`.intent-del`、插件卡 `.bcard.plugin .bcard-head`、`.msg-image`），已逐条补掉后复测清零。
+  4. `python -m studio.selftest` 162 项全部通过；测试写脏的 4 个 json 已 `git checkout --` 还原。
+- 备注：主题只作用于界面外观，不改任何数据与流程；`theme.css` 全部用 `[data-theme=...]` 前缀，不带前缀时自然回落 `styles.css` 的浅色，所以旧浏览器或禁用 JS 时仍是原来的浅色界面。以后新增组件若用了硬编码浅色，在 `theme.css` 对应分组里补一条即可，不必改原样式表。

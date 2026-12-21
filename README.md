@@ -4,11 +4,11 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：交互瘦身 P2 进行中（v0.28.0，2026-12-21）
+## 当前阶段：交互瘦身 P2 完成（v0.29.0，2026-12-21）
 
-> **English brief** — P2 continues: importing material now lands complete cards straight in the knowledge library (marked “AI suggestion (pending)”) with a one-click undo, and only incomplete cards stay as drafts; drafts can be ticked in bulk and confirmed or deleted in one click. P1 below stays complete. Everything stays local-first.
+> **English brief** — P2 is complete. Imported material lands complete cards straight in the knowledge library (marked “AI suggestion (pending)”) with a one-click undo; incomplete cards stay as drafts and can be ticked in bulk. The interface now also ships three themes — light, dark and high contrast — switched from one top-bar button, remembered on this machine, and readable on every page. P1 below stays complete. Everything stays local-first.
 
-本轮 P2 落地两项：
+本轮 P2 落地三项：
 
 - **导入资料默认入库**：粘贴文字、选文件或整个文件夹导入后，够完整的卡片直接进知识库并标“AI 建议（待确认）”，不用再逐条确认；页面顶部出现“已自动入库 N 条 · 撤销本次入库”，点一下就能整批撤回。
 - **不够完整的留草稿**：置信度低（例如规范条文截图，需核对原文）或摘要/标题太短的卡片仍留作草稿，由您细看后再确认，不会悄悄进库。
@@ -16,6 +16,10 @@
 - **看得清这次处理哪几条**：被勾选的草稿整卡高亮（浅色底 + 左侧色条），不必担心误确认。
 - **单条出错不影响其他**：批量确认逐条复用单条逻辑，类别或标题为空的草稿只让该条失败，提示“已确认 N 条；M 条失败（多为类别或标题为空，请单独处理）”，其余照常入库。
 - 新增后端模块 `studio/kb_batch.py`（批量确认/删除草稿）、`studio/kb_auto.py`（自动入库规则与一键撤回）与接口 `POST /api/kb/drafts/confirm-batch`、`POST /api/kb/drafts/discard-batch`、`POST /api/kb/entries/revoke`；导入接口支持 `drafts_only: true` 的“只看草稿”谨慎模式；中英词条同步补进 `i18n_dict_kb.js`。
+- **深色 / 高对比主题**：顶栏新增 `◐` 一键切换“浅色 → 深色 → 高对比”，按钮直接显示当前主题名（英文界面下是 Light / Dark / High contrast），选择记在 `localStorage`（键 `kbitai.theme`），刷新、重开浏览器都保持；切语言后按钮依旧可点（事件委托，不依赖外壳重画）。
+- **深色不只换底色**：工作台步骤卡、任务日志、确认框、知识库草稿、AI 员工对话、协作画布卡片、模型 / 技能 / 插件 / 自检页逐类兜住——白底换面板色、米色提示底换深咖啡色、状态色（运行 / 待确认 / 完成 / 失败）各给一套深色配色，画布网格与分区框同样变暗，不会出现“深色里冒白块”。
+- **高对比照顾弱视与投屏**：白底黑框、去掉全部阴影、字重加深、键盘焦点加 3px 黑描边，主按钮反相为黑底白字，侧栏纯黑；正文对比度到 21:1，投屏或强光下也能看清。
+- 新增前端模块 `studio/web/theme.js`（59 行：读取记忆、循环切换、同步按钮文案）与 `studio/web/theme.css`（286 行：两套主题的变量与组件覆盖），`index.html` 多引一张样式表；`styles.css` 不动，浅色维持原样。
 
 P1 五项（v0.25.0 ~ v0.26.0）已完成，路径变化：
 

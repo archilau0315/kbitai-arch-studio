@@ -6,6 +6,7 @@
   <title>KbitAI Studio · AI 辅助设计工作室</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/theme.css" />
 </head>
 <body>
   <div class="app">
@@ -42,7 +43,7 @@
           </details>
         </div>
         <button class="btn ghost" id="btn-onboard" style="justify-content:center">新手引导（3 步）</button>
-        <div class="version">命令面板 + 导入自动入库 + 批量确认 · v0.28.0</div>
+        <div class="version">深色 / 高对比主题 · v0.29.0</div>
       </div>
     </aside>
 
@@ -58,6 +59,7 @@
             <span class="inbox-ico">◔</span>
             <span class="inbox-badge" id="inbox-count" style="display:none">0</span>
           </button>
+          <button class="btn ghost" id="btn-theme" title="切换主题：浅色 → 深色 → 高对比"><span class="theme-ico">◐</span><span class="theme-txt">浅色</span></button>
           <button class="btn ghost" id="btn-lang" title="Switch to English UI">EN</button>
           <span class="ai-badge term" title="AI 给出的结论；只有您点“确认”之后才会生效">AI 建议（待确认）</span>
           <span class="local-badge">仅本机运行</span>

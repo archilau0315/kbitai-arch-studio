@@ -14,6 +14,10 @@ const exact = {
   "正在加载工作室…": "Loading studio…",
   "返回内容无法解析": "Unreadable response",
   "切换到中文界面": "Switch to Chinese UI",
+  "切换主题：浅色 → 深色 → 高对比": "Switch theme: light → dark → high contrast",
+  "浅色": "Light",
+  "深色": "Dark",
+  "高对比": "High contrast",
 
   // ---------- 导航 ----------
   "工作台": "Workbench",

@@ -1,5 +1,7 @@
 // 公共底座：全局状态 S、页面文案、状态标签样式与接口/提示/标题工具。
 
+import { t } from "./i18n.js";
+
 const S = {
   page: "workbench",
   projects: [],
@@ -126,15 +128,15 @@ function toast(msg, type) {
   const box = $("#toasts");
   const el = document.createElement("div");
   el.className = "toast" + (type ? " " + type : "");
-  el.textContent = msg;
+  el.textContent = t(msg);
   box.appendChild(el);
   setTimeout(() => { el.remove(); }, 3600);
 }
 
 function setTitle() {
   const meta = PAGE_META[S.page] || PAGE_META.workbench;
-  $("#page-title").textContent = meta[0];
-  $("#page-subtitle").textContent = meta[1];
+  $("#page-title").textContent = t(meta[0]);
+  $("#page-subtitle").textContent = t(meta[1]);
   $$(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.page === S.page));
 }
 

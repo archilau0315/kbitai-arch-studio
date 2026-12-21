@@ -2,6 +2,7 @@
 
 import { $, $$, S, api, esc, formatChat, toast } from "./core.js";
 import { loadChat, loadIntents, loadMinutes, renderIntents } from "./data.js";
+import { tx } from "./i18n.js";
 
 // ---------- AI 员工与对话视图 ----------
 function renderMinutes() {
@@ -43,7 +44,7 @@ function renderMinutes() {
 function renderTeam() {
   const view = $("#view");
   if (!S.projects.length) {
-    view.innerHTML = `<div class="card"><div class="empty">还没有项目。请先到“工作台”新建项目（可载入示例任务书），再和 AI 员工讨论。</div></div>`;
+    view.innerHTML = tx(`<div class="card"><div class="empty">还没有项目。请先到“工作台”新建项目（可载入示例任务书），再和 AI 员工讨论。</div></div>`);
     return;
   }
   const project = S.projects.find((p) => p.id === S.currentId) || S.projects[0];
@@ -76,7 +77,7 @@ function renderTeam() {
     </div>`;
   }).join("") : `<div class="chat-empty">这是您和「${esc(activeRole.name)}」的讨论区。<br/>AI 会自动读取项目任务书要点和当前确认状态作为背景，只提建议；<b>是否采纳、是否修改，都由您决定。</b><br/>试试问：“结合当前指标，你建议我优先确认哪一步？”</div>`;
   const projOptions = S.projects.map((p) => `<option value="${esc(p.id)}" ${p.id === project.id ? "selected" : ""}>${esc(p.name)}</option>`).join("");
-  view.innerHTML = `
+  view.innerHTML = tx(`
     <div class="principle-banner" style="margin-top:0">
       <span>◆</span>
       <div><b>AI 员工只做辅助：</b>它们可以帮您分析、写建议、整理要点，但<b>不能替您做决定</b>。每条 AI 回复均标为“AI 建议（待确认）”；您认可后才可落实到项目中。</div>
@@ -115,7 +116,7 @@ function renderTeam() {
       </div>
       ${renderMinutes()}
       </div>
-    </div>`;
+    </div>`);
   bindTeam();
   const box = $("#chat-messages");
   if (box) box.scrollTop = box.scrollHeight;

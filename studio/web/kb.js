@@ -2,6 +2,7 @@
 
 import { $, S, api, esc, toast } from "./core.js";
 import { bindKb } from "./kb_bind.js";
+import { tx } from "./i18n.js";
 
 // ---------- 知识库视图 ----------
 async function loadKb() {
@@ -166,7 +167,7 @@ function renderKb() {
       </div>
     </div>`).join("") : `<div class="empty">没有匹配的知识条目。可以换个关键词，或点“清除筛选”。</div>`;
 
-  view.innerHTML = `
+  view.innerHTML = tx(`
     <div class="principle-banner" style="margin-top:0">
       <span>◆</span>
       <div><b>知识库是设计依据：</b>您可随时新增、修改、删除知识；导入资料时 AI 只生成“AI 建议（待确认）”卡片，您确认后才入库，也可以先手动修改。</div>
@@ -229,7 +230,7 @@ function renderKb() {
         </div>
         <div class="kb-list">${entriesHtml}</div>
       </div>
-    </div>`;
+    </div>`);
   bindKb();
 }
 

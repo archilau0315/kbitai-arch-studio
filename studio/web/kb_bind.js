@@ -1,6 +1,7 @@
 // 知识库交互：导入资料、批量确认、拖拽与删除。
 
 import { $, $$, S, api, toast } from "./core.js";
+import { t } from "./i18n.js";
 import { loadKb, renderKb } from "./kb.js";
 
 function bindKb() {
@@ -72,7 +73,7 @@ function bindKb() {
     const reader = new FileReader();
     reader.onload = async () => {
       S.kbExtractBusy = true;
-      S.kbImportMsg = `AI 正在看图整理：${file.name}`;
+      S.kbImportMsg = t(`AI 正在看图整理：${file.name}`);
       renderKb();
       try {
         const data = await api("/api/kb/drafts/from-image", {
@@ -81,7 +82,7 @@ function bindKb() {
         });
         S.kb = data;
         S.kbExtractBusy = false;
-        S.kbImportMsg = `已为图片“${file.name}”生成知识草稿（AI 建议，待您确认入库）`;
+        S.kbImportMsg = t(`已为图片“${file.name}”生成知识草稿（AI 建议，待您确认入库）`);
         renderKb();
         toast("已生成图片知识草稿（AI 建议，待您确认）", "ok");
       } catch (e) {
@@ -110,7 +111,7 @@ function bindKb() {
     }
     const folderId = (($("#kb-import-folder") || {}).value || "");
     S.kbExtractBusy = true;
-    S.kbImportMsg = `准备导入 ${files.length} 个文件…`;
+    S.kbImportMsg = t(`准备导入 ${files.length} 个文件…`);
     renderKb();
     const readDataUrl = (file) => new Promise((res, rej) => {
       const r = new FileReader();
@@ -129,7 +130,7 @@ function bindKb() {
     const fails = [];
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
-      S.kbImportMsg = `正在处理 ${i + 1}/${files.length}：${f.name}`;
+      S.kbImportMsg = t(`正在处理 ${i + 1}/${files.length}：${f.name}`);
       const st = $("#kb-import-status");
       if (st) st.textContent = S.kbImportMsg;
       try {
@@ -153,10 +154,14 @@ function bindKb() {
     }
     if (lastState) S.kb = lastState; else await loadKb();
     S.kbExtractBusy = false;
-    S.kbImportMsg = `文件夹导入完成：成功 ${okCount} 份${fails.length ? "，未处理 " + fails.length + " 份（" + fails.slice(0, 3).join("；") + "）" : ""}${skipped ? "；跳过不支持格式 " + skipped + " 个" : ""}。生成的都是“AI 建议（待确认）”草稿，请逐条确认入库。`;
+    S.kbImportMsg = t("文件夹导入完成：成功 {ok} 份{fails}{skipped}。生成的都是“AI 建议（待确认）”草稿，请逐条确认入库。", {
+      ok: okCount,
+      fails: fails.length ? t("，未处理 {n} 份（{list}）", { n: fails.length, list: fails.slice(0, 3).join("；") }) : "",
+      skipped: skipped ? t("；跳过不支持格式 {n} 个", { n: skipped }) : "",
+    });
     dirInput.value = "";
     renderKb();
-    toast(okCount ? `已生成 ${okCount} 份资料的知识草稿（AI 建议，待您确认）` : "没有成功整理出草稿，请看看提示", okCount ? "ok" : "bad");
+    toast(okCount ? t("已生成 {n} 份资料的知识草稿（AI 建议，待您确认）", { n: okCount }) : "没有成功整理出草稿，请看看提示", okCount ? "ok" : "bad");
   });
 
   const fileInput = $("#kb-import-file");

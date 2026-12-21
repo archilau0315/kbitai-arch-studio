@@ -2,6 +2,7 @@
 
 import { $, $$, S, api, esc, toast } from "./core.js";
 import { loadModels } from "./data.js";
+import { tx } from "./i18n.js";
 
 // ---------- 模型设置视图 ----------
 function renderModels() {
@@ -31,7 +32,7 @@ function renderModels() {
       ${res ? `<div class="model-result ${res.ok ? "ok" : "bad"}">${res.ok ? `连接成功（${res.latency_ms} ms）· 回复：${esc(res.reply || "—")}` : `连接失败：${esc(res.error)}`}</div>` : ""}
     </div>`;
   }).join("") : `<div class="empty">还没有配置模型。开发期可以先使用免费模型或本地模型（如 Ollama）；不配置也能用本地离线引擎出图，只是暂时没有 AI 对话与识图。</div>`;
-  view.innerHTML = `
+  view.innerHTML = tx(`
     <div class="card">
       <div class="card-head">
         <div><h3 class="card-title">添加模型来源</h3><p class="card-desc">支持 OpenAI 兼容接口：OpenRouter、各主流厂商的兼容地址、本地 Ollama（如 http://localhost:11434/v1）等。</p></div>
@@ -55,7 +56,7 @@ function renderModels() {
         <button class="btn" id="btn-reload-models">刷新</button>
       </div>
       <div class="model-list">${listHtml}</div>
-    </div>`;
+    </div>`);
   bindModelEvents();
 }
 

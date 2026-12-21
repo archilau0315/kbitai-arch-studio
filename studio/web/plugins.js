@@ -2,6 +2,7 @@
 
 import { $, $$, S, api, esc, toast } from "./core.js";
 import { runDoctor } from "./data.js";
+import { tx } from "./i18n.js";
 
 // ---------- 环境自检视图 ----------
 async function loadPlugins() {
@@ -39,7 +40,7 @@ function renderPlugins() {
     </div>`;
   }).join("") : `<div class="hint">plugins 目录里还没有插件。放入一个带 plugin.json 的插件文件夹后刷新本页即可。</div>`;
   const run = S.pluginRun;
-  $("#view").innerHTML = `
+  $("#view").innerHTML = tx(`
     <div class="card">
       <div class="card-head">
         <div>
@@ -60,7 +61,7 @@ function renderPlugins() {
       </div>
       ${run ? `<div class="hint" style="margin-bottom:6px">最近一次：${esc(run.plugin_name)} · 项目 ${esc(run.project_name || run.project_id)} · ${esc(run.at || "")}</div>
         <pre class="plugin-result">${esc(run.result)}</pre>` : `<div class="hint">还没有试运行结果。</div>`}
-    </div>`;
+    </div>`);
   bindPlugins();
 }
 
@@ -108,14 +109,14 @@ function bindPlugins() {
 function renderDoctor() {
   const view = $("#view");
   const d = S.doctor;
-  view.innerHTML = `<div class="card">
+  view.innerHTML = tx(`<div class="card">
     <div class="card-head">
       <div><h3 class="card-title">环境自检</h3><p class="card-desc">检查 Python、绘图组件、浏览器、视频工具、知识库与本机加密是否可用。</p></div>
       <button class="btn primary" id="btn-run-doctor" ${S.doctorLoading ? "disabled" : ""}>${S.doctorLoading ? "检查中…" : "重新检查"}</button>
     </div>
     <div class="doctor-pre" id="doctor-output">${d ? esc(d.text) : (S.doctorLoading ? "正在检查…" : "点击“重新检查”开始。")}</div>
     <p class="hint" style="margin-top:12px">说明：没有模型或断网时，本地绘图、视频、汇报仍可运行；AI 对话与识图需要配置模型。所有 AI 结论仍需您确认后才生效。</p>
-  </div>`;
+  </div>`);
   const btn = $("#btn-run-doctor");
   if (btn) btn.addEventListener("click", runDoctor);
 }

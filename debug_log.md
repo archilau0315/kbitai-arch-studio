@@ -397,3 +397,13 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   3. 前端：意见卡 meta 显示“工作台已确认：某步”；工作台确认后重新拉取 step-notes（`loadStepNotes`），避免残留过期意见。
 - 验证：`python -m studio.selftest` 156 项全过（新增 2 项：意见可交给当前待确认步骤、确认后自动标为已解决且清单清空）；`node --check` board.js / workbench.js / data.js 通过。
 - 备注：自检里用完的测试意见卡会立刻删除，保证后续“协作画布初始为空”的断言仍成立；闭环只在“确认”时触发，否决/失败不动卡片状态。
+
+### 51. 界面中英双语（英语界面 + 语言开关）
+- 时间：2026-12-21 18:55
+- 模块：`studio/web/i18n.js`（新建，96 行）、`studio/web/i18n_dict_shell.js`、`studio/web/i18n_dict_workbench.js`、`studio/web/i18n_dict_board.js`、`studio/web/i18n_dict_team.js`、`studio/web/i18n_dict_kb.js`、`studio/web/core.js`、`studio/web/main.js`、`studio/web/index.html`、`studio/web/workbench.js`、`studio/web/team.js`、`studio/web/models.js`、`studio/web/kb.js`、`studio/web/kb_bind.js`、`studio/web/skills.js`、`studio/web/plugins.js`、`studio/web/board.js`、`studio/web/board_zone.js`、`studio/__init__.py`（0.23.0）、`README.md`
+- 变更：
+  1. 新增双语引擎 `i18n.js`：`t(文本, 变量)` 纯文本翻译（整句 → 动态句式 → 原样回落，支持 `{name}` 占位）；`tx(html)` 把整段模板先解析成 DOM 再逐文本节点与 `placeholder/title/alt/value` 属性翻译后还原，各页面只改一行即可整页双语；`translateTree()` 就地翻译不重建元素，事件不受影响；`applyShell()` 处理品牌、导航、原则卡、徽标与页面标题；右上角“EN / 中文”按钮切换后写 `localStorage.kbitai.lang` 并刷新；`window.confirm` 也走同一词典。
+  2. 词典以中文原文为键，分 5 个模块（外壳/工作台/画布/AI 员工+模型/知识库+技能+插件），单文件 84~263 行；服务端下发的中文（9 个步骤名与说明、4 类状态标签、9 张角色卡职责与边界、8 个成果标签、5 种版式与 3 个预置模板、画布分区标题）全部收录，避免英文界面里夹生。
+  3. 页面接入：`workbench.js`、`team.js`、`models.js`、`kb.js`、`skills.js`、`plugins.js`、`board.js` 的 `innerHTML` 改走 `tx()`；`board_zone.js` 分区标题走 `t()`；`core.js` 的 `toast()` 与 `setTitle()` 走 `t()`；`kb_bind.js` 的导入进度提示走 `t()`（新增 `{n}`/`{list}` 占位）。
+- 验证：`node --check` 全部前端模块通过；`python -m studio.selftest` 156 项全过（版本号断言同步为 0.23.0）；浏览器点检：点“EN”后导航/工作台/画布/AI 员工/模型/知识库/技能/插件/自检九页均为英文，刷新保持英文，点“中文”完整还原，浏览器控制台无报错。
+- 备注：英文界面下 AI 回答、项目名、知识库正文、模型自定义名称、插件说明与服务端日志保持原语言（属于内容而非界面）；新增文案时把中英文成对写进对应 `i18n_dict_*.js` 即可，漏写只会回落中文、不会空白。

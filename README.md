@@ -4,9 +4,11 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：意见闭环（v0.22.0，2026-12-21）
+## 当前阶段：界面中英双语（v0.23.0，2026-12-21）
 
-> **English brief** — Stage 5 · Closing the loop: once you approve a workbench step, every canvas opinion that was handed to that step is marked “已解决” automatically (hinting who closed it), the step's note list is cleared, and the task log records how many opinions were closed.
+> **English brief** — The whole front end is now bilingual. A top-right “EN / 中文” button switches the interface at once and the choice is remembered (`localStorage.kbitai.lang`). Translations live in `studio/web/i18n.js` plus four dictionary modules keyed by the Chinese source text, so a missing key falls back to Chinese instead of a blank. AI output, user content and server log lines always keep their original language.
+
+上一阶段（v0.22.0）的意见闭环：工作台确认某一步后，交给该步的画布意见自动标为“已解决”，步骤的意见清单清空，任务日志记下关闭条数。
 
 主创设计师已确认“开工”。阶段 1（本地优先工作台底座 + 模型网关 + 分步确认）已用示例任务书完整跑通 9 个步骤并通过验证；同时启动阶段 2 第一批：AI 员工角色卡与对话。计划文档与对齐结论见：
 
@@ -33,6 +35,7 @@ python -m studio.selftest   # 当前自检 156 项，全部通过
 - **环境自检页**：检查 Python、Pillow、浏览器、ffmpeg、知识库、本机加密与模型配置状态。
 - **模块拆分**：`studio/` 下按路径、存储、加密、模型网关、项目、会话、技能、任务、服务、自检拆成小模块；入口为 `studio.py`。
 - **前端模块化（2026-12-21）**：`studio/web/` 由单个 2749 行 `app.js` 拆成 17 个 ES 模块，`index.html` 只加载 `main.js`：`core.js`（状态与公共工具）、`nav.js`（导航与页面切换）、`data.js`（数据加载）、`workbench.js` / `templates.js` / `refcards.js` / `aigen.js`（工作台、模板重排、解读卡、AI 生图）、`team.js`（AI 员工与纪要）、`kb.js` + `kb_bind.js`（知识库视图与交互）、`skills.js`、`plugins.js`、`models.js`、`board.js` + `board_bind.js` + `board_zone.js`（协作画布视图、交互、分区与侧栏）、`main.js`（入口）。单文件均 ≤392 行；静态服务已显式声明 `text/javascript`，确保浏览器能加载 ES 模块。
+- **界面中英双语（2026-12-21，v0.23.0）**：右上角“EN / 中文”一键切换，选择记在 `localStorage`，刷新后保持。新增 `studio/web/i18n.js`（`t()` 文本翻译、`tx()` 整段模板翻译、`applyShell()` 外壳翻译）与 5 个词典（`i18n_dict_shell.js` / `_workbench.js` / `_board.js` / `_team.js` / `_kb.js`）；词典以中文原文为键，缺词条时自动回落中文，不会出现空白。服务端下发的中文（步骤名、角色卡、成果标签、预置版式）同样收录，AI 回答、用户内容与运行日志保持原语言。
 - **端到端实测（2026-12-20）**：通过工作室接口从示例任务书跑完 9 步，5 个确认闸门（解读任务书 / 策略 / 主创讨论 / 方案与比选 / 汇报文件）逐一停下并确认，最终通过“交付完整性检查”：48 张图纸、15 张效果图、3 个视频、41 页 PPTX（70 个媒体）、HTML 成果页、7 泳道 56 卡片无限画布；实测后已清理临时测试项目。
 - **阶段 2 首批 · AI 员工**：新增“AI 员工”页面，内置 9 个岗位角色卡（主创助理、知识管理员、策划与运营、总图与城市设计、功能与空间、形态与立面、景观与生态、结构与成本、表达与汇报），每张卡写明职责、强项与“不替用户拍板”的边界；可选择项目与 AI 员工对话，自动带入任务书要点、成果与确认状态作为上下文；每条 AI 回复统一标“AI 建议（待确认）”并留痕在 `studio/chat.json`，不会自动改动任何成果。
 - **模型来源已接入本机（2026-12-21 更新）**：已通过“模型设置”保存 6 个来源，均实测连接成功——`OpenRouter · DeepSeek V4.1 Flash`（文本默认，`deepseek/deepseek-v4.1-flash-1214`）、`Agnes · 3.0 Pro`（文本备用，`https://apihub.agnes-ai.com/v1`）、`OpenRouter · Qwen4 识图`（看图默认，`qwen/qwen4-35b-a3b`，已用真实图片实测能正确描述画面）、`OpenRouter · Nemotron Super VL 识图`（免费看图备用）、`Agnes · 2.5 Flash 生图`（生成图片，`agnes-image-2.5-flash`，实测出图约十几秒）、`Agnes · 2.5 Flash 生视频`（生成视频，`agnes-video-2.5-flash`，720P；目前视频队列常满，接口只登记未做界面入口）。Google 直连 key 在本地区返回 HTTP 400 `User location is not supported for the API use`，Google 系模型经 OpenRouter 也返回 403 区域限制，故未接入；密钥只在本机用 Windows 系统加密保存在 `settings/models.json`（该目录不进 Git），界面仅显示尾号。默认模型上游限流时会自动切换备用模型（文本模型优先于看图备用模型）。已用真实模型实测“主创助理”对话，回复正常标注“AI 建议（待确认）”。

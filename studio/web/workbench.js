@@ -1,6 +1,7 @@
 // 工作台视图：项目列表、任务进度、9 步确认、成果清单与主创修改。
 
 import { $, $$, S, STEP_LABEL_CLASS, TASK_STATUS, api, esc, toast } from "./core.js";
+import { tx } from "./i18n.js";
 import { loadProjects, loadStepNotes, refreshProject, schedulePoll, selectProject } from "./data.js";
 import { bindTemplates, renderTemplatesCard } from "./templates.js";
 import { bindRefcards, renderRefcardsCard } from "./refcards.js";
@@ -12,7 +13,7 @@ function renderWorkbench() {
   const projectsHtml = renderProjectList();
   const newHtml = S.showNew ? renderNewProjectForm() : "";
   const detailHtml = S.project ? renderProjectDetail() : `<div class="card"><div class="empty">从左侧选择一个项目，或点击“新建项目”开始。<br/>项目里的每一步关键结论都会标为“AI 建议（待确认）”，需要您确认后才继续。</div></div>`;
-  view.innerHTML = `
+  view.innerHTML = tx(`
     <div class="work-grid">
       <div>
         <div class="card" style="padding:16px">
@@ -30,7 +31,7 @@ function renderWorkbench() {
         ${S.project ? renderTemplatesCard() : ""}
         ${S.project ? renderAigenCard() : ""}
       </div>
-    </div>`;
+    </div>`);
   bindWorkbenchEvents();
   if (S.task && S.task.events) scrollLog();
 }
@@ -185,7 +186,7 @@ async function openOverrideEditor(key) {
       modal.className = "modal-mask";
       document.body.appendChild(modal);
     }
-    modal.innerHTML = `<div class="modal-card">
+    modal.innerHTML = tx(`<div class="modal-card">
       <div class="card-head">
         <div>
           <h3 class="card-title">编辑 / 覆盖：${esc(it.title || key)}</h3>
@@ -199,7 +200,7 @@ async function openOverrideEditor(key) {
         ${it.has_override ? `<button class="btn" id="ov-revert">恢复 AI 原版</button>` : ""}
         <span class="hint">保存后状态变为“已确认（用户）”，成果预览会优先打开您的版本。</span>
       </div>
-    </div>`;
+    </div>`);
     modal.style.display = "flex";
     const close = () => { modal.style.display = "none"; };
     const btnClose = $("#ov-close"); if (btnClose) btnClose.addEventListener("click", close);

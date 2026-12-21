@@ -1,6 +1,7 @@
 // 技能清单与技能工厂：9 步流程、自定义技能生成。
 
 import { $, $$, S, api, esc, toast } from "./core.js";
+import { tx } from "./i18n.js";
 
 // ---------- 技能清单视图 ----------
 async function loadSkillFactory() {
@@ -147,7 +148,7 @@ function bindSkillFactory() {
 function renderSkills() {
   const view = $("#view");
   const list = S.skills || [];
-  view.innerHTML = `<div class="card">
+  view.innerHTML = tx(`<div class="card">
     <div class="card-head">
       <div><h3 class="card-title">大技能套小技能（${list.length} 个小步骤）</h3><p class="card-desc">当前由 V1 离线引擎执行，不需要模型也能跑通；带 ◆ 的是必须由您确认后才能继续的关键步骤。</p></div>
     </div>
@@ -163,7 +164,7 @@ function renderSkills() {
           <span class="chip gray">${s.needs_model ? "需模型" : "本地离线引擎"}</span>
         </div>
       </div>`).join("") + `</div>
-  </div>` + renderSkillFactory();
+  </div>` + tx(renderSkillFactory()));
   bindSkillFactory();
 }
 

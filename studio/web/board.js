@@ -1,6 +1,7 @@
 // 协作画布：卡片渲染、连线、缩放与提问。
 
 import { $, $$, S, api, esc, toast } from "./core.js";
+import { tx } from "./i18n.js";
 import { bindCollab } from "./board_bind.js";
 import { boardSideHtml, renderZones } from "./board_zone.js";
 
@@ -154,7 +155,7 @@ function renderBoardCard(c) {
 function renderCollab() {
   const view = $("#view");
   if (!S.projects.length) {
-    view.innerHTML = `<div class="card"><div class="empty">还没有项目。请先到“工作台”新建项目（可载入示例任务书），再来协作画布提意见。</div></div>`;
+    view.innerHTML = tx(`<div class="card"><div class="empty">还没有项目。请先到“工作台”新建项目（可载入示例任务书），再来协作画布提意见。</div></div>`);
     return;
   }
   const project = S.projects.find((p) => p.id === S.currentId) || S.projects[0];
@@ -174,7 +175,7 @@ function renderCollab() {
     ? `<span class="chip blue">已关联：${esc(refTitle)}</span><button class="btn" data-bd-ref-clear="1">取消关联</button>`
     : `<span class="hint">选中后，AI 回应会自动带上这张图/这份成果的信息。</span>`;
   const emptyHtml = cards.length ? "" : `<div class="board-empty">画布还是空的。<br/>在上方写下一条意见或修改要求，添加后会生成一张“用户提出”意见卡；<br/>再点卡片上的“请 AI 回应”，AI 员工会按项目背景给出“AI 建议（待确认）”，您可随时修改、确认或删除。</div>`;
-  view.innerHTML = `
+  view.innerHTML = tx(`
     <div class="principle-banner" style="margin-top:0">
       <span>◆</span>
       <div><b>画布由您主导：</b>您可以在任意位置提意见、调需求、补约束；AI 只负责回应与执行建议，所有回复标为“AI 建议（待确认）”，需您确认后才生效，也不会自动改动任何正式成果。</div>
@@ -238,7 +239,7 @@ function renderCollab() {
         ${emptyHtml}
       </div>
     </div>
-    <p class="hint" style="margin-top:8px">说明：您可以在画布上铺开项目图纸/效果图，在旁边写意见，再请 AI 员工回应；所有内容都可随时拖动、修改、确认或删除，AI 只提建议、不替您拍板。您点“确认采用”的 AI 回应会自动带入后续 AI 对话（必须遵守）；删掉或取消确认后不再带入。</p>`;
+    <p class="hint" style="margin-top:8px">说明：您可以在画布上铺开项目图纸/效果图，在旁边写意见，再请 AI 员工回应；所有内容都可随时拖动、修改、确认或删除，AI 只提建议、不替您拍板。您点“确认采用”的 AI 回应会自动带入后续 AI 对话（必须遵守）；删掉或取消确认后不再带入。</p>`);
   applyBoardView();
   renderZones();
   drawBoardLines();

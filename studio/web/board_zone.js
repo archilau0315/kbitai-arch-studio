@@ -1,6 +1,7 @@
 // 画布分区背景 + 右侧「步骤进度 / 待确认事项」面板。
 
 import { $, S, esc } from "./core.js";
+import { t, tx } from "./i18n.js";
 
 function toneOf(key) {
   if (key === "A") return "a";
@@ -12,7 +13,7 @@ function toneOf(key) {
 function renderZones() {
   const box = $("#board-zones");
   if (!box) return;
-  box.innerHTML = (S.boardZones || []).map((z) => `<div class="bzone ${toneOf(z.key)}" style="left:${Number(z.x) || 0}px;top:${Number(z.y) || 0}px;width:${Number(z.w) || 0}px;height:${Number(z.h) || 0}px"><span class="bzone-head">${esc(z.title)} · ${Number(z.count) || 0} 张</span></div>`).join("");
+  box.innerHTML = tx((S.boardZones || []).map((z) => `<div class="bzone ${toneOf(z.key)}" style="left:${Number(z.x) || 0}px;top:${Number(z.y) || 0}px;width:${Number(z.w) || 0}px;height:${Number(z.h) || 0}px"><span class="bzone-head">${esc(t(z.title))} · ${Number(z.count) || 0} 张</span></div>`).join(""));
 }
 
 const STEP_TONE = { confirmed: "ok", pending: "wait", rejected: "bad", failed: "bad", cancelled: "idle", not_started: "idle" };

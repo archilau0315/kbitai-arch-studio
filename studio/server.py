@@ -263,6 +263,13 @@ class StudioHandler(BaseHTTPRequestHandler):
                 body = self._body()
                 return self._json({"ok": True, **board_output.add_output_card(
                     parts[1], str(body.get("key") or ""), body.get("x"), body.get("y"))})
+        if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "outputs" \
+                and parts[5] == "export" and method == "GET":
+            name = ""
+            for pair in urlparse(self.path).query.split("&"):
+                if pair.startswith("name="):
+                    name = unquote(pair[5:])
+            return self._json({"ok": True, **board_output.export_html(parts[1], parts[4], name)})
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "reference" and method == "POST":
             body = self._body()
             return self._json({"ok": True, **board.add_reference_card(

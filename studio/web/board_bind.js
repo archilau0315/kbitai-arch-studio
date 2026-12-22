@@ -237,6 +237,44 @@ function bindCollab() {
     location.hash = "#workbench";
     toast("已打开工作台的成果编辑框，改完保存即可；画布原件不会被改写", "ok");
   }));
+  // 成果导出：后端把当前版本转成单文件 HTML，前端直接下载，不另存项目文件
+  $$("[data-bd-output-export]").forEach((btn) => btn.addEventListener("click", async () => {
+    const key = btn.dataset.bdOutputExport;
+    if (!S.currentId || !key) return;
+    btn.disabled = true;
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/outputs/${encodeURIComponent(key)}/export`);
+      const url = URL.createObjectURL(new Blob([data.html || ""], { type: "text/html;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = data.filename || `${key}.html`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      btn.disabled = false;
+      toast("已导出当前版本 HTML，可直接打开或发给别人", "ok");
+    } catch (e) {
+      btn.disabled = false;
+      toast(e.message, "bad");
+    }
+  }));
+  // 成果历史清单：调用既有覆盖历史接口，条目直接打开对应历史文件
+  $$("[data-bd-output-history]").forEach((btn) => btn.addEventListener("click", async () => {
+    const card = (S.board || []).find((c) => c.id === btn.dataset.bdOutputHistory);
+    if (!card || !S.currentId) return;
+    if (S.boardHistOpen[card.id] && S.boardOutputHist[card.ref_id]) {
+      delete S.boardHistOpen[card.id];
+      renderCollab();
+      return;
+    }
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/overrides/${encodeURIComponent(card.ref_id)}/history`);
+      S.boardOutputHist[card.ref_id] = data.items || [];
+      S.boardHistOpen[card.id] = true;
+      renderCollab();
+    } catch (e) { toast(e.message, "bad"); }
+  }));
   const addImgsBtn = $("#btn-bd-add-images");
   if (addImgsBtn) addImgsBtn.addEventListener("click", async () => {
     const sel = $("#bd-assets");

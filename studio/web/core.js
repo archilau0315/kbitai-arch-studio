@@ -95,6 +95,8 @@ const S = {
   boardSkillBusy: "",
   wbPendingOverride: "",
   boardOutputs: [],
+  boardHistOpen: {},
+  boardOutputHist: {},
   doctor: null,
   doctorLoading: false,
   backups: [],

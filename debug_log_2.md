@@ -64,3 +64,22 @@
   3. 第二次保存后节点显示「有历史版本」，编辑器历史区出现 1 个可载入入口；英文界面显示 `Edit in workbench / Confirmed (user) / History available / Open output` 与完整说明，控制台无错误。
   4. 临时项目 `chrome-output-edit`、验收脚本与截图目录均已清理。
 - 备注：本轮只提供编辑与历史入口，不提供画布内直接编辑、版本并排对比或批量恢复；M4 尚未完成。
+
+### 92. 成果导出与历史清单（v0.58.0，M4 第八小步）
+- 时间：2026-12-22 09:05
+- 模块：`studio/board_output.py`、`studio/server.py`、`studio/selftest_cases_lineage.py`、`studio/web/{board_card.js,board_bind.js,core.js,i18n_dict_ask.js,index.html}`、`studio/__init__.py`、`README.md`
+- 变更：
+  1. **单文件 HTML 导出**：`board_output.export_html()` 读取当前版本或指定历史版本，用 `md_to_html()` 转换标题、列表、引用、分隔线与行内标记，输出自带样式的完整 HTML 文档，不写任何项目文件。
+  2. **接口**：新增 `GET /api/projects/{pid}/board/outputs/{key}/export?name=<历史版本>`，返回文件名、来源（用户版本 / AI 原文 / 历史版本）与 HTML 文本；仅文字成果可导出，其余返回「这个成果不支持导出」。
+  3. **前端下载**：`board_bind.js` 取回 HTML 后用 Blob + 临时链接触发浏览器下载，文件名沿用后端返回；期间禁用按钮防重复点击。
+  4. **历史清单**：成果卡更多菜单新增「导出 HTML」「历史清单」，历史展开区直接调用既有覆盖历史接口，条目链接到对应 `overrides_history` 文件，展开与收起不离开画布。
+  5. **中英界面**：新增导出、历史清单、收起历史与导出提示词条，版本升级到 v0.58.0。
+  6. **自检**：`part_board_output()` 增加 3 项，覆盖当前版本导出（文件名、来源、正文）、历史版本单独导出、不支持的成果拒绝导出。
+- 问题与处理：
+  1. 首次 Chrome 脚本切英文后用 `innerText` 判断导出按钮，因更多菜单处于收起状态而失败；改为按按钮可见性判断并按需展开更多菜单，复跑通过，业务代码未改。
+- 验证：
+  1. `py_compile` 与 4 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **294/294 通过，失败 0 项**（较上轮 +3）。
+  2. Chrome 中文实测：更多菜单导出下载 `strategy_md.html`，开头为 `<!doctype html>`，正文含当前用户版本「用户版本二 / 双首层」，标题与列表转换正确。
+  3. 「历史清单」展开后出现指向 `/studio/overrides_history/strategy_md/*.md` 的条目，按钮变为「收起历史」，再次点击收起。
+  4. Chrome 英文界面显示 `Export HTML`、`Version list`，导出文件名与内容一致，控制台无错误；临时项目 `chrome-output-export`、脚本与下载文件均已清理。
+- 备注：本轮只有文字成果可导出 HTML，不含 PDF、批量导出或版本差异对比；M4 尚未完成。

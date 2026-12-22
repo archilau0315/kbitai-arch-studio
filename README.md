@@ -4,7 +4,20 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：成果编辑与历史入口（v0.57.0，2026-12-22）
+## 当前阶段：成果导出与历史清单（v0.58.0，2026-12-22）
+
+> **English brief** — Output nodes now carry *Export HTML* and *Version list* in the card menu. Export turns the current version (or a chosen history entry) into a self-contained HTML file downloaded straight from the browser, built by a small Markdown subset converter on the backend, so no project file is written. Version list reuses the existing override-history API and links each entry to its history file. Read-only outputs (web pages, PPTX, images) refuse export with a clear message. No model is called and this increment does not claim M4 completion.
+
+本轮（v0.58.0）让成果节点不止能看，还能带走：导出一份文件，或翻出旧版本。
+
+- **一键导出 HTML**：节点更多菜单里「导出 HTML」把当前版本转成自带样式的单文件网页并直接下载，浏览器下载、不在项目里另存文件；文字成果的标题、列表、引用、行内代码都能正确呈现。
+- **历史清单就地展开**：「历史清单」调用既有覆盖历史接口，列出每一版的保存时间，点开即看对应历史文件；再点一次收起，不打断画布。
+- **可用版本可导出**：导出支持指定历史版本，文件名自动带上版本号，便于对外发送或留档。
+- **只读成果不导出**：网页、PPTX、图片等非文字成果没有可转换正文，会明确提示「这个成果不支持导出」，不会生成空文件。
+- **范围边界**：不含 PDF 导出、批量导出或版本对比，也不代表 M4 完成。
+- **验证**：全量自检 **294/294 通过**，新增 3 项（当前版本导出、历史版本导出、不支持成果拒绝导出）；Chrome 实测下载 `strategy_md.html` 且内容为用户当前版本、历史清单展开与收起、英文界面一致，控制台无错误。临时项目、脚本与服务均已清理。
+
+## 上一阶段：成果编辑与历史入口（v0.57.0，2026-12-22）
 
 > **English brief** — Editable text outputs on the canvas now carry an *Edit in workbench* entry. Clicking it opens the workbench and automatically loads that output into the existing override editor, where both editing and version history already live, so no second editor was built. After saving, the node reflects live state: it shows *Confirmed (user)*, opens the user version instead of the original, and shows *History available* once older versions exist. Output nodes remain read-only on the canvas and never rewrite project files. No model is called and this increment does not claim M4 completion.
 
@@ -426,7 +439,7 @@ P1 五项（v0.25.0 ~ v0.26.0）已完成，路径变化：
 ```powershell
 python studio.py            # 自动打开浏览器，默认 http://127.0.0.1:8765/
 python studio.py --port 8766 --no-browser
-python -m studio.selftest   # 当前自检 291 项，全部通过
+python -m studio.selftest   # 当前自检 294 项，全部通过
 ```
 
 备份与恢复在页面里操作：侧栏“更多 → 环境自检 → 数据备份与恢复”，点“立即备份”即可；备份文件在工作区 `backups/`（不进 Git，保留最近 10 份），恢复前会自动再做一份安全备份。
@@ -437,7 +450,7 @@ python -m studio.selftest   # 当前自检 291 项，全部通过
 - **分步执行与确认闸门**：把 V1 全流程登记成 9 个小步骤；其中解读任务书、设计策略、主创讨论、方案与比选、汇报文件 5 个关键步骤完成后会停下来等待确认。全部 AI 结论先标“AI 建议（待确认）”，用户点确认后才继续并变为“已确认（用户）”；可填写确认意见、否决并停止、或中途停止任务。
 - **模型设置**：支持 OpenAI 兼容接口（OpenRouter、主流厂商兼容地址、本地 Ollama 等）；API Key 用 Windows 系统加密（DPAPI）保存在本机 `settings/`（不进 Git），界面只显示尾号；支持测试连接、设为默认、删除。断网或无模型时仍可用 V1 离线引擎出图。
 - **环境自检页**：检查 Python、Pillow、浏览器、ffmpeg、知识库、本机加密与模型配置状态。
-- **模块拆分**：`studio/` 下按路径、存储、加密、模型网关、项目、会话、技能、任务、服务、自检拆成小模块；入口为 `studio.py`。备份与恢复在 `studio/backup.py`，网页取正文在 `studio/webimport.py`，重复导入判断在 `studio/kbdedupe.py`，文字成果的人工覆盖与历史版本在 `studio/overrides.py`；统一输入的本地路由在 `studio/router.py`，配套回归语料在 `studio/router_corpus.py`；画布模板节点与真实排版记录同步在 `studio/board_template.py`，技能节点的手动单步运行入口在 `studio/board_skill.py`，成果只读节点在 `studio/board_output.py`。
+- **模块拆分**：`studio/` 下按路径、存储、加密、模型网关、项目、会话、技能、任务、服务、自检拆成小模块；入口为 `studio.py`。备份与恢复在 `studio/backup.py`，网页取正文在 `studio/webimport.py`，重复导入判断在 `studio/kbdedupe.py`，文字成果的人工覆盖与历史版本在 `studio/overrides.py`；统一输入的本地路由在 `studio/router.py`，配套回归语料在 `studio/router_corpus.py`；画布模板节点与真实排版记录同步在 `studio/board_template.py`，技能节点的手动单步运行入口在 `studio/board_skill.py`，成果只读节点与导出在 `studio/board_output.py`。
 - **前端模块化（2026-12-21）**：`studio/web/` 由单个 2749 行 `app.js` 拆成多个 ES 模块，`index.html` 只加载 `main.js`：`core.js`（状态与公共工具）、`ask.js`（统一输入与动作调度）、`nav.js`（导航与页面切换）、`data.js`（数据加载）、`theme.js`（浅色 / 深色 / 高对比切换与记忆）、`workbench.js` / `templates.js` / `refcards.js` / `aigen.js`（工作台、模板重排、解读卡、AI 生图）、`team.js`（AI 员工与纪要）、`kb.js` + `kb_bind.js`（知识库视图与交互）、`skills.js`、`plugins.js`、`models.js`、`board.js` + `board_bind.js` + `board_zone.js` + `board_card.js` + `board_compare.js` + `board_lineage.js` + `board_assets.js`（协作画布视图、交互、分区与侧栏、卡片分层渲染、并排比较、版本谱系、资产引用）、`palette.js`（命令面板）、`main.js`（入口）；样式拆出 `theme.css`（主题变量与覆盖）。单文件均 ≤500 行；静态服务已显式声明 `text/javascript`，确保浏览器能加载 ES 模块。
 - **界面中英双语（2026-12-21，v0.23.0）**：右上角“EN / 中文”一键切换，选择记在 `localStorage`，刷新后保持。新增 `studio/web/i18n.js`（`t()` 文本翻译、`tx()` 整段模板翻译、`applyShell()` 外壳翻译）与 7 个词典（`i18n_dict_shell.js` / `_workbench.js` / `_board.js` / `_team.js` / `_kb.js` / `_ux.js` / `_ask.js`）；词典以中文原文为键，缺词条时自动回落中文，不会出现空白。服务端下发的中文（步骤名、角色卡、成果标签、预置版式）同样收录，AI 回答、用户内容与运行日志保持原语言。
 - **端到端实测（2026-12-20）**：通过工作室接口从示例任务书跑完 9 步，5 个确认闸门（解读任务书 / 策略 / 主创讨论 / 方案与比选 / 汇报文件）逐一停下并确认，最终通过“交付完整性检查”：48 张图纸、15 张效果图、3 个视频、41 页 PPTX（70 个媒体）、HTML 成果页、7 泳道 56 卡片无限画布；实测后已清理临时测试项目。

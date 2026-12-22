@@ -363,4 +363,22 @@ def part_board_output(ctx: Ctx) -> None:
           live.get("overridden") is True and live.get("history_count") == 1
           and "/studio/overrides/" in str(live.get("url") or ""),
           f"overridden={live.get('overridden')} history={live.get('history_count')} url={live.get('url')}")
+
+    code, exported = _req(base, "GET", f"/api/projects/{OUTPUT_PROJECT}/board/outputs/strategy_md/export")
+    page = str(exported.get("html") or "")
+    check("成果可导出为单文件 HTML",
+          code == 200 and exported.get("filename") == "strategy_md.html"
+          and exported.get("source") == "user" and "<h1>" in page and "覆盖第二版" in page,
+          f"filename={exported.get('filename')} source={exported.get('source')}")
+
+    _, hist = _req(base, "GET", f"/api/projects/{OUTPUT_PROJECT}/overrides/strategy_md/history")
+    name = ((hist.get("items") or [{}])[0] or {}).get("name", "")
+    code, hist_export = _req(base, "GET", f"/api/projects/{OUTPUT_PROJECT}/board/outputs/strategy_md/export?name={name}")
+    check("历史版本可单独导出",
+          code == 200 and "覆盖第一版" in str(hist_export.get("html") or "")
+          and name and name in str(hist_export.get("filename") or ""),
+          f"name={name} filename={hist_export.get('filename')}")
+
+    code, noexp = _req(base, "GET", f"/api/projects/{OUTPUT_PROJECT}/board/outputs/not-exist/export")
+    check("不支持的成果拒绝导出", code == 400 and "不支持导出" in noexp.get("error", ""), str(noexp.get("error", "")))
     _req(base, "DELETE", f"/api/projects/{OUTPUT_PROJECT}")

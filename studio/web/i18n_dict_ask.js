@@ -44,6 +44,7 @@ const exact = {
   "技能节点手动单步运行 · v0.55.0": "Manually run one skill-node step · v0.55.0",
   "成果节点挂上画布 · v0.56.0": "Project outputs on the canvas · v0.56.0",
   "成果编辑与历史入口 · v0.57.0": "Output editing and history entry · v0.57.0",
+  "成果导出与历史清单 · v0.58.0": "Export outputs and list versions · v0.58.0",
   // ---- 选中感知命令条 / selection-aware command bar ----
   "已选中：": "Selected: ",
   "问这张": "Ask about this",
@@ -201,6 +202,10 @@ const exact = {
   "只读成果节点，打开查看原始文件；画布不会修改它；文字编辑与历史版本在工作台完成": "Read-only output node. Open it to view the original file; the canvas never modifies it. Edit text and review history in the workbench.",
   "去工作台编辑": "Edit in workbench",
   "有历史版本": "History available",
+  "导出 HTML": "Export HTML",
+  "历史清单": "Version list",
+  "收起历史": "Hide versions",
+  "已导出当前版本 HTML，可直接打开或发给别人": "Current version exported as HTML; open it or share it directly.",
   "已打开工作台的成果编辑框，改完保存即可；画布原件不会被改写": "The workbench editor is open. Save your changes there; canvas files are never rewritten.",
   "拖入知识、模板、成果、技能或插件；模板、技能与插件可手动运行": "Drag in knowledge, templates, outputs, skills or plugins; templates, skills and plugins can be run manually",
   // 采纳后交给工作台

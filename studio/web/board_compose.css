@@ -61,3 +61,34 @@
 
 .bcompose-foot .hint { flex: 1; font-size: 11px; line-height: 1.45; color: var(--muted); }
 .bcompose-foot .btn { flex: none; }
+
+.bcompose-region {
+  margin: -2px 0 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ---------- 圈选图纸局部批注 ---------- */
+
+.bcard-pick { position: relative; cursor: crosshair; }
+.bcard-pick img { cursor: crosshair; user-select: none; }
+
+.bcard-pick-box {
+  position: absolute;
+  display: none;
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  background: rgba(201, 167, 134, 0.18);
+  pointer-events: none;
+}
+
+.bcard-region { margin: 8px 0 2px; }
+
+.bcard-region-img {
+  width: 100%;
+  height: 110px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background-repeat: no-repeat;
+  background-color: var(--panel);
+}

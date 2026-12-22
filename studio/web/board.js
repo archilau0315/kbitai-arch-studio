@@ -11,6 +11,7 @@ import { bindGroups, boardBatchHtml, groupLayerHtml } from "./board_group.js";
 import { bindMini, boardMiniHtml } from "./board_minimap.js";
 import { bindCompare, boardCompareHtml } from "./board_compare.js";
 import { bindCompose, boardComposeHtml } from "./board_compose.js";
+import { bindRegion } from "./board_region.js";
 import { boardSideHtml, renderZones } from "./board_zone.js";
 import { loadStepRuns, selectProject } from "./data.js";
 import { createAndStart, renderNewProjectForm, sampleRun } from "./workbench.js";
@@ -270,6 +271,7 @@ function renderCollab() {
   bindProjectEntry();
   bindCollab();
   bindCompose(renderCollab);
+  bindRegion(renderCollab);
   bindFlow(renderCollab);
   bindGroups(renderCollab);
   bindCompare(renderCollab);

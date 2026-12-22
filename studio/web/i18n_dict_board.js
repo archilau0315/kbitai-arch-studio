@@ -218,6 +218,15 @@ const exact = {
   "保存中…": "Saving…",
   "已在原位置生成意见卡": "Opinion card created where you clicked",
   "已在原位置生成意见卡，并记为长期约束（AI 后续必须遵守）": "Opinion card created where you clicked and saved as a standing constraint (AI must follow it later)",
+  // ---------- 圈选图纸局部批注 ----------
+  "圈选批注": "Annotate a region",
+  "取消圈选": "Cancel",
+  "在图上拖出要圈的区域": "Drag on the image to pick a region",
+  "请在图上拖出要圈的区域": "Drag on the image to pick a region",
+  "圈得太小，请拖出稍大一点的区域": "That region is too small — drag a larger one",
+  "已把这条意见圈注到图上的这块区域": "Opinion saved and anchored to that part of the image",
+  "圈注：": "Annotated: ",
+  "已圈选：": "Region picked: ",
 };
 
 const patterns = [
@@ -255,6 +264,8 @@ const patterns = [
   [/^已选 (\d+) 张卡片$/, "$1 cards selected"],
   [/^(\d+) 张$/, "$1 cards"],
   [/^分组 (\d+)$/, "Group $1"],
+  [/^([左中右])([上中下])区域 · 宽 (\d+)% × 高 (\d+)%$/, (m, hx, vy, w, h) =>
+    `${({ "左": "left", "中": "center", "右": "right" })[hx]}-${({ "上": "top", "中": "middle", "下": "bottom" })[vy]} area · ${w}% wide × ${h}% tall`],
 ];
 
 export default { exact, patterns };

@@ -79,6 +79,7 @@ const S = {
   boardRefOpen: false,
   boardCompose: null,
   boardComposeBusy: false,
+  boardRegion: null,
   boardTools: false,
   boardPro: false,
   boardMore: {},

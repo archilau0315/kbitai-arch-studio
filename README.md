@@ -4,7 +4,21 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：M5 起步 · 画布就地提意见（v0.63.0，2026-12-22）
+## 当前阶段：M5 · 圈选图纸局部批注（v0.64.0，2026-12-22）
+
+> **English brief** — You can now annotate a specific part of a drawing instead of the whole image. On any image card press *Annotate a region*, drag a rectangle on the picture, and the opinion composer opens beside it with the picked area already attached. The region is stored on the opinion card as relative coordinates, so it keeps its meaning at any zoom, and the card shows a cropped preview plus a plain-language locator such as "upper-left area · 30% wide × 20% tall". Region opinions feed the AI only with that area: the reply prompt is restricted to it, a standing constraint keeps the locator in its text, and dispatching to a workbench step writes the locator into the requirement list. Out-of-range, too-small or orphan regions are rejected before any card is created. No project file is modified. All 334 self-check cases pass; browser automation was unavailable again, so the UI was verified through static-asset checks and API replay.
+
+本轮（v0.64.0）接着 M5：意见不再只能说"这张图"，可以说"这张图的这一块"。
+
+- **在图上圈**：图片卡（成果图、参考解读卡）新增「圈选批注」，点一下进入圈选态，在图上拖出矩形；松手后意见气泡开在图片右侧，已圈的区域直接带在气泡上。
+- **区域看得见**：意见卡会显示这一块的裁剪预览，并写出人话位置，例如「左上区域 · 宽 30% × 高 20%」；放大缩小画布不会影响区域含义。
+- **AI 只看这一块**：请 AI 回应时，提示词里明确写"只针对这块区域"，避免它泛泛点评整幅图。
+- **约束与交办也带位置**：勾选「同时存为长期约束」时，约束正文带上区域方位；「交给工作台某一步」时，执行要求清单里同样带位置，后面复跑也能对上号。
+- **不合规直接挡**：区域超出图片、圈得太小、没指定图片卡、来源卡已删除，都会在建卡前拒绝，不留半成品。
+- **范围边界**：本轮只做矩形圈选，不含自由手绘套索、箭头指向、圈选区域直接触发局部重绘；成果文件一律不改。
+- **验证**：全量自检 **334/334 通过**（新增 8 项：区域随卡保存、自动带原图标题与预览、越界拒绝、过小拒绝、缺图片卡拒绝、来源卡不存在拒绝、约束带上方位等）；浏览器自动化本次仍不可用（客户端不支持子代理隔离），改为静态资源与接口复验：`board_region.js` 等新文件均 200、首页已引用新样式；临时项目与本地服务均已清理。
+
+## 上一阶段：M5 起步 · 画布就地提意见（v0.63.0，2026-12-22）
 
 > **English brief** — M5 begins with the most essential part of human-AI collaboration: commenting exactly where you think of something. Double-click or right-click any blank spot on the canvas and a small composer opens right there, in canvas coordinates. Write an opinion, optionally pin it to a specific AI teammate, tick *Also save as a standing constraint* to write it into the confirmed-constraints list in the same save, and choose whether AI should respond immediately. The card lands where you clicked and keeps its place while you pan and zoom. Replies still arrive as *AI suggestion (pending)* and only take effect after you confirm; no output file is ever changed. All 326 self-check cases pass. Browser automation was unavailable in this session, so the UI was verified through static-asset checks and API replay instead of a live click-through.
 

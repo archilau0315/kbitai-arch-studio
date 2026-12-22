@@ -45,3 +45,64 @@ def part_board_compose(ctx: Ctx) -> None:
     for item in (intents.get("items") or []):
         if str(item.get("text") or "").startswith("自检就地约束"):
             _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/intents/{item.get('id')}")
+
+
+def part_board_region(ctx: Ctx) -> None:
+    """圈选图纸局部批注：区域随意见卡保存，约束与交办都带上位置说明。"""
+    base = ctx.base
+    check = ctx.check
+    print("4e. 圈选图纸局部批注：区域随卡片保存，AI 只针对这一块")
+    code, va = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/visual-assets")
+    assets = va.get("items") or []
+    if not assets:
+        check("圈选批注需要一张项目图片", False, "项目里没有可圈选的图片")
+        return
+    code, img = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/images", {
+        "source_rels": [assets[0]["rel"]], "title": "自检圈注图",
+    })
+    pic = (img.get("created") or [{}])[0]
+    pic_id = pic.get("id", "")
+    check("圈注用图片卡已就位", code == 200 and bool(pic.get("image_url")), str(pic)[:100])
+
+    code, circled = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {
+        "text": "自检圈注：这块窗墙比太大，建议压到 40% 以下。", "x": 900, "y": 200,
+        "region": {"x": 0.5, "y": 0.2, "w": 0.3, "h": 0.2}, "region_of": pic_id,
+    })
+    rc = circled.get("card") or {}
+    rcid = rc.get("id", "")
+    check("圈注区域随意见卡保存", code == 200 and rc.get("region", {}).get("w") == 0.3 and rc.get("region_of") == pic_id, str(rc)[:120])
+    check("圈注自动带上原图标题与预览地址", rc.get("ref_title") == "自检圈注图" and bool(rc.get("region_url")), str(rc.get("ref_title")))
+
+    code, out = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {
+        "text": "自检越界圈注", "region": {"x": 0.9, "y": 0.1, "w": 0.3, "h": 0.2}, "region_of": pic_id,
+    })
+    check("圈注区域超出图片会被拒绝", code != 200 and "超出" in str(out), str(out)[:100])
+    code, tiny = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {
+        "text": "自检过小圈注", "region": {"x": 0.1, "y": 0.1, "w": 0.01, "h": 0.2}, "region_of": pic_id,
+    })
+    check("圈注区域过小会被拒绝", code != 200 and "太小" in str(tiny), str(tiny)[:100])
+    code, orphan = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {
+        "text": "自检无源圈注", "region": {"x": 0.1, "y": 0.1, "w": 0.2, "h": 0.2},
+    })
+    check("圈注必须指定图片卡", code != 200 and "圈注" in str(orphan), str(orphan)[:100])
+    code, missing = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {
+        "text": "自检源卡不存在", "region": {"x": 0.1, "y": 0.1, "w": 0.2, "h": 0.2}, "region_of": "bdnotexist",
+    })
+    check("圈注来源卡不存在会被拒绝", code != 200 and "不存在" in str(missing), str(missing)[:100])
+
+    code, constrained = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {
+        "text": "自检圈注约束：这块立面材质换成哑光。", "x": 900, "y": 420, "as_constraint": True,
+        "region": {"x": 0.6, "y": 0.6, "w": 0.2, "h": 0.2}, "region_of": pic_id,
+    })
+    rid2 = (constrained.get("card") or {}).get("id", "")
+    code, intents = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/intents")
+    hit = [str(i.get("text") or "") for i in (intents.get("items") or []) if "自检圈注约束" in str(i.get("text") or "")]
+    check("圈注写成长约束时带上区域方位", bool(hit) and "区域" in hit[0] and "右下" in hit[0], str(hit)[:120])
+
+    # 收尾：删掉本分区卡片、约束与图片卡
+    for card_id in (rcid, rid2, pic_id):
+        if card_id:
+            _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{card_id}")
+    for item in (intents.get("items") or []):
+        if str(item.get("text") or "").startswith("关于《自检圈注图》"):
+            _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/intents/{item.get('id')}")

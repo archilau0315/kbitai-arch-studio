@@ -2,6 +2,7 @@
 
 import { S, api, esc, toast } from "./core.js";
 import { applyBoard, askBoardCard } from "./board.js";
+import { regionPhrase } from "./board_card.js";
 
 const MAX = 1500;
 let delegateBound = false;
@@ -41,9 +42,13 @@ function boardComposeHtml() {
   const c = S.boardCompose;
   if (!c) return "";
   const roles = (S.roles || []).map((r) => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("");
+  const regionLine = c.region
+    ? `<div class="bcompose-region"><span>已圈选：</span>《${esc(c.region_title || "")}》 <span>${esc(regionPhrase(c.region))}</span></div>`
+    : "";
   return `<div class="bcompose" data-bd-compose style="left:${c.x}px;top:${c.y}px">
     <div class="bcompose-h"><b>在这里提意见</b><span class="hint">${c.x}, ${c.y}</span>
       <button class="btn ghost" data-bd-compose-close="1">取消</button></div>
+    ${regionLine}
     <textarea class="textarea" data-bd-compose-text maxlength="${MAX}"
       placeholder="写出您的意见、修改要求或约束…">${esc(c.text || "")}</textarea>
     <div class="bcompose-row">
@@ -73,19 +78,23 @@ async function save(render) {
   S.boardComposeBusy = true;
   render();
   try {
-    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards`, {
-      method: "POST",
-      body: {
-        text, role_id: (roleSel && roleSel.value) || "", x: c.x, y: c.y,
-        ref_rel: ref.rel || "", ref_title: ref.title || "", as_constraint: asConstraint,
-      },
-    });
+    const body = {
+      text, role_id: (roleSel && roleSel.value) || "", x: c.x, y: c.y,
+      ref_rel: c.region ? "" : ref.rel || "", ref_title: c.region ? "" : ref.title || "",
+      as_constraint: asConstraint,
+    };
+    if (c.region) {
+      body.region = c.region;
+      body.region_of = c.region_of || "";
+    }
+    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards`, { method: "POST", body });
     applyBoard(data);
     S.boardComposeBusy = false;
     S.boardCompose = null;
     const cardId = (data.card || {}).id || "";
     render();
-    toast(asConstraint ? "已在原位置生成意见卡，并记为长期约束（AI 后续必须遵守）" : "已在原位置生成意见卡", "ok");
+    toast(c.region ? "已把这条意见圈注到图上的这块区域" : asConstraint
+      ? "已在原位置生成意见卡，并记为长期约束（AI 后续必须遵守）" : "已在原位置生成意见卡", "ok");
     if (wantAsk && cardId) await askBoardCard(cardId);
   } catch (e) {
     S.boardComposeBusy = false;

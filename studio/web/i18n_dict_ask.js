@@ -48,7 +48,7 @@ const exact = {
   "参考图解读挂上画布 · v0.59.0": "Reference readings on the canvas · v0.59.0",
   "模板草案挂上画布 · v0.60.0": "Template drafts on the canvas · v0.60.0",
   "多图批量解读 · v0.61.0": "Batch image readings · v0.61.0",
-  "M5 起步 · v0.63.0": "M5 start · v0.63.0",
+  "M5 · 圈选批注 · v0.64.0": "M5 · Region notes · v0.64.0",
   // ---- 选中感知命令条 / selection-aware command bar ----
   "已选中：": "Selected: ",
   "问这张": "Ask about this",

@@ -226,7 +226,7 @@ class StudioHandler(BaseHTTPRequestHandler):
             return self._json({"ok": True, **board.add_opinion(
                 parts[1], str(body.get("text") or ""), str(body.get("role_id") or ""), body.get("x", 120), body.get("y", 120),
                 str(body.get("ref_rel") or ""), str(body.get("ref_title") or ""), body.get("reference_ids"),
-                bool(body.get("as_constraint")))})
+                bool(body.get("as_constraint")), body.get("region"), str(body.get("region_of") or ""))})
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "layout" and method == "POST":
             return self._json({"ok": True, **board.layout_now(parts[1])})
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "images" and method == "POST":

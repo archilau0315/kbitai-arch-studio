@@ -172,3 +172,19 @@
   2. 原生 `dblclick` 会被画布重绘打断（第一次点击会重画 DOM），因此把双击 / 右键监听挂在稳定的 `#view` 上做委托，锚点不随卡片重画失效。
 - 验证：`py_compile` 与 4 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **326/326 通过，失败 0 项**（较上轮 +7）。临时项目 `selftest-compose-ui` 与本地服务均已清理。
 - 备注：本轮只做「就地提意见」一小步，圈选图纸局部、箭头指向、批注手绘与批量意见留待 M5 后续小步；代码仅本地提交，未推送云端。
+
+### 98. M5：圈选图纸局部批注（v0.64.0）
+- 时间：2026-12-22 10:36
+- 模块：`studio/{board.py,server.py,__init__.py,selftest.py}`、`studio/selftest_cases_compose.py`、`studio/web/{board_region.js（新增）,board_card.js,board_compose.js,board_compose.css,board.js,core.js,index.html,i18n_dict_board.js,i18n_dict_ask.js}`、`README.md`
+- 变更：
+  1. **后端**：`add_opinion()` 新增 `region`（图片内 0~1 相对坐标 x/y/w/h）与 `region_of`（来源图片卡）；新增 `_norm_region()`（越界、过小、缺字段一律拒绝）、`_region_phrase()`（人话方位）、`_region_brief()`（限定 AI 只看这一块）；未传关联图时自动继承来源图的路径与标题，并带 `region_url` 供前端裁剪预览。
+  2. **上下文打通**：`ask_ai()` 把区域说明并入提示词；`_apply_intent()` 写入长期约束时带方位；`dispatch_note()` 写入工作台执行要求时同样带方位，复跑对账不受影响。
+  3. **接口**：`POST /api/projects/{id}/board/cards` 透传 `region` 与 `region_of`。
+  4. **前端**：新增 `board_region.js` 负责圈选态与拖选（像素实时预览、松手换算相对坐标，过小自动提示）；图片卡与参考解读卡新增「圈选批注」，圈选态下图片去掉外链避免误跳转；意见气泡显示已圈区域；意见卡显示裁剪预览 + 人话位置（`background-size/position` 按相对坐标裁图，自适应任何缩放）。
+  5. **中英界面**：圈选相关文案、位置句式（`左上区域 · 宽 30% × 高 20%`）全部补英文词条与动态句式；版本标注改为「M5 · 圈选批注 · v0.64.0」。
+  6. **自检**：新增 `part_board_region()` 8 项。
+- 问题与处理：
+  1. 浏览器工具仍报「客户端不支持子代理隔离」，页面实测不可用；改为静态资源与接口复验（`board_region.js`/`board_compose.js`/`board_compose.css`/`board_card.js` 均 200、首页已引用新样式），页面实测列入下次补测。
+  2. 区域文案是拼出来的句子，整句查词典会失配；改为把「圈注：」与位置句式拆成两个文本节点，并为位置句式加正则词条，保证英文界面也能翻译。
+- 验证：`py_compile` 与 5 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **334/334 通过，失败 0 项**（较上轮 +8）。临时项目与本地服务均已清理。
+- 备注：本轮只做矩形圈选；自由手绘套索、箭头指向、圈选区域直接触发局部重绘留待 M5 后续小步；代码仅本地提交，未推送云端。

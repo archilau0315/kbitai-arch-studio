@@ -111,9 +111,55 @@ def _reference_snapshot(cards: list[dict], reference_ids) -> list[dict]:
     return refs
 
 
+def _norm_region(region) -> dict | None:
+    """圈注区域：图片内的相对坐标（0~1），四舍五入到三位小数。"""
+    if region in (None, "", {}):
+        return None
+    if not isinstance(region, dict):
+        raise ValueError("圈注区域格式不正确")
+    vals = {}
+    for key in ("x", "y", "w", "h"):
+        try:
+            vals[key] = round(float(region.get(key)), 3)
+        except (TypeError, ValueError):
+            raise ValueError("圈注区域需要左上角位置与宽高四个数值")
+    if vals["w"] < 0.03 or vals["h"] < 0.03:
+        raise ValueError("圈注区域太小，请在图上拖出稍大一点的范围")
+    if (vals["x"] < 0 or vals["y"] < 0
+            or vals["x"] + vals["w"] > 1.01 or vals["y"] + vals["h"] > 1.01):
+        raise ValueError("圈注区域超出图片范围，请重新圈选")
+    return vals
+
+
+def _region_phrase(region) -> str:
+    """把圈注区域说成人能读的位置，供意见文本、约束与 AI 上下文复用。"""
+    r = region if isinstance(region, dict) else {}
+    try:
+        cx = float(r.get("x", 0)) + float(r.get("w", 0)) / 2
+        cy = float(r.get("y", 0)) + float(r.get("h", 0)) / 2
+        w, h = float(r.get("w", 0)), float(r.get("h", 0))
+    except (TypeError, ValueError):
+        return ""
+    if w <= 0 or h <= 0:
+        return ""
+    hx = "左" if cx < 0.34 else ("右" if cx > 0.66 else "中")
+    vy = "上" if cy < 0.34 else ("下" if cy > 0.66 else "中")
+    return f"（图上的{hx}{vy}区域，约占整幅图宽 {round(w * 100)}%、高 {round(h * 100)}%）"
+
+
+def _region_brief(card: dict) -> str:
+    """把圈注区域整理成 AI 回应里的限定说明。"""
+    phrase = _region_phrase(card.get("region") or {})
+    if not phrase:
+        return ""
+    title = str(card.get("ref_title") or "这张图")
+    return (f"用户在这张图上圈选了一块区域：{phrase.strip('（）')}。"
+            f"请只针对这块区域说明具体改什么、怎么改，不要扩大到整幅《{title}》。")
+
+
 def add_opinion(project_id: str, text: str, role_id: str = "", x=120, y=120,
                 ref_rel: str = "", ref_title: str = "", reference_ids=None,
-                as_constraint: bool = False) -> dict:
+                as_constraint: bool = False, region=None, region_of: str = "") -> dict:
     text = (text or "").strip()
     if not text:
         raise ValueError("请先写下您的意见或修改要求")
@@ -124,6 +170,10 @@ def add_opinion(project_id: str, text: str, role_id: str = "", x=120, y=120,
     root = _root(project_id)
     if not root.exists():
         raise ValueError("项目不存在")
+    region = _norm_region(region)
+    region_of = str(region_of or "").strip()
+    if region and not region_of:
+        raise ValueError("请先选择要圈注的图片卡片")
     ref_rel, ref_title = _check_ref(root, ref_rel, ref_title)
     role = roles.get_role(role_id or "assistant")
     card = {
@@ -140,6 +190,19 @@ def add_opinion(project_id: str, text: str, role_id: str = "", x=120, y=120,
     }
     with _LOCK:
         cards = _load(root)
+        if region:
+            src = next((c for c in cards if c.get("id") == region_of and c.get("image_url")), None)
+            if not src:
+                raise ValueError("要圈注的图片卡不存在或没有图片，请刷新后重试")
+            card["region"] = region
+            card["region_of"] = region_of
+            card["region_url"] = str(src.get("image_url") or "")
+            if not card.get("ref_rel"):
+                rel = str(src.get("source_rel") or src.get("ref_rel") or "").strip()
+                title = str(src.get("title") or src.get("ref_title") or "").strip()
+                if rel:
+                    rel, title = _check_ref(root, rel, title)
+                    card["ref_rel"], card["ref_title"] = rel, title
         card["references"] = _reference_snapshot(cards, reference_ids)
         cards.append(card)
         if as_constraint:
@@ -351,9 +414,10 @@ def ask_ai(project_id: str, card_id: str) -> dict:
         f"项目上下文：\n{context}"
     )
     ref_block = _ref_brief(root, str(target.get("ref_rel") or ""), str(target.get("ref_title") or ""))
+    region_block = _region_brief(target)
     asset_block = _asset_brief(target)
     user_text = f"主创在画布上提出的意见：{target.get('text', '')}"
-    blocks = [b for b in (ref_block, asset_block) if b]
+    blocks = [b for b in (ref_block, region_block, asset_block) if b]
     if blocks:
         user_text = "\n\n".join(blocks + [user_text])
     messages = [
@@ -563,7 +627,7 @@ def dispatch_note(project_id: str, card_id: str, step_id: str) -> dict:
         _notes_drop(data, card_id)
         data["notes"].setdefault(step_id, []).append({
             "card_id": card_id,
-            "text": str(target.get("text") or "")[:1500],
+            "text": (str(target.get("text") or "") + _region_phrase(target.get("region") or {}))[:1500],
             "ref_rel": str(target.get("ref_rel") or ""),
             "ref_title": str(target.get("ref_title") or ""),
             "at": now_text(),
@@ -605,6 +669,9 @@ def _apply_intent(project_id: str, target: dict) -> list[dict]:
     ref_title = str(target.get("ref_title") or "").strip()
     if ref_title:
         text = f"关于《{ref_title}》：{text}"
+    phrase = _region_phrase(target.get("region") or {})
+    if phrase:
+        text = f"{text}{phrase}"
     items = intents.add_intent(project_id, text[:INTENT_MAX])
     target["intent_at"] = now_text()
     target["updated_at"] = now_text()

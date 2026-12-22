@@ -28,19 +28,63 @@ function imageCard(c) {
     <button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
   const isTemplate = !!c.template_app_id;
   const meta = isTemplate ? `${esc(c.title || "")} · 原图：${esc(c.source_title || c.source_rel || "")}` : esc(c.title || "");
-  const main = !isTemplate
-    ? `<button class="btn primary" data-bd-aimg="${esc(c.id)}">就这张图提意见</button>`
-    : c.status === "confirmed"
-      ? `<span class="chip green">已确认（用户）</span>`
-      : `<button class="btn primary" data-bd-template-confirm="${esc(c.id)}">确认采用</button>`;
+  const picking = regionMode(c);
+  const main = picking
+    ? `<span class="cf-txt">在图上拖出要圈的区域</span><button class="btn" data-bd-region-cancel="1">取消圈选</button>`
+    : !isTemplate
+      ? `<button class="btn primary" data-bd-aimg="${esc(c.id)}">就这张图提意见</button>
+         <button class="btn" data-bd-region="${esc(c.id)}">圈选批注</button>`
+      : c.status === "confirmed"
+        ? `<span class="chip green">已确认（用户）</span>`
+        : `<button class="btn primary" data-bd-template-confirm="${esc(c.id)}">确认采用</button>`;
   return cardShell(c, "image", isTemplate ? (c.status === "confirmed" ? "green" : "amber") : "blue",
     c.label || "项目成果图", meta, `
-    <div class="bcard-img-wrap">
-      <a href="${esc(c.image_url || "")}" target="_blank" rel="noopener"><img src="${esc(c.image_url || "")}" alt="${esc(c.title || "项目图纸或效果图")}" draggable="false" /></a>
-    </div>
-    ${isTemplate ? `<div class="bcard-text">离线真实排版 · 未调用模型 · 原图未修改</div>` : ""}
+    ${pickImageHtml(c, isTemplate ? `离线真实排版 · 未调用模型 · 原图未修改` : "")}
     <div class="bcard-actions">${main}${moreBtn(c.id, true)}</div>
     ${more}`);
+}
+
+// 圈选模式判断：只有被点中「圈选批注」的图片卡进入拖选状态
+function regionMode(c) {
+  return !!(S.boardRegion && S.boardRegion.id === c.id);
+}
+
+// 圈注区域的人话位置，卡片、气泡与提示共用
+function regionPhrase(r) {
+  if (!r) return "";
+  const w = Number(r.w) || 0;
+  const h = Number(r.h) || 0;
+  const cx = (Number(r.x) || 0) + w / 2;
+  const cy = (Number(r.y) || 0) + h / 2;
+  const hx = cx < 0.34 ? "左" : cx > 0.66 ? "右" : "中";
+  const vy = cy < 0.34 ? "上" : cy > 0.66 ? "下" : "中";
+  return `${hx}${vy}区域 · 宽 ${Math.round(w * 100)}% × 高 ${Math.round(h * 100)}%`;
+}
+
+// 图片体：普通模式点开大图；圈选模式去掉链接，避免拖选时误跳转
+function pickImageHtml(c, note) {
+  const picking = regionMode(c);
+  const img = `<img src="${esc(c.image_url || "")}" alt="${esc(c.title || "项目图纸或效果图")}" draggable="false"
+    ${picking ? "data-bd-pick-img=\"1\"" : ""} />`;
+  const box = picking ? `<div class="bcard-pick-box" data-bd-pick-box="1"></div>` : "";
+  const inner = picking ? img : `<a href="${esc(c.image_url || "")}" target="_blank" rel="noopener">${img}</a>`;
+  return `<div class="bcard-img-wrap${picking ? " bcard-pick" : ""}">${inner}${box}</div>
+    ${note ? `<div class="bcard-text">${note}</div>` : ""}`;
+}
+
+// 意见卡上的圈注缩略：按保存的相对坐标把原图裁到这一块
+function regionThumb(c) {
+  const r = c.region;
+  if (!r || !c.region_url) return "";
+  const w = Math.max(0.03, Number(r.w) || 0);
+  const h = Math.max(0.03, Number(r.h) || 0);
+  const bw = (100 / w).toFixed(1);
+  const bh = (100 / h).toFixed(1);
+  const px = w >= 0.995 ? 0 : (((Number(r.x) || 0) / (1 - w)) * 100).toFixed(1);
+  const py = h >= 0.995 ? 0 : (((Number(r.y) || 0) / (1 - h)) * 100).toFixed(1);
+  return `<div class="bcard-region">
+    <div class="bcard-region-img" style="background-image:url('${esc(c.region_url)}');background-size:${bw}% ${bh}%;background-position:${px}% ${py}%"></div>
+    <span class="hint">圈注：</span><span class="hint">${esc(regionPhrase(r))}</span></div>`;
 }
 
 // 意见卡：AI 已回应但未确认时，把“确认采用 + 交给某步”合并成一条确认条（1 次点击完成两件事）。
@@ -77,12 +121,13 @@ function opinionCard(c) {
     ${c.intent_at ? `<span class="chip green">已加为主创约束</span>` : `<button class="btn" data-bd-intent="${esc(c.id)}">加为主创约束</button>`}
     ${dispatchHtml}
     <button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
-  let body = `<div class="bcard-text">${esc(c.text || "")}</div>`;
+  let body = `<div class="bcard-text">${esc(c.text || "")}</div>${regionThumb(c)}`;
   if (S.boardEditing[c.id]) {
     body = `<textarea class="textarea" data-bd-edit-text="${esc(c.id)}" maxlength="2500">${esc(c.text || "")}</textarea>
-      <div class="bcard-actions"><button class="btn primary" data-bd-save="${esc(c.id)}">保存修改</button><button class="btn" data-bd-cancel="${esc(c.id)}">取消</button></div>`;
+      <div class="bcard-actions"><button class="btn primary" data-bd-save="${esc(c.id)}">保存修改</button><button class="btn" data-bd-cancel="${esc(c.id)}">取消</button></div>${regionThumb(c)}`;
   }
   const meta = [!reply && c.ref_title ? `关联：${esc(c.ref_title)}` : "",
+    c.region ? `<span>圈注：</span><span>${esc(regionPhrase(c.region))}</span>` : "",
     c.references && c.references.length ? `<span>带入 ${c.references.length} 条参考</span>` : "",
     c.role_name ? `AI 员工：${esc(c.role_name)}` : "",
     c.dispatch_step ? `已交给工作台：${esc(c.dispatch_step_name || c.dispatch_step)}` : "", c.intent_at ? "已加为主创约束" : "",
@@ -178,7 +223,7 @@ function refcardBody(c) {
   const list = (key, label) => ((c[key] || []).length
     ? `<div class="bcard-text"><b>${label}</b>${(c[key] || []).map((x) => `<div>· ${esc(x)}</div>`).join("")}</div>`
     : "");
-  return `${c.image_url ? `<div class="bcard-img-wrap"><a href="${esc(c.image_url)}" target="_blank" rel="noopener"><img src="${esc(c.image_url)}" alt="${esc(c.title || "参考图")}" draggable="false" /></a></div>` : ""}
+  return `${c.image_url ? pickImageHtml(c) : ""}
     ${c.seen ? `<div class="bcard-text">${esc(c.seen)}</div>` : `<div class="bcard-text">还没有解读内容，可点“编辑解读”手动填写。</div>`}
     ${list("borrow", "可借鉴")}${list("avoid", "不照搬")}${list("apply", "应用建议")}${list("questions", "待确认问题")}`;
 }
@@ -287,7 +332,8 @@ function referenceCard(c) {
   // 解读卡节点：编辑就地改解读内容，删除节点不影响既有解读与讨论
   if (refcard) {
     more = moreBox(c.id, `<button class="btn" data-bd-ref-edit="${esc(c.id)}">编辑解读</button>
-      ${c.image_url ? `<a class="btn" href="${esc(c.image_url)}" target="_blank" rel="noopener">打开原图</a>` : ""}
+      ${c.image_url ? `<button class="btn" data-bd-region="${esc(c.id)}">圈选批注</button>
+      <a class="btn" href="${esc(c.image_url)}" target="_blank" rel="noopener">打开原图</a>` : ""}
       <button class="btn" data-bd-del="${esc(c.id)}">删除节点</button>`);
   }
   const histUrl = (h) => `/files/${encodeURIComponent(S.currentId || "")}/studio/overrides_history/`
@@ -330,4 +376,4 @@ function renderBoardCard(c) {
   return opinionCard(c);
 }
 
-export { renderBoardCard };
+export { regionPhrase, renderBoardCard };

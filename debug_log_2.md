@@ -345,3 +345,19 @@
   3. 走查里拿不到 `core.S.task`（重跑后任务对象由工作台模块内部维护）→ 无法自动取消任务；确认任务只在内存（`_TASKS`），服务停止即清空，检查项目目录无 task 持久文件，无残留。
 - 验证：`python -X utf8 -m studio.selftest` → **421/421 通过，失败 0 项**（较上轮 +10）；headless Chrome 真实点击：弹层标题/3 条清单/两个按钮正确，点「先不重跑」后重跑请求为 0（仅 1 次 impact 查询），再点确认后记录到且仅记录到 `/api/projects/riverfront-creative-center/steps/parse/rerun`。
 - 备注：本轮只做「提示 + 确认」，未做重跑前自动备份成果快照；临时目录 `.tmp_rerun` 已删除；仅本地提交，未推送。
+
+### 108. M5：深色主题补齐与视觉规范（v0.74.0）
+- 时间：2026-12-22 19:40
+- 模块：`studio/web/{theme.css,styles.css,index.html,i18n_dict_ask.js}`、`studio/{__init__.py,selftest.py,selftest_cases_theme.py（新增）}`、`docs/visual-spec-v1.html`（新增）、`README.md`、`项目开发计划_v0.3.md`
+- 变更：
+  1. **纠正判断**：深色/高对比两套覆盖与三态切换（`theme.css` + `theme.js` + 首页 `#btn-theme`）早已存在，真实鼠标点三次复核——浅色 → 深色 → 高对比 → 浅色，`--bg` 计算值 `#f4f3ef → #0f161d → #ffffff`，`localStorage["kbitai.theme"]` 依次写入 dark / contrast / light。本轮真正要修的是 v0.70 之后新增组件写在主题层之后、暗色下仍为浅底。
+  2. **浅色令牌补齐**：`styles.css` 的 `:root` 新增 `--soft / --field / --ink-2 / --line-2 / --warm-bg / --warm-line / --warm-ink` 七项（此前只在深色与高对比定义，浅色下引用即失效变透明）。
+  3. **深色补漏**：`theme.css` 末尾新增两段——`[data-theme="dark"]` 与 `[data-theme="contrast"]` 下的 `.bmerge-row.mine/.new/.both`、`.bmerge-legend/.bmerge-foot`、`.bmerge-tag`、`.bassets/.bassets-bar/.basset-tab/.basset-item`、`.blin*`、`.binsp-stale`、`.bcard.reference .bcard-head`、`.bcmp-bar/.bcmp-diff` 分隔线。
+  4. **视觉规范交付物**：新增 `docs/visual-spec-v1.html`（中英同页，无外部依赖），含四原则、三套色板与色块、九级字号、间距圆角阴影、组件规则表、三主题令牌对照表、实测对比度表、八条禁止事项与本轮落地清单。
+  5. **自检**：新增 `selftest_cases_theme.py` 的 `part_theme()` 11 项，并在 `selftest.py` 登记到 `PART_ORDER` 末尾。
+- 问题与处理：
+  1. 首轮浏览器扫描结果"整页全白"：脚本连点三次主题按钮后已回到浅色，扫描自然全白——改成"先停在深色再扫"，并打印扫描前主题名做校验。
+  2. `.basset-item` 在浅色下量到边框色等于文字色：探针里该元素恰好是 `.bassets-list` 的 `:last-child`，命中 `border-bottom: 0`，计算色回落为 currentColor，属探针构造问题，非样式缺陷。
+  3. 高对比段与深色段必须成对补，否则漏一套主题；已按"同一批选择器两组都写"的方式落地，并加自检项盯住。
+- 验证：`python -X utf8 -m studio.selftest` → **432/432 通过，失败 0 项**（较上轮 +11）；headless Chrome 逐页深色扫描（8 页，背景亮度 > 0.55 判为浅底）仅剩自定义 Logo 白底块 1 处（有意保留），其余 0 处；临时插入合并面板/资产面板/谱系面板/过期提示/参考卡/引导卡同类结构，三套主题计算色均正确（深色 `#152a3d / #33260f / #232f3a`，高对比 `#ffffff`/`#000000`，浅色保持原样）。
+- 备注：`board_compose.css / board_arrow.css / board_receipt.css / board_history.css / board_ux.css / board_mobile.css` 从一开始只用令牌，量测确认零漏网，未改动；自定义 Logo 白底块保留（多色彩标在深底上不可读）；临时脚本与 Chrome 配置目录在 `%TEMP%\kbitai_theme`，已删除；仅本地提交，未推送。

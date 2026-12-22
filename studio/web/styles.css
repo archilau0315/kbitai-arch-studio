@@ -16,6 +16,13 @@
   --blue: #1d5fa8;
   --blue-soft: #e8f1fb;
   --gray-soft: #eef0f2;
+  --soft: #f7f6f2;        /* 次级面：步骤卡、侧栏小卡 */
+  --field: #fcfbf9;       /* 输入框底 */
+  --ink-2: #3d4a57;       /* 次级正文（比次要文字更亮一档） */
+  --line-2: #cfd3d8;      /* 分隔线加强 */
+  --warm-bg: #fffaf4;     /* 暖色提示面：草稿、确认条 */
+  --warm-line: #ead7c4;
+  --warm-ink: #7a3b16;
   --radius: 18px;
   --shadow: 0 10px 30px rgba(24, 34, 45, 0.06), 0 1px 2px rgba(24, 34, 45, 0.04);
   --nav-w: 248px; /* 侧栏当前宽度：收起时由 html.nav-collapsed 覆盖 */

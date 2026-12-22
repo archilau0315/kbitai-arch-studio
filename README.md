@@ -4,7 +4,21 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：M5 · 重跑前先说清影响范围（v0.73.0，2026-12-22）
+## 当前阶段：M5 · 深色主题补齐与视觉规范（v0.74.0，2026-12-22）
+
+> **English brief (v0.74.0)** — The three themes (light / dark / high-contrast) already shipped, but the components added in v0.70–v0.73 had been written after the theme layer, so they stayed light-on-dark. This round closes that gap and writes the rule down. The seven tokens that only existed in dark and high-contrast (`--soft`, `--field`, `--ink-2`, `--line-2`, `--warm-bg`, `--warm-line`, `--warm-ink`) are now declared in the light `:root` too, so all three layers expose the same names. Dark/high-contrast overrides were added for the merge panel rows, the asset panel, the lineage panel, the stale-source notice, the reference card head and the comparison dividers. A real headless Chrome audit then walked all eight pages in dark mode and scanned every element for backgrounds with luminance above 0.55: the only hit left is the custom logo tile, which is intentionally white. A new bilingual document — [视觉规范 / Visual Specification v1](docs/visual-spec-v1.html) — records colour tokens, type scale, spacing, radius, component rules, a three-theme parity table, measured contrast ratios and the don'ts. 432 self-check cases pass.
+
+本轮把「深色主题」从"有开关、能用一半"收尾成"三种主题都完整"，并把规则写进文档。
+
+- **先纠正一个说法**：深色与高对比并不是这轮才做——`theme.css` / `theme.js` 早就在，三态循环、记忆选择、切语言同步按钮文案都已可用（这轮用真实鼠标点三次复核过：浅色 → 深色 → 高对比 → 浅色，`--bg` 计算值依次为 `#f4f3ef → #0f161d → #ffffff`）。真正的问题是 **v0.70 之后新增的组件是在主题层之后才写的，暗色下会跳出一块惨白**。
+- **补齐浅色令牌**：`--soft / --field / --ink-2 / --line-2 / --warm-bg / --warm-line / --warm-ink` 七项以前只在深色与高对比里定义，浅色下引用即失效（透明底），现已全部补进 `:root`，三套主题令牌名完全一致。
+- **补暗色遗漏**：比较合并面板的三种行底（己方蓝 / AI 新稿暖黄 / 双方灰）与分隔线、资产面板（标签页、条目、拖拽提示）、版本谱系面板、来源过期提示、引用卡头、比较面板分隔线，全部改为跟随令牌。
+- **同时补高对比**：改白底 + 黑边 + 去阴影，选中态用黑底白字。
+- **真实浏览器量测**：headless Chrome 逐页切到深色，遍历全部元素挑出"背景亮度 > 0.55"的浅底——8 个页面只剩 Logo 白底块 1 处（自定义 Logo 有意保留白底），其余 0 处；再临时插入合并面板 / 资产面板 / 谱系面板 / 过期提示 / 参考卡 / 引导卡的同类结构，量三套主题的真实计算色，深色依次为 `#152a3d / #33260f / #232f3a`，高对比全部 `#ffffff` 或 `#000000`。
+- **产出视觉规范**：[docs/visual-spec-v1.html](docs/visual-spec-v1.html)，一个文件里中英同页，含四原则、浅/深/高对比三套色板（带色块）、九级字号、间距圆角阴影、组件规则、三主题令牌对照表、实测对比度（浅色正文 14.49:1、深色正文 15.71:1、高对比 21:1）与八条禁止事项。
+- **自检**：全量 **432/432 通过**（新增 11 项：两套变量都在、浅色七项令牌齐全、新组件有深色覆盖、同一批有高对比覆盖、画布分表零裸写颜色、首页按钮与主题表、三态循环与记忆键、切语言同步、规范文档存在且中英同在、文档含实测对比度）。
+
+## 上一阶段：M5 · 重跑前先说清影响范围（v0.73.0，2026-12-22）
 
 > **English brief (v0.73.0)** — Re-running a step used to fire immediately, with no word about what it would touch. Now both rerun entrances (the workbench step card and the canvas step inspector) first ask a read-only endpoint for the impact, then show a small dialog: which step re-runs, that only this step runs while other steps and confirmed results stay put, how many results you edited by hand live in the override area and will not be overwritten, how many canvas cards you edited, how many merged versions are kept, and how many candidates stay un-adopted. **Cancel sends no rerun request at all** — verified by recording every `fetch` in a headless Chrome session: cancel produced zero rerun calls, confirm produced exactly one `/steps/parse/rerun`. If a task is already running or waiting for confirmation, the dialog does not even open; you get the reason instead. All 421 self-check cases pass.
 

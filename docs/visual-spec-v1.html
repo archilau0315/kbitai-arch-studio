@@ -1,0 +1,387 @@
+<!-- KbitAI Studio 视觉规范 / Visual Specification v1 -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KbitAI Studio 视觉规范 · Visual Specification v1</title>
+<style>
+  :root{
+    --bg:#F7F4EE; --bg2:#FFFFFF; --ink:#1F2328; --muted:#6B6357;
+    --rule:#E2DACB; --accent:#B4552F; --accent2:#3E6B5C; --warn:#A8621B;
+    --shadow:0 1px 2px rgba(31,35,40,.05);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.75 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{max-width:1120px;margin:0 auto;padding:56px 28px 80px}
+  .cover{border-bottom:1px solid var(--rule);padding-bottom:34px;margin-bottom:40px}
+  .kicker{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+  h1{font-family:Georgia,"Songti SC","Noto Serif SC",serif;font-size:clamp(26px,4vw,40px);line-height:1.25;margin:0 0 10px;font-weight:700}
+  h1 small{display:block;font-size:15px;font-weight:400;color:var(--muted);margin-top:12px;letter-spacing:.02em;font-family:inherit}
+  .meta{display:flex;flex-wrap:wrap;gap:10px 22px;font-size:13px;color:var(--muted);margin-top:22px}
+  .meta b{color:var(--ink);font-weight:600}
+  .en-brief{margin-top:26px;padding:18px 20px;background:var(--bg2);border:1px solid var(--rule);border-left:3px solid var(--accent2);border-radius:4px;font-size:13.5px;color:#3b3b36}
+  .en-brief h4{margin:0 0 8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent2)}
+  .layout{display:grid;grid-template-columns:200px 1fr;gap:44px;align-items:start}
+  nav.toc{position:sticky;top:24px;font-size:13px;line-height:1.9}
+  nav.toc h5{margin:0 0 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  nav.toc a{display:block;color:#4a463e;padding:2px 0 2px 10px;border-left:2px solid transparent}
+  nav.toc a:hover{border-left-color:var(--accent);color:var(--ink)}
+  main{min-width:0}
+  section{margin-bottom:52px;scroll-margin-top:24px}
+  h2{font-family:Georgia,"Songti SC","Noto Serif SC",serif;font-size:23px;margin:0 0 6px;line-height:1.35}
+  h2 .num{display:block;margin-bottom:4px;color:var(--accent);font-size:12px;letter-spacing:.1em;font-family:inherit;font-weight:600}
+  .h2-en{color:var(--muted);font-size:12.5px;letter-spacing:.04em;margin:0 0 20px}
+  h3{font-size:15.5px;margin:28px 0 8px}
+  h4{font-size:13.5px;margin:18px 0 6px;color:#33302a}
+  p{margin:0 0 12px}
+  .en{color:var(--muted);font-size:12.5px;line-height:1.6;margin:-6px 0 12px}
+  ul,ol{margin:0 0 14px;padding-left:20px}
+  li{margin:4px 0}
+  code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:12.5px;background:#EFEAE0;padding:1px 5px;border-radius:3px}
+  .lede{font-size:15.5px;color:#3a372f;border-left:3px solid var(--accent);padding-left:14px;margin-bottom:22px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .card{background:var(--bg2);border:1px solid var(--rule);border-radius:6px;padding:16px 18px;margin:14px 0;box-shadow:var(--shadow)}
+  .card h4{margin-top:0}
+  .principle{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:14px 0;border-bottom:1px dashed var(--rule)}
+  .principle:last-child{border-bottom:0}
+  .principle .n{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .principle b{display:block;font-size:14px;margin-bottom:2px}
+  .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;margin:14px 0 18px}
+  .sw{border:1px solid var(--rule);border-radius:6px;background:var(--bg2);overflow:hidden}
+  .sw .chip{height:46px}
+  .sw .info{padding:7px 9px;font-size:11.5px;line-height:1.45}
+  .sw .info b{display:block;font-size:12px;color:var(--ink)}
+  .sw .info i{font-style:normal;color:var(--muted);font-family:ui-monospace,Consolas,monospace;font-size:11px}
+  .table-wrap{overflow-x:auto;margin:16px 0;border:1px solid var(--rule);border-radius:6px;background:var(--bg2)}
+  table{border-collapse:collapse;width:100%;font-size:13px;min-width:560px}
+  thead th{background:#F1ECE2;text-align:left;font-weight:700;color:#3a372f;padding:9px 11px;border-bottom:1px solid var(--rule)}
+  tbody td{padding:9px 11px;border-bottom:1px solid #EFEAE0;vertical-align:top}
+  tbody tr:last-child td{border-bottom:none}
+  td.mono,th.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:nowrap}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px;border:1px solid rgba(0,0,0,.15)}
+  .ok{color:var(--accent2);font-weight:700}
+  .warn{color:var(--warn);font-weight:700}
+  .bad{color:#8C3A18;font-weight:700}
+  .callout{border-left:3px solid var(--accent2);background:#F1F4F0;padding:11px 15px;border-radius:4px;font-size:13.5px;margin:14px 0}
+  .callout.warn{border-left-color:var(--warn);background:#FBF3E8}
+  .scale{border:1px solid var(--rule);border-radius:6px;background:var(--bg2);padding:4px 16px;margin:12px 0}
+  .scale div{display:flex;align-items:baseline;gap:14px;padding:9px 0;border-bottom:1px dashed var(--rule)}
+  .scale div:last-child{border-bottom:0}
+  .scale .demo{flex:0 0 210px;color:var(--ink)}
+  .scale .spec{font-size:12px;color:var(--muted);font-family:ui-monospace,Consolas,monospace}
+  .dont{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+  .dont div{border:1px solid var(--rule);border-radius:6px;padding:12px 14px;background:var(--bg2);font-size:13px}
+  .dont .no{border-top:3px solid #C0805F}
+  .dont .yes{border-top:3px solid var(--accent2)}
+  .tag{display:inline-block;font-size:11.5px;color:var(--muted);border:1px solid var(--rule);border-radius:10px;padding:0 8px;margin:0 6px 6px 0;background:#FBF9F4}
+  footer{border-top:1px solid var(--rule);margin-top:36px;padding-top:20px;font-size:12.5px;color:var(--muted)}
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr;gap:22px}
+    nav.toc{position:static;border-bottom:1px solid var(--rule);padding-bottom:10px}
+    nav.toc a{display:inline-block;border-left:none;padding-left:0;margin-right:14px}
+    .grid2,.dont{grid-template-columns:1fr}
+    .wrap{padding:30px 18px 60px}
+  }
+  @media print{ body{background:#fff} nav.toc{display:none} .layout{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="cover">
+    <div class="kicker">Design System · Visual Specification · v1</div>
+    <h1>KbitAI Studio 视觉规范
+      <small>一套令牌、两套覆盖、三种主题：浅色 / 深色 / 高对比，全部在本机离线可用</small>
+    </h1>
+    <div class="meta">
+      <span>版本：<b>v0.74.0</b></span>
+      <span>日期：<b>2026-12-22</b></span>
+      <span>范围：<b>8 个页面 + 无限画布</b></span>
+      <span>依据：<b>styles.css / theme.css 实际取值 + 真机浏览器量测</b></span>
+    </div>
+    <div class="en-brief">
+      <h4>English brief</h4>
+      One token set, two override layers, three themes. This document is the single source of truth for
+      colour, type, spacing, radius, shadow and component rules in KbitAI Studio. Every value below is read
+      from the shipped CSS, not invented: base tokens live in <code>styles.css</code>, while
+      <code>theme.css</code> re-maps the same token names for dark and high-contrast modes so a component
+      written once renders correctly in all three. Contrast ratios are measured, and the dark-mode audit was
+      run in a real headless Chrome across all eight pages. Rule of thumb: never hard-code a colour in a new
+      component — use a token, and if a token is missing, add it to all three layers at once.
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc">
+      <h5>目录 / Contents</h5>
+      <a href="#p1">01 设计原则</a>
+      <a href="#p2">02 色彩令牌</a>
+      <a href="#p3">03 字体与字号</a>
+      <a href="#p4">04 间距 圆角 阴影</a>
+      <a href="#p5">05 组件规则</a>
+      <a href="#p6">06 三套主题对照</a>
+      <a href="#p7">07 对比度与无障碍</a>
+      <a href="#p8">08 禁止事项</a>
+      <a href="#p9">09 本轮落地与验收</a>
+    </nav>
+
+    <main>
+
+      <section id="p1">
+        <h2><span class="num">SECTION 01</span>设计原则 · Principles</h2>
+        <p class="h2-en">Four rules that decide every visual question in this project.</p>
+        <p class="lede">界面服务于判断，不服务于炫技。任何视觉选择都要能回答：它让建筑师更快看懂、更快做决定了吗？</p>
+
+        <div class="card">
+          <div class="principle"><span class="n">1</span><div>
+            <b>AI 建议，人来决定</b>
+            <p>AI 产出一律带“待确认”标记（暖黄色），只有用户点确认后才变成常规样式。颜色本身就是权限提示。</p>
+            <p class="en">AI output always carries an amber “pending” state; it turns neutral only after a human confirms. Colour is the permission model.</p>
+          </div></div>
+          <div class="principle"><span class="n">2</span><div>
+            <b>一屏一件事，不堆信息</b>
+            <p>同一区域只放一个主张：画布只看图与卡，工作台只看步骤与成果，聊天只看对话。次要信息用弱色、缩小、折叠。</p>
+            <p class="en">One idea per region. Secondary information is de-emphasised by colour, size or disclosure — never by adding another panel.</p>
+          </div></div>
+          <div class="principle"><span class="n">3</span><div>
+            <b>令牌优先，禁止手写颜色</b>
+            <p>新组件只用 <code>var(--…)</code>。需要新色时，同时补浅色 <code>:root</code>、<code>[data-theme="dark"]</code>、<code>[data-theme="contrast"]</code> 三处。</p>
+            <p class="en">Tokens only. A new colour must be declared in all three layers in the same commit, otherwise one theme will silently break.</p>
+          </div></div>
+          <div class="principle"><span class="n">4</span><div>
+            <b>本机优先，视觉不依赖网络</b>
+            <p>字体用系统字体栈，图标用系统字符，无外部 CDN、无网络字体。断网时界面必须和联网一模一样。</p>
+            <p class="en">System fonts and system glyphs only. The UI must look identical with the network cable pulled.</p>
+          </div></div>
+        </div>
+      </section>
+
+      <section id="p2">
+        <h2><span class="num">SECTION 02</span>色彩令牌 · Colour tokens</h2>
+        <p class="h2-en">Same token names in all three themes; only the values change.</p>
+
+        <h3>2.1 基础面与文字 / Surfaces &amp; text</h3>
+        <div class="swatches">
+          <div class="sw"><div class="chip" style="background:#f4f3ef"></div><div class="info"><b>--bg 背景</b><i>#f4f3ef</i></div></div>
+          <div class="sw"><div class="chip" style="background:#ffffff"></div><div class="info"><b>--panel 面板</b><i>#ffffff</i></div></div>
+          <div class="sw"><div class="chip" style="background:#f7f6f2"></div><div class="info"><b>--soft 次级面</b><i>#f7f6f2</i></div></div>
+          <div class="sw"><div class="chip" style="background:#fcfbf9"></div><div class="info"><b>--field 输入底</b><i>#fcfbf9</i></div></div>
+          <div class="sw"><div class="chip" style="background:#18222d"></div><div class="info"><b>--ink 正文</b><i>#18222d</i></div></div>
+          <div class="sw"><div class="chip" style="background:#3d4a57"></div><div class="info"><b>--ink-2 次级正文</b><i>#3d4a57</i></div></div>
+          <div class="sw"><div class="chip" style="background:#66727f"></div><div class="info"><b>--muted 说明文字</b><i>#66727f</i></div></div>
+          <div class="sw"><div class="chip" style="background:#e4e2dc"></div><div class="info"><b>--line 分隔线</b><i>#e4e2dc</i></div></div>
+          <div class="sw"><div class="chip" style="background:#cfd3d8"></div><div class="info"><b>--line-2 加强线</b><i>#cfd3d8</i></div></div>
+        </div>
+
+        <h3>2.2 主色与语义色 / Accent &amp; semantic</h3>
+        <div class="swatches">
+          <div class="sw"><div class="chip" style="background:#c2571a"></div><div class="info"><b>--accent 主色</b><i>#c2571a</i></div></div>
+          <div class="sw"><div class="chip" style="background:#fff1e8"></div><div class="info"><b>--accent-soft</b><i>#fff1e8</i></div></div>
+          <div class="sw"><div class="chip" style="background:#1f7a54"></div><div class="info"><b>--green 已确认</b><i>#1f7a54</i></div></div>
+          <div class="sw"><div class="chip" style="background:#a15c00"></div><div class="info"><b>--amber 待确认</b><i>#a15c00</i></div></div>
+          <div class="sw"><div class="chip" style="background:#b42318"></div><div class="info"><b>--red 风险</b><i>#b42318</i></div></div>
+          <div class="sw"><div class="chip" style="background:#1d5fa8"></div><div class="info"><b>--blue 信息</b><i>#1d5fa8</i></div></div>
+          <div class="sw"><div class="chip" style="background:#16212c"></div><div class="info"><b>--navy 侧栏</b><i>#16212c</i></div></div>
+          <div class="sw"><div class="chip" style="background:#fffaf4"></div><div class="info"><b>--warm-bg 暖提示面</b><i>#fffaf4</i></div></div>
+        </div>
+
+        <h3>2.3 用法约定 / How to apply</h3>
+        <ul>
+          <li><b>主色只给主动作</b>：主按钮、选中态、当前步骤、关键数字。一屏里出现的主色块不超过 3 处。</li>
+          <li><b>暖色=需要人做决定</b>：待确认、草稿、二次确认条。用户确认后必须切到 <code>--green</code> 或中性态。</li>
+          <li><b>正文字色不用纯黑</b>：浅色用 <code>--ink</code>（#18222d），深色用 <code>--ink</code>（#e8eff6）；纯黑只在“高对比”主题出现。</li>
+          <li><b>面分层最多三层</b>：<code>--bg</code> 页面底 → <code>--panel</code> 卡片 → <code>--soft</code> 卡片内小块。再深就靠线，不靠第四种底色。</li>
+        </ul>
+        <p class="en">Accent is reserved for one primary action per view. Warm tones always mean “a human must decide”. Never go deeper than three surface levels — separate with lines instead.</p>
+      </section>
+
+      <section id="p3">
+        <h2><span class="num">SECTION 03</span>字体与字号 · Type scale</h2>
+        <p class="h2-en">System stack, nine steps, no web fonts.</p>
+        <p>字体栈：<code>-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif</code>。正文 14px / 行高 1.55。</p>
+        <div class="scale">
+          <div><span class="demo" style="font-size:22px;font-weight:700">画布总览</span><span class="spec">22px / 700 · 页面主标题（h1 顶栏）</span></div>
+          <div><span class="demo" style="font-size:17px;font-weight:700">待您确认</span><span class="spec">17px / 700 · 区块标题、弹层标题</span></div>
+          <div><span class="demo" style="font-size:14px;font-weight:600">步骤 03 · 推导设计策略</span><span class="spec">14px / 600 · 卡片标题、按钮</span></div>
+          <div><span class="demo" style="font-size:14px">正文：这一步会生成策略页与三条空间主张。</span><span class="spec">14px / 400 / 1.55 · 正文</span></div>
+          <div><span class="demo" style="font-size:12.5px">次要：来源、时间、操作人</span><span class="spec">12.5px / 400 · 卡片内说明</span></div>
+          <div><span class="demo" style="font-size:11.5px;color:#66727f">弱化：共 8 张卡片 · 仅本机</span><span class="spec">11.5px / 400 · 元信息（--muted）</span></div>
+        </div>
+        <p class="en">Nine steps from 11px to 22px. Anything below 11px is not allowed; anything above 22px belongs to the cover only.</p>
+      </section>
+
+      <section id="p4">
+        <h2><span class="num">SECTION 04</span>间距 · 圆角 · 阴影 · Rhythm</h2>
+        <p class="h2-en">An 2px grid with a small step vocabulary keeps every panel aligned.</p>
+        <div class="grid2">
+          <div class="card">
+            <h4>间距 / Spacing</h4>
+            <p><code>2 · 4 · 6 · 8 · 10 · 12 · 14 · 18 · 24 · 32</code></p>
+            <ul>
+              <li>卡片内边距：10–14px</li>
+              <li>卡片之间：8–12px</li>
+              <li>区块之间：24–32px</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h4>圆角 / Radius</h4>
+            <p><code>7</code> 小按钮 · <code>10</code> 输入与标签 · <code>12–14</code> 卡片 · <code>16–18</code> 弹层 · <code>999</code> 胶囊</p>
+            <p class="en">Never mix two radii inside one component family.</p>
+          </div>
+          <div class="card">
+            <h4>阴影 / Shadow</h4>
+            <p>浅色：<code>0 10px 30px rgba(24,34,45,.06)</code>；深色：<code>0 10px 30px rgba(0,0,0,.38)</code>；高对比：<code>none</code>（改用 2px 黑边）。</p>
+            <p class="en">High contrast removes shadows entirely and replaces elevation with a hard border.</p>
+          </div>
+          <div class="card">
+            <h4>层级 / Elevation</h4>
+            <p>画布卡 1 → 悬浮面板 2 → 弹层 3 → 提示条 4。z-index 只用 <code>7 / 8 / 40</code> 这几档，不叠加自造数值。</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="p5">
+        <h2><span class="num">SECTION 05</span>组件规则 · Components</h2>
+        <p class="h2-en">Each component has one job, one default state and one danger state.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>组件 Component</th><th>默认 / Default</th><th>强调 / Emphasis</th><th>注意 / Notes</th></tr></thead>
+            <tbody>
+              <tr><td>按钮 <code>.btn</code></td><td>白底 + <code>--line</code> 边</td><td><code>.primary</code> 主色底、<code>.dark</code> 反相</td><td>一屏最多一个 <code>.primary</code></td></tr>
+              <tr><td>幽灵按钮 <code>.btn.ghost</code></td><td>透明底，顶栏用</td><td>悬浮给 <code>--soft</code></td><td>只放图标时必须有 title</td></tr>
+              <tr><td>状态标签 <code>.chip</code></td><td><code>.gray</code> 中性</td><td><code>.amber</code> 待确认 / <code>.green</code> 已确认 / <code>.red</code> 风险</td><td>文字必须与底色同族且对比 ≥ 4.5:1</td></tr>
+              <tr><td>卡片 <code>.card</code> / <code>.bcard</code></td><td><code>--panel</code> + 1px 边</td><td>画布卡可带左侧色条区分来源</td><td>卡片内不再套卡片超过两层</td></tr>
+              <tr><td>输入 <code>.input</code> / <code>.textarea</code></td><td><code>--field</code> 底</td><td>聚焦：主色边 + 3px 光环</td><td>聚焦环不可用阴影替代</td></tr>
+              <tr><td>弹层 <code>.modal-card</code></td><td>面板底 + 大阴影</td><td>标题 17px，底部按钮右对齐</td><td>必须有关闭与取消两条退路</td></tr>
+              <tr><td>画布引导 <code>.board-guide</code></td><td><code>--panel</code> + 左侧 3px 主色条</td><td>步骤数字用主色</td><td>只在首次/空画布出现</td></tr>
+              <tr><td>比较合并 <code>.bmerge</code></td><td>行底：己方蓝、AI 新稿暖黄、双方灰</td><td>勾选后底色加深</td><td>三色必须同族明度接近，避免像报错</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="p6">
+        <h2><span class="num">SECTION 06</span>三套主题对照 · Theme parity</h2>
+        <p class="h2-en">Token names never change; only values do. If a token is missing in one layer, the component breaks there.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th class="mono">Token</th><th>浅色 Light</th><th>深色 Dark</th><th>高对比 Contrast</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">--bg</td><td><span class="dot" style="background:#f4f3ef"></span>#f4f3ef</td><td><span class="dot" style="background:#0f161d"></span>#0f161d</td><td><span class="dot" style="background:#fff"></span>#ffffff</td></tr>
+              <tr><td class="mono">--panel</td><td><span class="dot" style="background:#ffffff"></span>#ffffff</td><td><span class="dot" style="background:#18222c"></span>#18222c</td><td><span class="dot" style="background:#fff"></span>#ffffff</td></tr>
+              <tr><td class="mono">--soft</td><td><span class="dot" style="background:#f7f6f2"></span>#f7f6f2</td><td><span class="dot" style="background:#1c2731"></span>#1c2731</td><td>#ffffff</td></tr>
+              <tr><td class="mono">--field</td><td><span class="dot" style="background:#fcfbf9"></span>#fcfbf9</td><td><span class="dot" style="background:#131c24"></span>#131c24</td><td>#ffffff</td></tr>
+              <tr><td class="mono">--ink</td><td><span class="dot" style="background:#18222d"></span>#18222d</td><td><span class="dot" style="background:#e8eff6"></span>#e8eff6</td><td>#000000</td></tr>
+              <tr><td class="mono">--muted</td><td>#66727f</td><td>#9aa9b8</td><td>#2b2b2b</td></tr>
+              <tr><td class="mono">--line</td><td>#e4e2dc</td><td>#2b3945</td><td>#000000</td></tr>
+              <tr><td class="mono">--accent</td><td><span class="dot" style="background:#c2571a"></span>#c2571a</td><td><span class="dot" style="background:#ef8b47"></span>#ef8b47</td><td>#8a2f00</td></tr>
+              <tr><td class="mono">--warm-bg</td><td>#fffaf4</td><td>#2a2018</td><td>#ffffff</td></tr>
+              <tr><td class="mono">--shadow</td><td>0 10px 30px rgba(24,34,45,.06)</td><td>0 10px 30px rgba(0,0,0,.38)</td><td>none</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <b>切换与记忆：</b>顶栏 <code>#btn-theme</code> 按 浅色 → 深色 → 高对比 循环，存在 <code>localStorage["kbitai.theme"]</code>，下次打开自动恢复；切语言时按钮文案跟着走（<code>kbitai:lang</code> 事件）。
+          <div class="en">The toggle cycles three states, remembers the choice locally, and re-labels itself on language switch.</div>
+        </div>
+      </section>
+
+      <section id="p7">
+        <h2><span class="num">SECTION 07</span>对比度与无障碍 · Contrast &amp; a11y</h2>
+        <p class="h2-en">Measured with the WCAG 2.1 relative-luminance formula; targets are 4.5:1 body and 3:1 large text.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>组合 Combination</th><th class="mono">比值 Ratio</th><th>判定</th></tr></thead>
+            <tbody>
+              <tr><td>浅色 正文 on 背景</td><td class="mono">14.49 : 1</td><td class="ok">通过 AA / AAA</td></tr>
+              <tr><td>浅色 正文 on 面板</td><td class="mono">16.09 : 1</td><td class="ok">通过 AA / AAA</td></tr>
+              <tr><td>浅色 说明文字 on 面板</td><td class="mono">4.91 : 1</td><td class="ok">通过 AA</td></tr>
+              <tr><td>浅色 主色 on 面板</td><td class="mono">4.49 : 1</td><td class="warn">临界：仅用于 ≥14px 粗体、图标、边框</td></tr>
+              <tr><td>浅色 待确认色 on 暖底</td><td class="mono">4.73 : 1</td><td class="ok">通过 AA</td></tr>
+              <tr><td>深色 正文 on 背景</td><td class="mono">15.71 : 1</td><td class="ok">通过 AA / AAA</td></tr>
+              <tr><td>深色 正文 on 面板</td><td class="mono">13.89 : 1</td><td class="ok">通过 AA / AAA</td></tr>
+              <tr><td>深色 说明文字 on 面板</td><td class="mono">6.70 : 1</td><td class="ok">通过 AA</td></tr>
+              <tr><td>深色 主色 on 面板</td><td class="mono">6.48 : 1</td><td class="ok">通过 AA</td></tr>
+              <tr><td>高对比 正文 on 白</td><td class="mono">21.00 : 1</td><td class="ok">最高</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>焦点必须可见：<code>:focus-visible</code> 统一 3px 外环，高对比主题用 3px 纯黑。</li>
+          <li>状态不能只靠颜色：待确认同时有文字“待确认”与 <code>◆</code> 符号，色盲用户也能分辨。</li>
+          <li>正文最小 11.5px；画布卡片内正文不小于 12px。</li>
+        </ul>
+      </section>
+
+      <section id="p8">
+        <h2><span class="num">SECTION 08</span>禁止事项 · Don'ts</h2>
+        <p class="h2-en">These are the mistakes that actually showed up in this codebase — each one has already caused a visual bug.</p>
+        <div class="dont">
+          <div class="no"><b>✕ 在组件里写死颜色</b><br>如 <code>background:#f4f8ff</code>，深色主题下会突然出现一块惨白。</div>
+          <div class="yes"><b>✓ 用令牌</b><br><code>background: var(--blue-soft)</code>，三套主题自动跟随。</div>
+          <div class="no"><b>✕ 只给浅色写新令牌</b><br>深色/高对比没定义时，<code>var()</code> 失效变透明。</div>
+          <div class="yes"><b>✓ 三处同时补</b><br><code>:root</code> + <code>[data-theme="dark"]</code> + <code>[data-theme="contrast"]</code>。</div>
+          <div class="no"><b>✕ 用阴影表达层级（高对比下）</b><br>阴影被抹掉后层级全丢。</div>
+          <div class="yes"><b>✓ 高对比用 2px 黑边</b><br>边界比阴影更可靠。</div>
+          <div class="no"><b>✕ 一屏两个主色按钮</b><br>用户不知道哪个是“继续”。</div>
+          <div class="yes"><b>✓ 一个 primary，其余 ghost</b><br>次级动作用 <code>.btn</code> 默认态。</div>
+          <div class="no"><b>✕ 用红/绿区分正常状态</b><br>红=风险、绿=已确认，别的语义不要借用。</div>
+          <div class="yes"><b>✓ 中性状态用 <code>.chip.gray</code></b><br>只有需要人注意时才上色。</div>
+        </div>
+      </section>
+
+      <section id="p9">
+        <h2><span class="num">SECTION 09</span>本轮落地与验收 · Rollout &amp; verification</h2>
+        <p class="h2-en">What changed in v0.74.0 and how it was verified in a real browser.</p>
+        <h3>9.1 本轮补齐 / What was fixed</h3>
+        <div class="card">
+          <ul>
+            <li><b>浅色令牌补全</b>：<code>--soft / --field / --ink-2 / --line-2 / --warm-bg / --warm-line / --warm-ink</code> 七项此前只在深色与高对比定义，现已补进 <code>:root</code>，三套主题令牌名完全一致。</li>
+            <li><b>v0.70–v0.73 新组件补深色</b>：比较合并面板（<code>.bmerge</code> 行的蓝/暖黄/灰三色与分隔线）、资产面板（<code>.bassets / .basset-tab / .basset-item</code>）、版本谱系面板（<code>.blin*</code>）、过期提示（<code>.binsp-stale</code>）、引用卡头（<code>.bcard.reference .bcard-head</code>）、比较面板分隔线（<code>.bcmp-bar / .bcmp-diff</code>）。</li>
+            <li><b>同一批组件补高对比</b>：改白底 + 黑边 + 去阴影，选中态用黑底白字。</li>
+            <li><b>不动的部分</b>：<code>board_compose.css / board_arrow.css / board_receipt.css / board_history.css / board_ux.css / board_mobile.css</code> 从一开始就只用令牌，本轮量测确认零漏网，未做改动。</li>
+          </ul>
+        </div>
+
+        <h3>9.2 真机量测结果 / Browser verification</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>检查项 Check</th><th>方法</th><th>结果</th></tr></thead>
+            <tbody>
+              <tr><td>三态循环</td><td>真实鼠标点击 <code>#btn-theme</code> 三次</td><td class="ok">浅色 → 深色 → 高对比 → 浅色，文案与图标同步</td></tr>
+              <tr><td>令牌生效</td><td>读 <code>getComputedStyle</code> 计算值</td><td class="ok">深色 <code>--bg #0f161d / --ink #e8eff6</code>；高对比 <code>#ffffff / #000000</code></td></tr>
+              <tr><td>选择被记住</td><td>读 <code>localStorage["kbitai.theme"]</code></td><td class="ok">三次点击后依次写入 dark / contrast / light</td></tr>
+              <tr><td>深色漏网扫描</td><td>8 个页面逐个遍历元素，取背景亮度 &gt; 0.55 的浅底</td><td class="ok">仅剩自定义 Logo 白底块 1 处（有意保留），其余 0 处</td></tr>
+              <tr><td>高对比阴影</td><td>计算样式</td><td class="ok">卡片阴影为 <code>none</code>，边界改黑线</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>9.3 以后新增组件怎么加 / Checklist for new components</h3>
+        <ol>
+          <li>只使用令牌，写出浅色下的默认样式。</li>
+          <li>在 <code>theme.css</code> 深色段补：面（<code>--panel/--soft</code>）、线（<code>--line</code>）、字（<code>--ink/--ink-2</code>）三类映射。</li>
+          <li>在高对比段补：白底 + 黑边 + <code>box-shadow:none</code>。</li>
+          <li>用真实浏览器切到深色，确认没有浅底残留，再提交。</li>
+        </ol>
+        <p class="en">Write with tokens, add a dark mapping, add a high-contrast mapping, then verify in a real browser before committing.</p>
+        <div>
+          <span class="tag">三主题</span><span class="tag">令牌优先</span><span class="tag">无网络字体</span>
+          <span class="tag">AA 对比度</span><span class="tag">焦点可见</span><span class="tag">状态不只靠颜色</span>
+        </div>
+      </section>
+
+      <footer>
+        KbitAI Studio 视觉规范 v1 · 对应版本 v0.74.0 · 2026-12-22 · 取值来源：<code>studio/web/styles.css</code>、<code>studio/web/theme.css</code>、<code>studio/web/theme.js</code><br>
+        Visual Specification v1 · matches release v0.74.0 · values read from the shipped CSS, contrast measured with WCAG 2.1.
+      </footer>
+
+    </main>
+  </div>
+</div>
+</body>
+</html>

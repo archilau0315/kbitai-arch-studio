@@ -343,3 +343,53 @@
 [data-theme="contrast"] .bcmp { background: #fff; border: 2px solid #000; }
 [data-theme="contrast"] .bcmp-col { background: #fff; border-color: #000; }
 [data-theme="contrast"] .bcmp-diff i { background: #fff; border: 1px solid #000; color: #000; }
+
+/* ---------- 深色：v0.70–v0.73 新增组件（比较合并 / 资产面板 / 谱系面板 / 参考卡） ---------- */
+[data-theme="dark"] .bcmp-bar,
+[data-theme="dark"] .bcmp-diff { border-color: #43525f; }
+[data-theme="dark"] .bmerge-legend,
+[data-theme="dark"] .bmerge-foot { border-color: #43525f; }
+[data-theme="dark"] .bmerge-row.mine { background: var(--blue-soft); }
+[data-theme="dark"] .bmerge-row.new { background: var(--amber-soft); }
+[data-theme="dark"] .bmerge-row.both { background: var(--gray-soft); }
+[data-theme="dark"] .bmerge-row label { color: var(--ink); }
+[data-theme="dark"] .bmerge-tag { background: rgba(255, 255, 255, 0.1); color: var(--ink-2); }
+[data-theme="dark"] .bassets,
+[data-theme="dark"] .blin { background: rgba(20, 29, 37, 0.97); border-color: #43525f; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4); }
+[data-theme="dark"] .bassets-bar,
+[data-theme="dark"] .blin-bar,
+[data-theme="dark"] .blin-root { border-color: #43525f; }
+[data-theme="dark"] .basset-tab { background: #1b2631; border-color: #33424f; color: var(--ink-2); }
+[data-theme="dark"] .basset-tab.on { background: var(--panel); border-bottom-color: var(--panel); color: var(--ink); }
+[data-theme="dark"] .basset-item,
+[data-theme="dark"] .blin-row { border-color: #2b3945; }
+[data-theme="dark"] .basset-item:hover { background: #1e2a34; }
+[data-theme="dark"] .board-stage.asset-dragover { outline-color: var(--accent); }
+[data-theme="dark"] .bcard.reference { border-color: #2d4d6d; }
+[data-theme="dark"] .bcard.reference .bcard-head { background: #1b2a38; }
+[data-theme="dark"] .binsp-stale { background: var(--amber-soft); border-color: #6a5223; color: var(--warm-ink); }
+
+/* ---------- 高对比：同一批新增组件 ---------- */
+[data-theme="contrast"] .bcmp-bar,
+[data-theme="contrast"] .bcmp-diff,
+[data-theme="contrast"] .bmerge-legend,
+[data-theme="contrast"] .bmerge-foot { border-color: #000; }
+[data-theme="contrast"] .bmerge-row.mine,
+[data-theme="contrast"] .bmerge-row.new,
+[data-theme="contrast"] .bmerge-row.both { background: #fff; box-shadow: inset 0 0 0 1px #000; }
+[data-theme="contrast"] .bmerge-row label,
+[data-theme="contrast"] .bmerge-tag { color: #000; }
+[data-theme="contrast"] .bmerge-tag { background: #fff; border: 1px solid #000; }
+[data-theme="contrast"] .bassets,
+[data-theme="contrast"] .blin { background: #fff; border: 2px solid #000; box-shadow: none; }
+[data-theme="contrast"] .bassets-bar,
+[data-theme="contrast"] .blin-bar,
+[data-theme="contrast"] .blin-root,
+[data-theme="contrast"] .basset-item,
+[data-theme="contrast"] .blin-row { border-color: #000; }
+[data-theme="contrast"] .basset-tab { background: #fff; border-color: #000; color: #000; }
+[data-theme="contrast"] .basset-tab.on { background: #000; color: #fff; font-weight: 700; }
+[data-theme="contrast"] .basset-item:hover { background: #ececec; }
+[data-theme="contrast"] .bcard.reference,
+[data-theme="contrast"] .bcard.reference .bcard-head { border-color: #000; background: #fff; }
+[data-theme="contrast"] .binsp-stale { background: #fff; border: 1px solid #000; color: #000; }

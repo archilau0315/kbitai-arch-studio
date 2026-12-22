@@ -93,6 +93,8 @@ const S = {
   boardImgBusy: false,
   boardTemplateBusy: "",
   boardSkillBusy: "",
+  wbPendingOverride: "",
+  boardOutputs: [],
   doctor: null,
   doctorLoading: false,
   backups: [],

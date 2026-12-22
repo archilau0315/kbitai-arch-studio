@@ -44,3 +44,23 @@
   3. Chrome 英文复验：显示 `Output node / Read-only output / Open output` 与完整只读说明，切回中文后节点完整，控制台无错误。
   4. 临时项目 `chrome-output-node`、验收脚本、截图目录均已清理；`projects/` 无自检残留。
 - 备注：本轮成果节点只读，不提供画布内编辑、版本回看或导出；文字成果的编辑与历史仍走工作台，M4 尚未完成。
+
+### 91. 成果编辑与历史入口（v0.57.0，M4 第七小步）
+- 时间：2026-12-22 09:00
+- 模块：`studio/board_output.py`、`studio/selftest_cases_lineage.py`、`studio/web/{board.js,board_bind.js,board_card.js,core.js,nav.js,workbench.js,i18n_dict_ask.js,index.html}`、`studio/__init__.py`、`README.md`
+- 变更：
+  1. **入口接工作台**：文字成果节点新增「去工作台编辑」，点击后写入 `S.wbPendingOverride` 并跳转工作台；`renderWorkbench()` 渲染完成后自动调用既有 `openOverrideEditor()`，复用原来的覆盖编辑器、历史回看与恢复逻辑，不新建第二套编辑界面。
+  2. **成果摘要补字段**：`board_output.list_outputs()` 增加 `history_count`，并在摘要中区分「已确认（用户）」与只读文案；历史读取失败按 0 处理，不影响列成果。
+  3. **状态实时回显**：新增 `loadBoardOutputs()` 在进入画布时加载成果实时状态；成果卡以实时数据为准显示「已确认（用户）」「有历史版本」，打开地址在用户覆盖后自动指向覆盖文件，卡片自身不维护第二套状态。
+  4. **只读边界不变**：节点仍不改写项目文件；不可编辑成果（网页、汇报文件、图片）只保留「打开成果」，`editable` 在卡片上留存作为入口依据。
+  5. **中英界面**：新增「去工作台编辑」「有历史版本」、编辑说明与跳转提示的中英词条，版本升级到 v0.57.0。
+  6. **自检**：`part_board_output()` 增加 3 项，覆盖文字成果可编辑且初始无历史、节点带编辑入口标记、连续覆盖后标记用户版本并累计 1 个历史版本。
+- 问题与处理：
+  1. Chrome 脚本第一次运行在删除不存在项目时收到 400 而非 404，脚本按两者都视为「无需删除」处理。
+  2. 第二次运行切英文时页面仍停在工作台，画布节点未渲染导致等待超时；脚本先切回画布再切语言，复跑通过，业务代码未因此改动。
+- 验证：
+  1. `py_compile` 与 7 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **291/291 通过，失败 0 项**（较上轮 +3）。
+  2. Chrome 中文实测：节点显示「去工作台编辑」及说明；点击后跳到工作台并自动打开该成果编辑器且正文为当前原文；保存后成果转为用户版本，打开地址指向 `studio/overrides/strategy_md.md`；返回画布节点显示「已确认（用户）」。
+  3. 第二次保存后节点显示「有历史版本」，编辑器历史区出现 1 个可载入入口；英文界面显示 `Edit in workbench / Confirmed (user) / History available / Open output` 与完整说明，控制台无错误。
+  4. 临时项目 `chrome-output-edit`、验收脚本与截图目录均已清理。
+- 备注：本轮只提供编辑与历史入口，不提供画布内直接编辑、版本并排对比或批量恢复；M4 尚未完成。

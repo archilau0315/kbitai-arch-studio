@@ -230,6 +230,13 @@ function bindCollab() {
   $$("[data-bd-skill-node]").forEach((btn) => btn.addEventListener("click", () => {
     runBoardSkill(btn.dataset.bdSkillNode);
   }));
+  // 成果节点：文字成果直接跳到工作台既有覆盖编辑器，画布不另做一套编辑界面
+  $$("[data-bd-output-edit]").forEach((btn) => btn.addEventListener("click", () => {
+    S.wbTab = "output";
+    S.wbPendingOverride = btn.dataset.bdOutputEdit;
+    location.hash = "#workbench";
+    toast("已打开工作台的成果编辑框，改完保存即可；画布原件不会被改写", "ok");
+  }));
   const addImgsBtn = $("#btn-bd-add-images");
   if (addImgsBtn) addImgsBtn.addEventListener("click", async () => {
     const sel = $("#bd-assets");

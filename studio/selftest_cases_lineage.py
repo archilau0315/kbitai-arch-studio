@@ -350,4 +350,17 @@ def part_board_output(ctx: Ctx) -> None:
     check("不存在的成果拒绝挂载", code == 400 and "成果不存在" in bad.get("error", ""), str(bad.get("error", "")))
     code, wrong = _req(base, "POST", f"/api/projects/{OUTPUT_PROJECT}/board/cards/{card_id}/skill-run", {})
     check("成果节点不能当技能运行", code == 400 and "技能节点" in wrong.get("error", ""), str(wrong.get("error", "")))
+
+    check("文字成果标明可编辑且初始无历史",
+          item.get("editable") is True and item.get("history_count") == 0,
+          f"editable={item.get('editable')} history={item.get('history_count')}")
+    check("成果节点保存编辑入口标记", card.get("editable") is True, str(card.get("editable")))
+    _req(base, "POST", f"/api/projects/{OUTPUT_PROJECT}/overrides/strategy_md", {"content": "# 覆盖第一版\n"})
+    _req(base, "POST", f"/api/projects/{OUTPUT_PROJECT}/overrides/strategy_md", {"content": "# 覆盖第二版\n"})
+    _, relisted = _req(base, "GET", f"/api/projects/{OUTPUT_PROJECT}/board/outputs")
+    live = next((i for i in (relisted.get("items") or []) if i.get("id") == "strategy_md"), {})
+    check("覆盖后成果标记用户版本并累计历史",
+          live.get("overridden") is True and live.get("history_count") == 1
+          and "/studio/overrides/" in str(live.get("url") or ""),
+          f"overridden={live.get('overridden')} history={live.get('history_count')} url={live.get('url')}")
     _req(base, "DELETE", f"/api/projects/{OUTPUT_PROJECT}")

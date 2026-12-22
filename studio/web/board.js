@@ -54,6 +54,14 @@ async function loadBoardAssets() {
   } catch (e) { S.boardAssets = []; }
 }
 
+// 成果节点的实时状态：打开地址、是否已由用户覆盖、是否有历史版本
+async function loadBoardOutputs() {
+  if (!S.currentId) { S.boardOutputs = []; return; }
+  try {
+    S.boardOutputs = (await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/outputs`)).items || [];
+  } catch (e) { S.boardOutputs = []; }
+}
+
 function applyBoardView() {
   const world = $("#board-world");
   if (world) world.style.transform = `translate(${S.boardView.tx}px, ${S.boardView.ty}px) scale(${S.boardView.z})`;
@@ -398,4 +406,4 @@ function bindBoardPointer() {
   });
 }
 
-export { applyBoard, applyBoardView, askBoardCard, bindBoardPointer, branchCandidate, citeAsset, drawBoardLines, loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, openAssets, openCompare, openLineage, renderBoardCard, renderCollab };
+export { applyBoard, applyBoardView, askBoardCard, bindBoardPointer, branchCandidate, citeAsset, drawBoardLines, loadBoard, loadBoardAssets, loadBoardOutputs, loadBoardPlugins, loadBoardProject, openAssets, openCompare, openLineage, renderBoardCard, renderCollab };

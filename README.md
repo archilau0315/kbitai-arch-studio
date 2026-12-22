@@ -4,7 +4,20 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：成果节点挂上画布（v0.56.0，2026-12-22）
+## 当前阶段：成果编辑与历史入口（v0.57.0，2026-12-22）
+
+> **English brief** — Editable text outputs on the canvas now carry an *Edit in workbench* entry. Clicking it opens the workbench and automatically loads that output into the existing override editor, where both editing and version history already live, so no second editor was built. After saving, the node reflects live state: it shows *Confirmed (user)*, opens the user version instead of the original, and shows *History available* once older versions exist. Output nodes remain read-only on the canvas and never rewrite project files. No model is called and this increment does not claim M4 completion.
+
+本轮（v0.57.0）把「编辑」和「历史」接到成果节点上，入口统一指向工作台已有能力。
+
+- **一键进入编辑**：文字类成果节点新增「去工作台编辑」，点击后切到工作台并自动弹出该成果的既有覆盖编辑器，正文就是当前版本，不用再自己找。
+- **历史就在同一处**：编辑器里的版本回看、载入旧版、恢复 AI 原版全部沿用原逻辑；画布不复制第二套编辑界面。
+- **状态实时回显**：保存后回到画布，节点自动显示「已确认（用户）」，打开地址改为用户版本；存在旧版本时提示「有历史版本」。
+- **画布仍只读**：节点只做入口与状态展示，不改写任何项目文件；图片、网页、汇报文件等不可编辑成果只保留「打开成果」。
+- **范围边界**：不含画布内直接编辑、版本对比或批量恢复，也不代表 M4 完成。
+- **验证**：全量自检 **291/291 通过**，新增 3 项（可编辑标记、初始无历史、覆盖后用户版本与历史累计）；Chrome 实测进入编辑器、保存、用户版本回显、第二次保存出现历史与英文界面，控制台无错误。临时项目、脚本与服务均已清理。
+
+## 上一阶段：成果节点挂上画布（v0.56.0，2026-12-22）
 
 > **English brief** — Existing project outputs can now be placed on the canvas as read-only nodes. The asset panel lists HTML report, PPTX, canvas, comparison, minutes, strategy, brief analysis and charts that already exist in the project; adding one creates a single read-only node with a link to the original file. Repeating the add reuses the same node instead of duplicating it. Nodes never run anything, never join AI reference injection, and never modify project files. No model is called and this increment does not claim M4 completion.
 
@@ -413,7 +426,7 @@ P1 五项（v0.25.0 ~ v0.26.0）已完成，路径变化：
 ```powershell
 python studio.py            # 自动打开浏览器，默认 http://127.0.0.1:8765/
 python studio.py --port 8766 --no-browser
-python -m studio.selftest   # 当前自检 288 项，全部通过
+python -m studio.selftest   # 当前自检 291 项，全部通过
 ```
 
 备份与恢复在页面里操作：侧栏“更多 → 环境自检 → 数据备份与恢复”，点“立即备份”即可；备份文件在工作区 `backups/`（不进 Git，保留最近 10 份），恢复前会自动再做一份安全备份。

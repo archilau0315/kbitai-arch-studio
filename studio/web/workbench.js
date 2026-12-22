@@ -36,6 +36,12 @@ function renderWorkbench() {
     ${S.toolOpen ? renderToolDrawer() : ""}`);
   bindWorkbenchEvents();
   if (S.task && S.task.events) scrollLog();
+  // 从画布成果节点跳过来：自动打开该成果的既有覆盖编辑器（编辑与历史都在这里）
+  if (S.wbPendingOverride) {
+    const key = S.wbPendingOverride;
+    S.wbPendingOverride = "";
+    setTimeout(() => openOverrideEditor(key), 0);
+  }
 }
 
 function renderNextBar() {

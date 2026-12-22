@@ -3,11 +3,21 @@ from __future__ import annotations
 
 import uuid
 
-from . import board, projects
+from . import board, overrides, projects
 from .store import now_text
 
 OUTPUT_LABEL = "成果节点"
 KIND_LABEL = {"html": "网页", "pptx": "汇报文件", "md": "文字成果", "img": "图片"}
+
+
+def _history_count(project_id: str, key: str, editable: bool) -> int:
+    """文字成果才统计历史版本；读取失败按 0 处理，不影响列出成果。"""
+    if not editable:
+        return 0
+    try:
+        return len(overrides.list_history(project_id, key))
+    except (ValueError, OSError):
+        return 0
 
 
 def list_outputs(project_id: str) -> dict:
@@ -18,15 +28,19 @@ def list_outputs(project_id: str) -> dict:
     for d in projects.deliverables(project_id):
         kind = str(d.get("kind") or "")
         label = KIND_LABEL.get(kind, "成果")
+        editable = bool(d.get("editable"))
+        overridden = bool(d.get("overridden"))
+        tail = "已确认（用户）" if overridden else "只读，画布不修改原文件"
         items.append({
             "id": d.get("key", ""),
             "title": d.get("label", ""),
-            "summary": f"{label} · 只读，画布不修改原文件",
+            "summary": f"{label} · {tail}",
             "category": label,
             "kind": kind,
             "url": d.get("url", ""),
-            "editable": bool(d.get("editable")),
-            "overridden": bool(d.get("overridden")),
+            "editable": editable,
+            "overridden": overridden,
+            "history_count": _history_count(project_id, str(d.get("key") or ""), editable),
         })
     return {"items": items}
 
@@ -60,6 +74,7 @@ def add_output_card(project_id: str, key: str, x=None, y=None) -> dict:
             "text": item["summary"],
             "url": item["url"],
             "file_kind": item["kind"],
+            "editable": item["editable"],
             "label": OUTPUT_LABEL,
             "status": "done",
             "x": board._clamp(x), "y": board._clamp(y),

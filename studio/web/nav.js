@@ -8,7 +8,7 @@ import { renderTeam } from "./team.js";
 import { loadKb, renderKb } from "./kb.js";
 import { loadSkillFactory, renderSkills } from "./skills.js";
 import { loadBackups, loadPlugins, renderDoctor, renderPlugins } from "./plugins.js";
-import { loadBoard, loadBoardAssets, loadBoardPlugins, loadBoardProject, renderCollab } from "./board.js";
+import { loadBoard, loadBoardAssets, loadBoardOutputs, loadBoardPlugins, loadBoardProject, renderCollab } from "./board.js";
 import { bindInbox, closeInbox, loadInbox, setInboxGoto } from "./inbox.js";
 import { focusCard } from "./board_flow.js";
 import { mountBrand } from "./brand.js";
@@ -142,6 +142,7 @@ async function showPage(page) {
     }
     await loadBoard();
     await loadBoardAssets();
+    await loadBoardOutputs();
     await loadBoardPlugins();
     await loadBoardProject();
     renderCollab();

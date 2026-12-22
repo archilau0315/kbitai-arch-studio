@@ -178,9 +178,15 @@ function referenceCard(c) {
   const waiting = ownTask && task.status === "awaiting_confirmation";
   const taskBusy = task && ["queued", "running", "awaiting_confirmation"].includes(task.status);
   const step = (((S.boardFlow || {}).nodes) || []).find((n) => n.kind === "step" && n.ref === c.ref_id) || {};
+  // 成果以当前项目实时状态为准：用户覆盖后打开用户版本，并显示历史提示
+  const live = output ? ((S.boardOutputs || []).find((o) => o.id === c.ref_id) || {}) : {};
+  const openUrl = live.url || c.url || "";
+  const overridden = !!live.overridden;
+  const hasHistory = Number(live.history_count || 0) > 0;
+  const editable = live.editable !== undefined ? !!live.editable : !!c.editable;
   let runMeta = plugin ? `<span>${c.run_count ? `已运行 ${c.run_count} 次` : "待运行"}</span>`
     : template ? `<span>${c.run_count ? `已生成 ${c.run_count} 次` : "待生成排版图"}</span>`
-      : output ? `<span>只读成果</span>` : "";
+      : output ? `<span>${overridden ? "已确认（用户）" : "只读成果"}</span>${hasHistory ? `<span>有历史版本</span>` : ""}` : "";
   if (skill) {
     runMeta = `<span>${c.run_count ? `已运行 ${c.run_count} 次` : "待运行"}</span>` +
       `<span>${esc(waiting ? "等待您确认" : running ? "执行中" : step.status_label || "尚未运行")}</span>`;
@@ -197,7 +203,8 @@ function referenceCard(c) {
   } else if (template) {
     run = `<button class="btn primary" data-bd-template-node="${esc(c.id)}" ${S.boardTemplateBusy || !assets.length ? "disabled" : ""}>${S.boardTemplateBusy === c.id ? "排版生成中…" : "生成待确认排版图"}</button>`;
   } else if (output) {
-    run = c.url ? `<a class="btn primary" href="${esc(c.url)}" target="_blank" rel="noopener">打开成果</a>` : "";
+    run = openUrl ? `<a class="btn primary" href="${esc(openUrl)}" target="_blank" rel="noopener">打开成果</a>` : "";
+    if (editable) run += `<button class="btn" data-bd-output-edit="${esc(c.ref_id)}">去工作台编辑</button>`;
   } else if (skill && waiting) {
     run = `<button class="btn primary" data-board-wb="todo">去确认当前步骤</button>`;
   } else if (skill) {
@@ -207,7 +214,8 @@ function referenceCard(c) {
   const ask = plugin || output ? "" : `<button class="btn ${template || skill ? "" : "primary"}" data-bd-use-ref="${esc(c.id)}">选中并提问</button>`;
   const hint = template ? "离线生成，不调用模型，不改原图"
     : skill ? "手动单步运行，不自动执行下游；结果按原流程确认"
-      : output ? "只读成果节点，打开查看原始文件；画布不会修改它" : "";
+      : output ? "只读成果节点，打开查看原始文件；画布不会修改它"
+        + (editable ? "；文字编辑与历史版本在工作台完成" : "") : "";
   return cardShell(c, "reference", "blue", skill ? "技能节点" : output ? "成果节点" : c.label || "引用参考", meta,
     `<div class="bcard-title">${esc(c.title || "")}</div>` + body + picker +
     `${hint ? `<div class="hint">${hint}</div>` : ""}` +

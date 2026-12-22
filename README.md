@@ -4,7 +4,22 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：M5 · 真实浏览器走查与移动端适配（v0.71.0，2026-12-22）
+## 当前阶段：M5 · 新旧差异对比与合并（v0.72.0，2026-12-22）
+
+> **English brief (v0.72.0)** — The missing half of "never overwrite my edits" is now in place: a *merge* step next to the existing side-by-side comparison. Open any two versions of a card, click **合并这两版**, and you get one row per line, tagged *shared / mine only / new only*. Your lines are ticked by default, the suggestion's extra lines are not, so the safe outcome costs zero clicks; **只留我的** resets to that state and **全选** takes everything from both. Confirming writes a **new** candidate version (`v1`, `v2`, …) and records both sources (`merged_from`) plus a note; the original card and both source versions keep their exact text, so nothing is destroyed and you can adopt, compare or merge again. Verified end to end in a headless Chrome session with real mouse events: 4 rows, 3 pre-ticked, merged card created, panel closed, correct toast — then the test cards were cleaned up. All 411 self-check cases pass.
+
+本轮补上「保护我的修改」缺的另一半：**合并**。以前只能二选一（保留我的 / 采用新建议），现在可以**逐行挑**，把两版合成新的一版。
+
+- **入口**：把两张卡并排比较（原有功能）后，比较面板上多一个「合并这两版」。
+- **逐行挑选**：每行清楚标着 `共有` / `只有我的` / `只有新建议`；**默认勾上的都是我的行**，新建议里多出来的行默认**不**勾——不动手直接确认也是安全结果。
+- **两个快捷档**：`只留我的`（恢复默认）、`全选`（两版都要）。
+- **落成新版本，什么都不毁**：确认后新建一版候选（v1、v2…版本号自动递增），卡片上记下两个来源与「手工合并的第 N 版」说明；原件和两版原文**一个字都不动**，合并出来的这一版还能继续采纳、比较、再合并。
+- **默认口径**：比较里已「当前采用」的那一版自动当「我的现用版」，另一版当「新建议」；都没采纳时以左栏为准。
+- **真实浏览器验证**：headless Chrome 真实鼠标点击走完一条完整链路——打开比较 → 点「合并这两版」→ 面板出现 4 行、默认勾 3 行、新建议独有 1 行未勾 → 点「只留我的」仍为 3 行 → 点确认 → 画布上多出一张候选卡、面板收起、提示「已合并成新的候选版本（3 行），原件与两版原文都保留」→ 测试卡全部清理。
+- **自检**：全量 **411/411 通过**（新增 11 项：两张不同内容卡前置、计划逐行且默认保留我的、每行来源标注、合并生成新候选、记录两个来源、原件未被改、版本号递增、空勾选被拒、同一张卡不能自合并、前端有合并面板与入口、自检不留痕迹）。
+- **边界**：合并只做「按行拼接」，不做同句内字级改写；上限 200 行 / 2500 字，超出会提示精简；AI 重跑前的「影响范围提示」仍待下一轮补。
+
+## 上一阶段：M5 · 真实浏览器走查与移动端适配（v0.71.0，2026-12-22）
 
 > **English brief (v0.71.0)** — The workspace was finally walked through in a real browser: headless Chrome driven over the DevTools protocol, with genuine mouse events instead of script clicks, and layout measured at 1440, 768, 390 and 360 px. Every click landed on the intended button (advanced mode, history drawer, undo, language switch), and all eight pages render real content without sticking on *loading*. No horizontal overflow at any width, and every canvas button keeps a 40px tap target. On a 390px phone the canvas now starts 240px earlier (y 727 → 487) because the top navigation collapses into one swipeable row, the header becomes a single line and secondary hints fold away; the fixed AI bar shrank from 138px to 105px. Circling a region on an image no longer drags the page (`touch-action: none`). Desktop layout is unchanged. All 400 self-check cases pass. Limits stated honestly: touch gestures were checked under Chrome device emulation, not on a physical phone, and landscape phones were not tuned separately.
 

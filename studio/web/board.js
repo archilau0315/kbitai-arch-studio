@@ -9,7 +9,7 @@ import { bindLineage, boardLineageHtml } from "./board_lineage.js";
 import { bindAssets, boardAssetsHtml } from "./board_assets.js";
 import { bindGroups, boardBatchHtml, groupLayerHtml } from "./board_group.js";
 import { bindMini, boardMiniHtml } from "./board_minimap.js";
-import { bindCompare, boardCompareHtml } from "./board_compare.js";
+import { bindCompare, boardCompareHtml, boardMergeHtml } from "./board_compare.js";
 import { bindCompose, boardComposeHtml } from "./board_compose.js";
 import { bindRegion } from "./board_region.js";
 import { bindReceipt } from "./board_receipt.js";
@@ -271,6 +271,7 @@ function renderCollab() {
         ${boardInspHtml()}
         ${boardBatchHtml()}
         ${boardCompareHtml()}
+        ${boardMergeHtml()}
         ${boardAssetsHtml()}
         ${boardLineageHtml()}
         ${boardMiniHtml()}

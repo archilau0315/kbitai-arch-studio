@@ -314,3 +314,18 @@
   4. 首测量到 390px 宽下画布顶部在 y=727（视口 844）、且被固定输入条压住：按“侧栏压缩 → 顶栏并一行 → 项目标签让位”三步降到 y=487；输入条 138px → 105px。
 - 验证：`python -X utf8 -m studio.selftest` → **400/400 通过，失败 0 项**（较上轮 +8）；真实浏览器 1440/768/390/360 四档量测通过，八页点击走查通过。
 - 备注：触摸手势仅在 Chrome 设备模拟下验证，未上真机；横屏手机与画布手势冲突未专项调优；临时脚本与截图已清理，代码仅本地提交，未推送云端。
+
+### 106. M5：新旧差异对比与合并（v0.72.0）
+- 时间：2026-12-22 16:05
+- 模块：`studio/board_candidate.py`、`studio/server.py`、`studio/web/{board_compare.js,board.js,core.js,styles.css,index.html,i18n_dict_ask.js}`、`studio/{__init__.py,selftest.py,selftest_cases_compose.py}`、`README.md`、`项目开发计划_v0.3.md`
+- 变更：
+  1. **后端** `board_candidate.py` 新增 `MERGE_MAX_LINES=200` / `MERGE_MAX_CHARS=2500`、`_pair()`、`_brief()`、`merge_plan()`、`merge()`：逐行去重并标出来源，默认保留我的；按勾选生成该谱系内版本号递增的新候选，记 `merged_from` 与 `merged_note`，原件与两版原文不动。
+  2. **接口**：`GET /api/projects/{pid}/board/cards/{cid}/merge-plan?other={oid}`、`POST /api/projects/{pid}/board/cards/{cid}/merge`（body `other_id` + `lines`）。
+  3. **前端**：`board_compare.js` 重写为「比较 + 合并」两块；比较栏在两栏时多出「合并这两版」；合并面板逐行勾选、标 `共有/只有我的/只有新建议`，提供 `只留我的` 与 `全选`；`board.js` 引入 `boardMergeHtml()` 并渲染；`core.js` 新增 `S.boardMerge`；`styles.css` 补 `.bmerge-*` 样式。
+  4. **自检**：新增 `part_board_merge()` 11 项，含「不留痕迹」清理。
+- 问题与处理：
+  1. 首版真实走查点击「合并这两版」失败（`hit` 为空、面板不出现）：诊断为按钮 rect 的 y=570 超出脚本窗口视口高度 485（headless 默认 800×600），**不是 UI 缺陷**。改为先 `Emulation.setDeviceMetricsOverride(1440×900)`、点击前 `scrollIntoView`，复测命中按钮本身并通过。
+  2. 走查脚本清理段原本用空 id 兜底，若造卡失败会把项目卡片全删：改为造卡失败时跳过清理并写明原因。
+  3. 编辑 `board_candidate.py` 时误把 `_lines()` 与 `compare()` 拼到同一行导致 `SyntaxError`：`py_compile` 立刻发现并修复。
+- 验证：`python -X utf8 -m studio.selftest` → **411/411 通过，失败 0 项**（较上轮 +11）；headless Chrome 真实点击全链路通过（面板 4 行 / 默认勾 3 行 / 新建议独有 1 行未勾 / 只留我的仍 3 行 / 合并后多 1 张候选 / 面板收起 / 提示文案正确 / 测试卡清理）。
+- 备注：合并为按行拼接，不做字级改写；AI 重跑前的「影响范围提示」留待下一轮；临时脚本目录 `.tmp_merge` 已删除；仅本地提交，未推送。

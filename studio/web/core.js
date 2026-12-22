@@ -67,6 +67,7 @@ const S = {
   boardCtx: "",
   boardDragMoved: 0,
   boardCmp: null,
+  boardMerge: null,
   boardLine: null,
   boardAssetsOpen: false,
   boardAssetKind: "knowledge",

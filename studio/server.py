@@ -378,6 +378,14 @@ class StudioHandler(BaseHTTPRequestHandler):
             return self._json({"ok": True, **board_candidate.lineage(parts[1], parts[4])})
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "compare" and method == "POST":
             return self._json({"ok": True, **board_candidate.compare(parts[1], self._body().get("ids") or [])})
+        if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and parts[5] == "merge-plan" and method == "GET":
+            query = urlparse(self.path).query
+            other = dict(pair.split("=", 1) for pair in query.split("&") if "=" in pair).get("other", "")
+            return self._json({"ok": True, **board_candidate.merge_plan(parts[1], parts[4], unquote(other))})
+        if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and parts[5] == "merge" and method == "POST":
+            body = self._body()
+            return self._json({"ok": True, **board_candidate.merge(
+                parts[1], parts[4], str(body.get("other_id") or ""), body.get("lines") or [])})
         if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and parts[5] == "dispatch" and method == "POST":
             body = self._body()
             return self._json({"ok": True, **board.dispatch_note(parts[1], parts[4], str(body.get("step_id") or ""))})

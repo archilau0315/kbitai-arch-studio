@@ -412,3 +412,53 @@ def part_board_mobile(ctx: Ctx) -> None:
         check(f"移动端：{label}", must in raw, must)
     code, home = _req(base, "GET", "/")
     check("首页已引入移动端样式", code == 200 and "board_mobile.css" in str(home.get("_raw") or ""), str(code))
+
+def part_board_merge(ctx: Ctx) -> None:
+    """新旧差异对比与合并：逐行挑选合成新版本，默认保留我的，两版原文都不动。"""
+    base = ctx.base
+    check = ctx.check
+    print("4m. 新旧差异对比与合并：逐行挑选、默认保留我的")
+    mine = "自检合并：入口雨棚太重\n希望更轻\n保留檐口比例"
+    other = "自检合并：入口雨棚太重\n希望更轻\n改成木格栅雨棚"
+    code, a = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {"text": mine, "role_id": "form", "x": 240, "y": 640})
+    aid = (a.get("card") or {}).get("id", "")
+    code2, b = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {"text": other, "role_id": "form", "x": 640, "y": 640})
+    bid = (b.get("card") or {}).get("id", "")
+    check("合并前置：两张内容不同的卡片", code == 200 and code2 == 200 and bool(aid) and bool(bid), str(a.get("error", "")))
+    code, plan = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board/cards/{aid}/merge-plan?other={bid}")
+    rows = plan.get("lines") or []
+    keep = [r for r in rows if r.get("keep")]
+    check("合并计划：逐行给出，我的行默认勾上、新建议独有的默认不勾",
+          code == 200 and len(rows) == 4 and len(keep) == 3 and len([r for r in rows if not r.get("in_base")]) == 1,
+          f"{len(rows)}/{len(keep)}")
+    check("合并计划：标清每行来源", code == 200 and len([r for r in rows if r.get("in_base") and r.get("in_other")]) == 2, str(len(rows)))
+    code, m1 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{aid}/merge",
+                    {"other_id": bid, "lines": [r["text"] for r in keep]})
+    card = m1.get("card") or {}
+    check("按勾选合并：生成一版新候选",
+          code == 200 and card.get("type") == "candidate" and str(card.get("text") or "").count("\n") == 2,
+          str(m1.get("error", "")))
+    check("合并卡记下两个来源与说明",
+          sorted(card.get("merged_from") or []) == sorted([aid, bid]) and "手工合并" in str(card.get("merged_note") or ""),
+          str(card.get("merged_note") or ""))
+    cards = {c.get("id"): c for c in (m1.get("cards") or [])}
+    check("合并后原件与另一版原文都没被改",
+          (cards.get(aid) or {}).get("text") == mine and (cards.get(bid) or {}).get("text") == other, "原文被改动")
+    code, m2 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{aid}/merge",
+                    {"other_id": bid, "lines": [r["text"] for r in rows]})
+    check("再合并一次：版本号递增", code == 200 and int((m2.get("card") or {}).get("version") or 0) == 2,
+          str((m2.get("card") or {}).get("version")))
+    code, empty = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{aid}/merge", {"other_id": bid, "lines": []})
+    check("不勾任何行不给合并", code == 400, str(empty.get("error", "")))
+    code, same = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board/cards/{aid}/merge-plan?other={aid}")
+    check("同一张卡不能与自己合并", code == 400, str(same.get("error", "")))
+    code, js = _req(base, "GET", "/static/board_compare.js")
+    raw = str(js.get("_raw") or "")
+    check("画布有逐行合并面板与三选入口",
+          code == 200 and "boardMergeHtml" in raw and "btn-bmerge-ok" in raw and "只留我的" in raw, str(code))
+    for cid in [aid, bid, str(card.get("id") or ""), str((m2.get("card") or {}).get("id") or "")]:
+        if cid:
+            _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{cid}")
+    code, after = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board")
+    left = [c.get("id") for c in (after.get("cards") or [])]
+    check("合并自检不留痕迹", aid not in left and bid not in left, "仍有测试卡残留")

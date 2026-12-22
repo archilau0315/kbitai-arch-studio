@@ -538,6 +538,21 @@ html.nav-collapsed .sidebar-foot { display: none; }
 .bcmp-diff { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 7px 10px 9px; border-top: 1px dashed #efe3d3; color: var(--muted); }
 .bcmp-diff b { color: var(--ink); margin-left: 4px; }
 .bcmp-diff i { font-style: normal; font-size: 11px; color: #7a4a26; background: #fdf7e8; padding: 1px 6px; border-radius: 999px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 新旧合并：逐行勾选，标清这行来自哪一版 */
+.bmerge { width: min(680px, 96%); }
+.bmerge-legend { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 10px; border-bottom: 1px dashed #efe3d3; }
+.bmerge-legend .hint { font-size: 10.5px; color: var(--muted); }
+.bmerge-legend .btn { padding: 2px 8px; font-size: 11.5px; }
+.bmerge-list { list-style: none; margin: 0; padding: 6px 10px; display: flex; flex-direction: column; gap: 4px; }
+.bmerge-row label { display: flex; align-items: flex-start; gap: 7px; padding: 5px 7px; border-radius: 8px; cursor: pointer; }
+.bmerge-row input { margin-top: 2px; }
+.bmerge-row.mine { background: #f4f8ff; }
+.bmerge-row.new { background: #fff8e9; }
+.bmerge-row.both { background: #f6f7f8; }
+.bmerge-tag { flex: 0 0 auto; font-size: 10.5px; color: var(--muted); padding: 0 5px; border-radius: 999px; background: rgba(0, 0, 0, 0.05); }
+.bmerge-txt { flex: 1; min-width: 0; color: var(--ink); line-height: 1.5; word-break: break-word; }
+.bmerge-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border-top: 1px solid #efe3d3; }
+.bmerge-foot .hint { flex: 1; font-size: 10.5px; color: var(--muted); }
 /* 资产面板：知识/模板/技能/插件引用与拖入 */
 .bassets { position: absolute; z-index: 8; right: 14px; top: 14px; width: min(420px, 90%); max-height: 56%; overflow: auto;
   border: 1px solid #e0d0bb; border-radius: 12px; background: rgba(255, 253, 249, 0.98); box-shadow: 0 10px 28px rgba(34, 28, 20, 0.16); font-size: 12px; }

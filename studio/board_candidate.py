@@ -315,3 +315,109 @@ def compare(project_id: str, ids) -> dict:
         "same_lineage": len({it["lineage"] for it in items if it["lineage"]}) == 1,
         "adopted_version": next((it["version"] for it in items if it["adopted"]), 0),
     }
+
+
+MERGE_MAX_LINES = 200
+MERGE_MAX_CHARS = 2500
+
+
+def _pair(project_id: str, base_id: str, other_id: str) -> tuple[dict, dict]:
+    """取要比对/合并的两张卡；同一张卡不能和自己合并。"""
+    base_id, other_id = str(base_id or "").strip(), str(other_id or "").strip()
+    if not base_id or not other_id:
+        raise ValueError("请选择要比对的两张卡片")
+    if base_id == other_id:
+        raise ValueError("同一张卡片不用合并，请换一张")
+    root = board._root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    with _LOCK:
+        cards = board._load(root)
+    a, b = _find(cards, base_id), _find(cards, other_id)
+    if not a or not b:
+        raise ValueError("有卡片已不存在，请重新选择")
+    return a, b
+
+
+def _brief(cards: list[dict], card: dict) -> dict:
+    vmap = _version_map(cards)
+    return {
+        "id": card.get("id"),
+        "title": str(card.get("title") or "")[:80],
+        "label": str(card.get("label") or card.get("type") or ""),
+        "version": int(vmap.get(str(card.get("id")), 0) or card.get("version") or 0),
+        "chars": len(str(card.get("text") or "")),
+    }
+
+
+def merge_plan(project_id: str, base_id: str, other_id: str) -> dict:
+    """逐行给出合并选项：我的行默认勾上，新建议里多出来的行默认不勾（默认保留我的）。"""
+    a, b = _pair(project_id, base_id, other_id)
+    la, lb = _lines(a), _lines(b)
+    rows, seen = [], set()
+    for ln in la:
+        if ln in seen:
+            continue
+        seen.add(ln)
+        rows.append({"text": ln, "in_base": True, "in_other": ln in lb, "keep": True})
+    for ln in lb:
+        if ln in seen:
+            continue
+        seen.add(ln)
+        rows.append({"text": ln, "in_base": False, "in_other": True, "keep": False})
+    cards = board._load(board._root(project_id))
+    return {
+        "base": _brief(cards, a),
+        "other": _brief(cards, b),
+        "lines": rows[:MERGE_MAX_LINES],
+        "total": len(rows),
+        "truncated": len(rows) > MERGE_MAX_LINES,
+        "keep_count": len([r for r in rows[:MERGE_MAX_LINES] if r["keep"]]),
+    }
+
+
+def merge(project_id: str, base_id: str, other_id: str, lines) -> dict:
+    """按勾选的行合成一张新候选版本：两版原样保留，原件正文不被覆盖。"""
+    a, b = _pair(project_id, base_id, other_id)
+    picked = [str(x).strip() for x in (lines or []) if str(x or "").strip()]
+    if not picked:
+        raise ValueError("至少要勾选一行内容才能合并")
+    if len(picked) > MERGE_MAX_LINES:
+        raise ValueError(f"合并后最多 {MERGE_MAX_LINES} 行，请先精简")
+    text = "\n".join(picked)[:MERGE_MAX_CHARS]
+    if not text.strip():
+        raise ValueError("合并结果为空，请重新勾选")
+    root = board._root(project_id)
+    with _LOCK:
+        cards = board._load(root)
+        line = _lineage_of(cards, a)
+        vmap = _version_map(cards)
+        version = max([vmap.get(str(c.get("id")), 0) for c in cards
+                       if c.get("type") == "candidate" and _lineage_of(cards, c) == line], default=0) + 1
+        card = {
+            "id": "bd" + uuid.uuid4().hex[:8],
+            "type": "candidate",
+            "parent_id": str(a.get("id")),
+            "lineage": line,
+            "version": version,
+            "source_kind": "candidate" if a.get("type") == "candidate" else "card",
+            "text": text,
+            "source_text": text,
+            "merged_from": [str(a.get("id")), str(b.get("id"))],
+            "merged_note": f"手工合并的第 {version} 版：共 {len(picked)} 行",
+            "x": board._clamp(float(b.get("x", 120)) + 360),
+            "y": board._clamp(float(b.get("y", 120))),
+            "role_id": a.get("role_id") or "",
+            "role_name": a.get("role_name") or "",
+            "ref_rel": a.get("ref_rel") or "",
+            "ref_title": a.get("ref_title") or "",
+            "title": str(a.get("title") or "")[:80],
+            "label": LABEL_DRAFT,
+            "status": "draft",
+            "at": board.now_text(),
+            "updated_at": board.now_text(),
+        }
+        cards.append(card)
+        board._save(root, cards)
+    return board._result(cards, card=card,
+                         note="合并结果是一张新的候选版本，原件和两版原文都还在，采纳与否由您决定")

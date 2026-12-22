@@ -1,8 +1,30 @@
 // 圈选图纸局部批注：在图片卡上拖出矩形，就地写意见；区域随意见卡保存，AI 只针对这一块回应。
 
-import { S, toast } from "./core.js";
+import { S, api, toast } from "./core.js";
+import { applyBoard } from "./board.js";
 
 let bound = false;
+
+// 把圈住的一块裁出来单独成图（后端生成 SVG，原图不改），可继续在这张放大图上圈选
+async function zoomRegion(cardId, region, render) {
+  if (!S.currentId || !cardId || !region) return;
+  S.boardComposeBusy = true;
+  render();
+  try {
+    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(cardId)}/zoom`, {
+      method: "POST", body: { region },
+    });
+    applyBoard(data);
+    S.boardComposeBusy = false;
+    S.boardCompose = null;
+    render();
+    toast("已在右侧生成局部放大卡，原图未改动", "ok");
+  } catch (e) {
+    S.boardComposeBusy = false;
+    render();
+    toast(e.message, "bad");
+  }
+}
 
 function enterPick(id, render) {
   const card = (S.board || []).find((c) => c.id === id) || {};
@@ -100,6 +122,13 @@ function bindRegion(render) {
     if (ev.target.closest("[data-bd-region-cancel]")) {
       ev.preventDefault();
       leavePick(render);
+      return;
+    }
+    const zoomBtn = ev.target.closest("[data-bd-zoom-from]");
+    if (zoomBtn) {
+      ev.preventDefault();
+      const card = (S.board || []).find((c) => c.id === zoomBtn.dataset.bdZoomFrom) || {};
+      zoomRegion(card.region_of || card.id, card.region, render);
     }
   });
   view.addEventListener("pointerdown", (ev) => {
@@ -110,4 +139,4 @@ function bindRegion(render) {
   });
 }
 
-export { bindRegion };
+export { bindRegion, zoomRegion };

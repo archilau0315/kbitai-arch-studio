@@ -240,6 +240,18 @@ const exact = {
   "请选择箭头的起点与终点卡片": "Pick both the start card and the target card",
   "箭头两端的卡片不存在，请刷新后重试": "One of the cards no longer exists — refresh and try again",
   "这条箭头不存在，可能已被删除": "This arrow no longer exists",
+  // ---------- 圈选区域局部处理（局部放大） ----------
+  "放大这一块": "Zoom into this part",
+  "已在右侧生成局部放大卡，原图未改动": "A zoomed card was added on the right; the original is unchanged",
+  "局部放大（待确认）": "Region zoom (pending)",
+  "请先在图上圈出一块区域": "Pick a region on the image first",
+  "要放大的图片卡不存在，可能已被删除": "The image card to zoom no longer exists",
+  "这张卡片没有可裁切的图片": "This card has no image that can be cropped",
+  "原图文件找不到，可能已被移动或清理": "The original image file cannot be found",
+  "原图超过 8MB，请先截图再圈选局部": "The original exceeds 8MB — take a screenshot and pick the region there",
+  "这张图的格式暂不支持自动裁切（目前支持 PNG、JPG），可先截图再上传": "This format cannot be cropped automatically (PNG and JPG only) — take a screenshot and upload it",
+  "读不出这张图的尺寸，无法裁切": "Cannot read this image size, so cropping is unavailable",
+  "这张放大图读不出尺寸，无法继续放大": "Cannot read this zoomed image size, so it cannot be zoomed further",
 };
 
 const patterns = [
@@ -278,6 +290,8 @@ const patterns = [
   [/^(\d+) 张$/, "$1 cards"],
   [/^分组 (\d+)$/, "Group $1"],
   [/^最多保留 (\d+) 条箭头，请先删掉一些再连$/, "Keep at most $1 arrows — delete some before adding more"],
+  [/^从《([\s\S]+)》圈出的区域生成，原图未改动$/, (m, n) => `Zoomed from a region of “${t(n)}”; the original is unchanged`],
+  [/^([\s\S]+) · 局部放大$/, (m, n) => `${t(n)} · Region zoom`],
   [/^([左中右])([上中下])区域 · 宽 (\d+)% × 高 (\d+)%$/, (m, hx, vy, w, h) =>
     `${({ "左": "left", "中": "center", "右": "right" })[hx]}-${({ "上": "top", "中": "middle", "下": "bottom" })[vy]} area · ${w}% wide × ${h}% tall`],
 ];

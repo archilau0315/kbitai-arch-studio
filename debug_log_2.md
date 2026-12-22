@@ -204,3 +204,21 @@
   2. 浏览器工具仍报「客户端不支持子代理隔离」，页面实测不可用；改为静态资源与接口复验，页面实测列入下次补测。
 - 验证：`py_compile` 与 5 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **344/344 通过，失败 0 项**（较上轮 +10）。临时服务已清理。
 - 备注：箭头只表达关系，不进 AI 提示词、不改任何卡片或成果文件；箭头标签编辑、折线与批量关联留待后续小步；代码仅本地提交，未推送云端。
+
+### 100. M5：圈选区域触发局部处理（v0.66.0）
+- 时间：2026-12-22 11:05
+- 模块：`studio/{board_zoom.py（新增）,board_region.py（新增）,board.py,server.py,__init__.py,selftest.py}`、`studio/selftest_cases_compose.py`、`studio/web/{board_region.js,board_compose.js,board_card.js,i18n_dict_board.js,i18n_dict_ask.js,index.html}`、`README.md`、`项目开发计划_v0.3.md`
+- 变更：
+  1. **后端**：新增 `board_zoom.py`——按圈选区域把原图裁成独立图片（无图像库：原图 base64 内嵌进自包含 SVG，viewBox 即圈住的那一块），落盘到 `studio/zooms/`，并挂成「局部放大（待确认）」图片卡放在原图右侧；尺寸只解析文件头（PNG IHDR / JPG SOF / SVG viewBox），因此放大图可以再次放大；未圈区域、源卡不存在、无可裁图、原图缺失、超 8MB、格式不支持一律在生成前拒绝。
+  2. **一致性**：`board.add_custom_card()` 统一兜底编号与位置，供其它画布能力挂已构造好的卡片；`board.delete_card()` 删放大卡时调 `board_zoom.drop_file()` 只清理自己生成的临时 SVG，原图与其他卡片不受影响。
+  3. **拆分**：圈注区域的校验与人话位置说明从 `board.py` 抽到 `studio/board_region.py`（`norm_region` / `region_phrase` / `region_brief`），`board.py` 由 845 行降到 799 行，回到 ≤800 的行数约定。
+  4. **接口**：新增 `POST /api/projects/{id}/board/cards/{card_id}/zoom`。
+  5. **前端**：圈选后意见气泡新增「放大这一块」；已保存的圈注卡上常驻同一按钮；`board_region.js` 新增 `zoomRegion()` 并统一处理 `[data-bd-zoom-from]` 委托，成功后提示“已在右侧生成局部放大卡，原图未改动”。
+  6. **中英界面**：按钮、结果提示、卡片标签、后端 8 条报错文案与「从《X》圈出的区域生成，原图未改动」「X · 局部放大」两条正则词条全部补齐；首页版本标注改为「M5 · 局部放大 · v0.66.0」并补英文。
+  7. **自检**：新增 `part_board_zoom()` 11 项，覆盖区域单独成图并挂卡、默认待确认且不改原图、裁切尺寸正确、放大图可直接打开、原图完好、放大图上可继续放大、未圈区域拒绝、源卡不存在拒绝、删卡清临时裁图、清卡后原图仍在。
+- 问题与处理：
+  1. 无 Pillow 条件下要“真裁图”：改为生成自包含 SVG（原图 base64 + viewBox 裁到像素坐标），浏览器可直接显示并作为画布图片卡，同时天然支持对放大图再放大（解析自己的 viewBox）。
+  2. 防循环导入：`board_zoom` 顶层导入 `board`，反向只在 `board.delete_card()` 内延迟导入 `board_zoom`；区域工具抽到无依赖的 `board_region`，两边共用无环。
+  3. 浏览器工具仍报「客户端不支持子代理隔离」，页面实测不可用；改为静态资源与接口复验（新端口起服务：`/api/health` 为 0.66.0、`/static/board_region.js` 200、首页含 v0.66.0、英文词条含 Region zoom），页面实测列入下次补测；另发现 8765 端口有上一轮遗留的旧服务进程，本轮改用 8766 复验后已停止本轮服务。
+- 验证：`py_compile`（5 个后端文件）与 4 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **355/355 通过，失败 0 项**（较上轮 +11）；`board.py` 799 行、`board_zoom.py` 142 行、`board_region.py` 48 行。
+- 备注：本轮做的是“裁出来单独看”，不含圈选区域直接重绘（生成新方案图）、自由套索与多区域合并；代码仅本地提交，未推送云端。

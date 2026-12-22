@@ -4,7 +4,22 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：M5 · 箭头指向某张卡片（v0.65.0，2026-12-22）
+## 当前阶段：M5 · 圈选区域触发局部处理（v0.66.0，2026-12-22）
+
+> **English brief** — A picked region can now become its own picture. After you circle a part of any image card, press *Zoom into this part* and the studio crops exactly that rectangle into a standalone image and hangs it beside the original as a pending card. The crop is produced without any image library: the original is embedded as base64 inside a small self-contained SVG whose viewBox is the picked rectangle, so the pixels are real and the file opens anywhere. The original image is never modified, and the pending card keeps the same "ask AI / annotate a region" entries, which means you can circle a smaller part of the zoom and zoom again — looking closer step by step. Only PNG, JPG and SVG under 8MB are cropped automatically; anything else asks you to take a screenshot first. Deleting a zoom card removes only its temporary SVG. All 355 self-check cases pass; browser automation stayed unavailable, so the UI was verified through static-asset checks and API replay.
+
+本轮（v0.66.0）把圈选的区域真正用起来：**圈住哪一块，就把那一块单独拿出来看**。
+
+- **圈完就能放大**：圈选后弹出的意见气泡里新增「放大这一块」；已保存的圈注卡上也常驻这个按钮，随时可点。
+- **真裁图，不是遮罩**：后端按区域把原图裁成一张独立图片（原图 base64 内嵌进自包含 SVG，viewBox 正好是圈住的那一块），浏览器直接显示，不依赖任何图像库或联网服务。
+- **原图不动**：新卡片挂在原图右侧，标注「局部放大（待确认）」，原图文件与已确认成果一律不改。
+- **越看越细**：放大卡本身也是图片卡，同样能「就这张图提意见」「圈选批注」，在放大图上再圈一块可继续放大，逐级深入。
+- **不合规直接挡**：没圈区域、源卡已删除、卡片没有可裁的图、原图找不到、超过 8MB、格式不支持，都会在生成前给出明确提示，不留半成品。
+- **删得干净**：删掉放大卡只清理它自己生成的临时裁图，原图与其他卡片都不受影响。
+- **范围边界**：本轮做的是「裁出来单独看」，不含圈选区域直接重绘（生成新方案图）、自由套索与多区域合并。
+- **验证**：全量自检 **355/355 通过**（新增 11 项：区域单独成图并挂卡、默认待确认且不改原图、裁切尺寸正确、放大图可直接打开、原图完好、放大图上可继续放大、未圈区域拒绝、源卡不存在拒绝、删卡清临时裁图、清卡后原图仍在等）；浏览器自动化本次仍不可用（客户端不支持子代理隔离），改为静态资源与接口复验；临时服务已清理。
+
+## 上一阶段：M5 · 箭头指向某张卡片（v0.65.0，2026-12-22）
 
 > **English brief** — Cards can now be linked with arrows that you draw yourself. Open a card's *more* menu, choose *Draw an arrow to…*, and the canvas enters arrow mode: every other card is outlined, one click on the target creates the arrow, Esc or 取消 leaves the mode. Arrows are stored per project as a simple from/to pair, so the same pair is never duplicated; clicking an arrow asks before removing it. Deleting either endpoint removes the arrow automatically, leaving no dangling lines. Arrows only express a relationship — they never change card text, and no project output file is touched. All 344 self-check cases pass; browser automation stayed unavailable, so the UI was verified through static-asset checks and API replay.
 
@@ -555,7 +570,7 @@ P1 五项（v0.25.0 ~ v0.26.0）已完成，路径变化：
 ```powershell
 python studio.py            # 自动打开浏览器，默认 http://127.0.0.1:8765/
 python studio.py --port 8766 --no-browser
-python -m studio.selftest   # 当前自检 294 项，全部通过
+python -m studio.selftest   # 当前自检 355 项，全部通过
 ```
 
 备份与恢复在页面里操作：侧栏“更多 → 环境自检 → 数据备份与恢复”，点“立即备份”即可；备份文件在工作区 `backups/`（不进 Git，保留最近 10 份），恢复前会自动再做一份安全备份。
@@ -566,8 +581,8 @@ python -m studio.selftest   # 当前自检 294 项，全部通过
 - **分步执行与确认闸门**：把 V1 全流程登记成 9 个小步骤；其中解读任务书、设计策略、主创讨论、方案与比选、汇报文件 5 个关键步骤完成后会停下来等待确认。全部 AI 结论先标“AI 建议（待确认）”，用户点确认后才继续并变为“已确认（用户）”；可填写确认意见、否决并停止、或中途停止任务。
 - **模型设置**：支持 OpenAI 兼容接口（OpenRouter、主流厂商兼容地址、本地 Ollama 等）；API Key 用 Windows 系统加密（DPAPI）保存在本机 `settings/`（不进 Git），界面只显示尾号；支持测试连接、设为默认、删除。断网或无模型时仍可用 V1 离线引擎出图。
 - **环境自检页**：检查 Python、Pillow、浏览器、ffmpeg、知识库、本机加密与模型配置状态。
-- **模块拆分**：`studio/` 下按路径、存储、加密、模型网关、项目、会话、技能、任务、服务、自检拆成小模块；入口为 `studio.py`。备份与恢复在 `studio/backup.py`，网页取正文在 `studio/webimport.py`，重复导入判断在 `studio/kbdedupe.py`，文字成果的人工覆盖与历史版本在 `studio/overrides.py`；统一输入的本地路由在 `studio/router.py`，配套回归语料在 `studio/router_corpus.py`；画布模板节点与真实排版记录同步在 `studio/board_template.py`，技能节点的手动单步运行入口在 `studio/board_skill.py`，成果只读节点与导出在 `studio/board_output.py`。
-- **前端模块化（2026-12-21）**：`studio/web/` 由单个 2749 行 `app.js` 拆成多个 ES 模块，`index.html` 只加载 `main.js`：`core.js`（状态与公共工具）、`ask.js`（统一输入与动作调度）、`nav.js`（导航与页面切换）、`data.js`（数据加载）、`theme.js`（浅色 / 深色 / 高对比切换与记忆）、`workbench.js` / `templates.js` / `refcards.js` / `aigen.js`（工作台、模板重排、解读卡、AI 生图）、`team.js`（AI 员工与纪要）、`kb.js` + `kb_bind.js`（知识库视图与交互）、`skills.js`、`plugins.js`、`models.js`、`board.js` + `board_bind.js` + `board_zone.js` + `board_card.js` + `board_compare.js` + `board_lineage.js` + `board_assets.js`（协作画布视图、交互、分区与侧栏、卡片分层渲染、并排比较、版本谱系、资产引用）、`palette.js`（命令面板）、`main.js`（入口）；样式拆出 `theme.css`（主题变量与覆盖）。单文件均 ≤500 行；静态服务已显式声明 `text/javascript`，确保浏览器能加载 ES 模块。
+- **模块拆分**：`studio/` 下按路径、存储、加密、模型网关、项目、会话、技能、任务、服务、自检拆成小模块；入口为 `studio.py`。备份与恢复在 `studio/backup.py`，网页取正文在 `studio/webimport.py`，重复导入判断在 `studio/kbdedupe.py`，文字成果的人工覆盖与历史版本在 `studio/overrides.py`；统一输入的本地路由在 `studio/router.py`，配套回归语料在 `studio/router_corpus.py`；画布模板节点与真实排版记录同步在 `studio/board_template.py`，技能节点的手动单步运行入口在 `studio/board_skill.py`，成果只读节点与导出在 `studio/board_output.py`，圈注区域的校验与位置说明在 `studio/board_region.py`，圈选区域的局部放大（裁图挂卡）在 `studio/board_zoom.py`，卡片箭头在 `studio/board_arrows.py`。
+- **前端模块化（2026-12-21）**：`studio/web/` 由单个 2749 行 `app.js` 拆成多个 ES 模块，`index.html` 只加载 `main.js`：`core.js`（状态与公共工具）、`ask.js`（统一输入与动作调度）、`nav.js`（导航与页面切换）、`data.js`（数据加载）、`theme.js`（浅色 / 深色 / 高对比切换与记忆）、`workbench.js` / `templates.js` / `refcards.js` / `aigen.js`（工作台、模板重排、解读卡、AI 生图）、`team.js`（AI 员工与纪要）、`kb.js` + `kb_bind.js`（知识库视图与交互）、`skills.js`、`plugins.js`、`models.js`、`board.js` + `board_bind.js` + `board_zone.js` + `board_card.js` + `board_compare.js` + `board_lineage.js` + `board_assets.js` + `board_compose.js` + `board_region.js` + `board_arrow.js`（协作画布视图、交互、分区与侧栏、卡片分层渲染、并排比较、版本谱系、资产引用、就地提意见、圈选与局部放大、卡片箭头）、`palette.js`（命令面板）、`main.js`（入口）；样式拆出 `theme.css`（主题变量与覆盖）。单文件均 ≤500 行；静态服务已显式声明 `text/javascript`，确保浏览器能加载 ES 模块。
 - **界面中英双语（2026-12-21，v0.23.0）**：右上角“EN / 中文”一键切换，选择记在 `localStorage`，刷新后保持。新增 `studio/web/i18n.js`（`t()` 文本翻译、`tx()` 整段模板翻译、`applyShell()` 外壳翻译）与 7 个词典（`i18n_dict_shell.js` / `_workbench.js` / `_board.js` / `_team.js` / `_kb.js` / `_ux.js` / `_ask.js`）；词典以中文原文为键，缺词条时自动回落中文，不会出现空白。服务端下发的中文（步骤名、角色卡、成果标签、预置版式）同样收录，AI 回答、用户内容与运行日志保持原语言。
 - **端到端实测（2026-12-20）**：通过工作室接口从示例任务书跑完 9 步，5 个确认闸门（解读任务书 / 策略 / 主创讨论 / 方案与比选 / 汇报文件）逐一停下并确认，最终通过“交付完整性检查”：48 张图纸、15 张效果图、3 个视频、41 页 PPTX（70 个媒体）、HTML 成果页、7 泳道 56 卡片无限画布；实测后已清理临时测试项目。
 - **阶段 2 首批 · AI 员工**：新增“AI 员工”页面，内置 9 个岗位角色卡（主创助理、知识管理员、策划与运营、总图与城市设计、功能与空间、形态与立面、景观与生态、结构与成本、表达与汇报），每张卡写明职责、强项与“不替用户拍板”的边界；可选择项目与 AI 员工对话，自动带入任务书要点、成果与确认状态作为上下文；每条 AI 回复统一标“AI 建议（待确认）”并留痕在 `studio/chat.json`，不会自动改动任何成果。

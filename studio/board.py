@@ -5,7 +5,7 @@ import threading
 import uuid
 from pathlib import Path
 
-from . import board_arrows, board_layout, board_links, board_nodes, chat, gateway, intents, models, projects, roles, templates
+from . import board_arrows, board_layout, board_links, board_nodes, board_region, chat, gateway, intents, models, projects, roles, templates
 from .store import now_text, read_json, write_json
 
 _LOCK = threading.RLock()
@@ -111,52 +111,6 @@ def _reference_snapshot(cards: list[dict], reference_ids) -> list[dict]:
     return refs
 
 
-def _norm_region(region) -> dict | None:
-    """圈注区域：图片内的相对坐标（0~1），四舍五入到三位小数。"""
-    if region in (None, "", {}):
-        return None
-    if not isinstance(region, dict):
-        raise ValueError("圈注区域格式不正确")
-    vals = {}
-    for key in ("x", "y", "w", "h"):
-        try:
-            vals[key] = round(float(region.get(key)), 3)
-        except (TypeError, ValueError):
-            raise ValueError("圈注区域需要左上角位置与宽高四个数值")
-    if vals["w"] < 0.03 or vals["h"] < 0.03:
-        raise ValueError("圈注区域太小，请在图上拖出稍大一点的范围")
-    if (vals["x"] < 0 or vals["y"] < 0
-            or vals["x"] + vals["w"] > 1.01 or vals["y"] + vals["h"] > 1.01):
-        raise ValueError("圈注区域超出图片范围，请重新圈选")
-    return vals
-
-
-def _region_phrase(region) -> str:
-    """把圈注区域说成人能读的位置，供意见文本、约束与 AI 上下文复用。"""
-    r = region if isinstance(region, dict) else {}
-    try:
-        cx = float(r.get("x", 0)) + float(r.get("w", 0)) / 2
-        cy = float(r.get("y", 0)) + float(r.get("h", 0)) / 2
-        w, h = float(r.get("w", 0)), float(r.get("h", 0))
-    except (TypeError, ValueError):
-        return ""
-    if w <= 0 or h <= 0:
-        return ""
-    hx = "左" if cx < 0.34 else ("右" if cx > 0.66 else "中")
-    vy = "上" if cy < 0.34 else ("下" if cy > 0.66 else "中")
-    return f"（图上的{hx}{vy}区域，约占整幅图宽 {round(w * 100)}%、高 {round(h * 100)}%）"
-
-
-def _region_brief(card: dict) -> str:
-    """把圈注区域整理成 AI 回应里的限定说明。"""
-    phrase = _region_phrase(card.get("region") or {})
-    if not phrase:
-        return ""
-    title = str(card.get("ref_title") or "这张图")
-    return (f"用户在这张图上圈选了一块区域：{phrase.strip('（）')}。"
-            f"请只针对这块区域说明具体改什么、怎么改，不要扩大到整幅《{title}》。")
-
-
 def add_opinion(project_id: str, text: str, role_id: str = "", x=120, y=120,
                 ref_rel: str = "", ref_title: str = "", reference_ids=None,
                 as_constraint: bool = False, region=None, region_of: str = "") -> dict:
@@ -170,7 +124,7 @@ def add_opinion(project_id: str, text: str, role_id: str = "", x=120, y=120,
     root = _root(project_id)
     if not root.exists():
         raise ValueError("项目不存在")
-    region = _norm_region(region)
+    region = board_region.norm_region(region)
     region_of = str(region_of or "").strip()
     if region and not region_of:
         raise ValueError("请先选择要圈注的图片卡片")
@@ -414,7 +368,7 @@ def ask_ai(project_id: str, card_id: str) -> dict:
         f"项目上下文：\n{context}"
     )
     ref_block = _ref_brief(root, str(target.get("ref_rel") or ""), str(target.get("ref_title") or ""))
-    region_block = _region_brief(target)
+    region_block = board_region.region_brief(target)
     asset_block = _asset_brief(target)
     user_text = f"主创在画布上提出的意见：{target.get('text', '')}"
     blocks = [b for b in (ref_block, region_block, asset_block) if b]
@@ -523,6 +477,7 @@ def save_positions(project_id: str, positions: dict) -> dict:
 
 def delete_card(project_id: str, card_id: str) -> dict:
     from . import board_groups  # 延迟导入：分组要复用本模块的读写，避免循环引用
+    from . import board_zoom  # 同上：局部放大的临时图跟着卡片一起清
 
     root = _root(project_id)
     with _LOCK:
@@ -534,6 +489,8 @@ def delete_card(project_id: str, card_id: str) -> dict:
         cards = board_groups.prune_members(cards, card_id)
         _save(root, cards)
         board_arrows.drop_for_card(project_id, card_id)
+        if target and target.get("zoom_rel"):
+            board_zoom.drop_file(project_id, target["zoom_rel"])
         data = _notes_load(root)
         if data.get("notes"):
             _notes_drop(data, card_id)
@@ -629,7 +586,7 @@ def dispatch_note(project_id: str, card_id: str, step_id: str) -> dict:
         _notes_drop(data, card_id)
         data["notes"].setdefault(step_id, []).append({
             "card_id": card_id,
-            "text": (str(target.get("text") or "") + _region_phrase(target.get("region") or {}))[:1500],
+            "text": (str(target.get("text") or "") + board_region.region_phrase(target.get("region") or {}))[:1500],
             "ref_rel": str(target.get("ref_rel") or ""),
             "ref_title": str(target.get("ref_title") or ""),
             "at": now_text(),
@@ -665,13 +622,29 @@ def undispatch_note(project_id: str, card_id: str) -> dict:
     return _result(cards, step_notes=notes)
 
 
+def add_custom_card(project_id: str, card: dict) -> dict:
+    """给其它画布能力（如圈选局部放大）挂一张已构造好的卡片，位置与编号在此兜底。"""
+    root = _root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    with _LOCK:
+        cards = _load(root)
+        card.setdefault("id", "bd" + uuid.uuid4().hex[:10])
+        card.setdefault("x", 120)
+        card.setdefault("y", 120)
+        card.setdefault("at", now_text())
+        cards.append(card)
+        _save(root, cards)
+    return _result(cards, card=card)
+
+
 def _apply_intent(project_id: str, target: dict) -> list[dict]:
     """把一条意见写成主创约束（长期生效），并在来源卡片上留标记。"""
     text = str(target.get("text") or "").strip()
     ref_title = str(target.get("ref_title") or "").strip()
     if ref_title:
         text = f"关于《{ref_title}》：{text}"
-    phrase = _region_phrase(target.get("region") or {})
+    phrase = board_region.region_phrase(target.get("region") or {})
     if phrase:
         text = f"{text}{phrase}"
     items = intents.add_intent(project_id, text[:INTENT_MAX])

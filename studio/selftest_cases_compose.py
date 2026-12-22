@@ -166,3 +166,56 @@ def part_board_arrows(ctx: Ctx) -> None:
     for card_id in (from_id, to2):
         if card_id:
             _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{card_id}")
+
+
+def part_board_zoom(ctx: Ctx) -> None:
+    """圈选区域局部处理：圈出的一块裁成独立卡片，原图不动，还能继续放大。"""
+    base = ctx.base
+    check = ctx.check
+    print("4g. 圈选区域局部处理：裁出这一块单独成图，原图不动、可继续放大")
+    assets = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/visual-assets")[1].get("items") or []
+    if not assets:
+        check("局部放大需要一张项目图片", False, "项目里没有可圈选的图片")
+        return
+    code, img = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/images", {
+        "source_rels": [assets[0]["rel"]], "title": "自检放大图",
+    })
+    pic = (img.get("created") or [{}])[0]
+    pic_id = pic.get("id", "")
+    check("待放大的图片卡已就位", code == 200 and bool(pic.get("image_url")), str(pic)[:100])
+
+    region = {"x": 0.4, "y": 0.3, "w": 0.3, "h": 0.25}
+    code, zoomed = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{pic_id}/zoom", {"region": region})
+    zc = zoomed.get("card") or {}
+    zid = zc.get("id", "")
+    check("圈出的区域已单独成图并挂成卡片", code == 200 and bool(zc.get("zoom_rel")) and zc.get("region_of") == pic_id, str(zc)[:140])
+    check("局部放大卡默认待确认、不改原图", zc.get("status") == "pending" and zc.get("parent_id") == pic_id, f"{zc.get('status')}/{zc.get('parent_id')}")
+    check("放大图带上裁切后的实际像素尺寸", (zoomed.get("zoom") or {}).get("width", 0) > 0, str(zoomed.get("zoom")))
+
+    code, svg = _req(base, "GET", f"/files/{TEST_PROJECT}/{zc.get('zoom_rel', '')}")
+    check("放大图能直接打开（自包含 SVG）", code == 200 and "<svg" in str(svg.get("_raw", "")), str(code))
+    code, origin = _req(base, "GET", pic.get("image_url", ""))
+    check("原图仍然完好、未被裁改", code == 200, str(code))
+
+    code, again = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{zid}/zoom", {
+        "region": {"x": 0.2, "y": 0.2, "w": 0.4, "h": 0.4},
+    })
+    z2 = again.get("card") or {}
+    z2id = z2.get("id", "")
+    check("放大图上还能继续圈选放大（越看越细）", code == 200 and z2.get("region_of") == zid, str(z2)[:140])
+
+    code, empty = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{pic_id}/zoom", {})
+    check("没圈区域时直接拒绝", code != 200 and "圈出" in str(empty), str(empty)[:100])
+    code, ghost = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/bdnotexist/zoom", {"region": region})
+    check("源卡不存在会被拒绝", code != 200 and "不存在" in str(ghost), str(ghost)[:100])
+
+    # 收尾：删掉放大卡应连带清掉临时 SVG，且不影响原图卡
+    if z2id:
+        _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{z2id}")
+    code, _ = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{zid}")
+    gone = _req(base, "GET", f"/files/{TEST_PROJECT}/{zc.get('zoom_rel', '')}")[0]
+    check("删掉放大卡会清掉临时裁图", code == 200 and gone != 200, str(gone))
+    code, origin = _req(base, "GET", pic.get("image_url", ""))
+    check("清掉放大卡后原图仍在", code == 200, str(code))
+    if pic_id:
+        _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{pic_id}")

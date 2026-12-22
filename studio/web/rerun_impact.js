@@ -11,6 +11,7 @@ function li(text, cls) {
 
 function askHtml(d) {
   const c = d.counts || {};
+  const b = d.backup || {};
   const keep = [];
   if (c.outputs_manual) keep.push(t("你手动改过的 {n} 项成果保存在覆盖区，重跑只重新生成原文件，不会冲掉你的版本", { n: c.outputs_manual }));
   if (c.cards_edited) keep.push(t("画布上你手改过的 {n} 张卡片不会被改动", { n: c.cards_edited }));
@@ -28,7 +29,12 @@ function askHtml(d) {
       ${keep.map((x) => li(x, "keep")).join("")}
       ${c.outputs ? li(t("这一步的成果文件共 {n} 项，重新生成后可在成果历史里回看旧版", { n: c.outputs }), "hint") : ""}
       ${names ? li(t("你改过的成果：{names}", { names }), "hint") : ""}
+      ${b.will_backup ? li(t("重跑开始前会先把这一步现有 {n} 个成果文件备份一份，跑完不满意可一键还原", { n: b.will_backup }), "keep") : ""}
     </ul>
+    ${b.latest ? `<div class="rerun-backup">
+      <span class="rerun-backup-txt">${esc(t("上次重跑前的备份：{time} · {n} 个文件", { time: b.latest.created_at, n: b.latest.count }))}</span>
+      <button class="btn ghost" id="rerun-restore" data-snap="${esc(b.latest.id)}">${esc(t("还原到那一版"))}</button>
+    </div>` : ""}
     <div class="rerun-foot">
       <button class="btn" id="rerun-cancel">${esc(t("先不重跑"))}</button>
       <button class="btn primary" id="rerun-ok">${esc(t("确认重跑这一步"))}</button>
@@ -54,6 +60,21 @@ function bindAsk() {
     const run = onOk;
     closeAsk();
     if (run) await run();
+  });
+  const back = document.getElementById("rerun-restore");
+  if (back) back.addEventListener("click", async () => {
+    const snapId = back.dataset.snap || "";
+    if (!snapId || !S.currentId) return;
+    back.disabled = true;
+    try {
+      const r = await api(`/api/projects/${encodeURIComponent(S.currentId)}/rerun-snapshots/${encodeURIComponent(snapId)}/restore`, { method: "POST", body: {} });
+      toast(t("已还原 {n} 个成果文件，页面将刷新", { n: r.restored }), "ok");
+      closeAsk();
+      setTimeout(() => location.reload(), 700);
+    } catch (e) {
+      back.disabled = false;
+      toast(e.message, "bad");
+    }
   });
 }
 

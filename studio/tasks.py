@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from . import board_links, projects, sessions, skills, step_run
+from . import board_links, projects, rerun_snapshot, sessions, skills, step_run
 from .paths import ARCH_SCRIPT, WORKSPACE_ROOT
 from .store import now_text
 
@@ -135,11 +135,15 @@ def start_step(project_id: str, step_id: str, payload: dict | None = None) -> di
         detail = projects.get_project(project_id)
         if not (root / detail.get("brief_file", "inputs/brief.md")).exists():
             raise ValueError("这一步需要任务书文件，当前项目没有，无法重跑")
+    snap = rerun_snapshot.capture(project_id, step_id)  # 必须在起跑前复制，否则可能抄到新产物
     task = start_task(project_id, {"steps": [step_id], "workers": payload.get("workers")})
+    task["snapshot"] = snap
     with _LOCK:
         record = _TASKS.get(task["id"])
     if record:
         _append(record, f"单步重跑：{skills.skill_info(step_id).get('name', step_id)}。跑完会回到“待确认”，画布意见会一并带上。")
+        if snap:
+            _append(record, f"重跑前已先把这一步现有 {snap['count']} 个成果文件备份一份，随时可还原。")
     return task
 
 
@@ -157,12 +161,17 @@ def start_downstream(project_id: str, step_id: str, payload: dict | None = None)
         detail = projects.get_project(project_id)
         if not (root / detail.get("brief_file", "inputs/brief.md")).exists():
             raise ValueError("这一步需要任务书文件，当前项目没有，无法执行")
+    snaps = rerun_snapshot.capture_many(project_id, steps)  # 起跑前逐个备份，避免抄到新产物
     task = start_task(project_id, {"steps": steps, "workers": payload.get("workers")})
+    task["snapshots"] = snaps
     with _LOCK:
         record = _TASKS.get(task["id"])
     if record:
         names = " → ".join(skills.skill_info(s)["name"] for s in steps)
         _append(record, f"下游范围执行：共 {len(steps)} 步（{names}）。每到一个确认点会停下来等您确认，不会擅自跳过。")
+        if snaps:
+            total = sum(s["count"] for s in snaps)
+            _append(record, f"执行前已把这些步骤现有 {total} 个成果文件备份一份，随时可还原。")
     return task
 
 

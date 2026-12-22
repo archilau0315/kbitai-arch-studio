@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, aigen, backup, board, board_arrows, board_assets, board_candidate, board_groups, board_history, board_links, board_output, board_redraw, board_receipt, board_refcard, board_skill, board_template, board_tpldraft, board_zoom, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, rerun_impact, roles, router, skillfactory, skills, step_run, tasks, templates, vision, webimport
+from . import __version__, aigen, backup, board, board_arrows, board_assets, board_candidate, board_groups, board_history, board_links, board_output, board_redraw, board_receipt, board_refcard, board_skill, board_template, board_tpldraft, board_zoom, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, rerun_impact, rerun_snapshot, roles, router, skillfactory, skills, step_run, tasks, templates, vision, webimport
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 # Windows 的注册表常把 .js 认成 text/plain，浏览器会拒绝加载 ES 模块，这里显式指定
@@ -188,6 +188,10 @@ class StudioHandler(BaseHTTPRequestHandler):
             return self._json({"ok": True, "task": task})
         if len(parts) == 5 and parts[0] == "projects" and parts[2] == "steps" and parts[4] == "rerun-impact" and method == "GET":
             return self._json({"ok": True, **rerun_impact.impact(parts[1], parts[3])})
+        if len(parts) == 5 and parts[0] == "projects" and parts[2] == "steps" and parts[4] == "rerun-snapshots" and method == "GET":
+            return self._json({"ok": True, "items": rerun_snapshot.list_snapshots(parts[1], parts[3])})
+        if len(parts) == 5 and parts[0] == "projects" and parts[2] == "rerun-snapshots" and parts[4] == "restore" and method == "POST":
+            return self._json({"ok": True, **rerun_snapshot.restore(parts[1], parts[3])})
         if len(parts) == 5 and parts[0] == "projects" and parts[2] == "steps" and parts[4] == "rerun" and method == "POST":
             task = tasks.start_step(parts[1], parts[3], self._body())
             return self._json({"ok": True, "task": task})

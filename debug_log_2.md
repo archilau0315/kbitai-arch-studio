@@ -361,3 +361,20 @@
   3. 高对比段与深色段必须成对补，否则漏一套主题；已按"同一批选择器两组都写"的方式落地，并加自检项盯住。
 - 验证：`python -X utf8 -m studio.selftest` → **432/432 通过，失败 0 项**（较上轮 +11）；headless Chrome 逐页深色扫描（8 页，背景亮度 > 0.55 判为浅底）仅剩自定义 Logo 白底块 1 处（有意保留），其余 0 处；临时插入合并面板/资产面板/谱系面板/过期提示/参考卡/引导卡同类结构，三套主题计算色均正确（深色 `#152a3d / #33260f / #232f3a`，高对比 `#ffffff`/`#000000`，浅色保持原样）。
 - 备注：`board_compose.css / board_arrow.css / board_receipt.css / board_history.css / board_ux.css / board_mobile.css` 从一开始只用令牌，量测确认零漏网，未改动；自定义 Logo 白底块保留（多色彩标在深底上不可读）；临时脚本与 Chrome 配置目录在 `%TEMP%\kbitai_theme`，已删除；仅本地提交，未推送。
+
+### 109. M5：重跑前自动备份成果快照（v0.75.0）
+- 时间：2026-12-22 20:05
+- 模块：`studio/rerun_snapshot.py`（新增）、`studio/tasks.py`、`studio/rerun_impact.py`、`studio/server.py`、`studio/web/{rerun_impact.js,styles.css,i18n_dict_board.js,index.html,i18n_dict_ask.js}`、`studio/{__init__.py,selftest.py,selftest_cases_snapshot.py（新增）}`、`README.md`、`项目开发计划_v0.3.md`
+- 变更：
+  1. 新增 `rerun_snapshot.py`：`plan()` 只读列出会备份哪些文件；`capture()` 把这一步现有成果整份复制到 `studio/rerun_snapshots/<时间戳>-<步骤>/files/` 并写 `meta.json`（清单 + 大小 + 步骤名 + 时间）；`capture_many()` 给下游多步用；`list_snapshots()` 按步骤过滤；`restore()` 只按快照内相对路径覆盖回去，并做 `relative_to` 越界校验；`_prune()` 每步最多留 5 份。
+  2. `tasks.start_step` / `start_downstream`：**先 capture 再 start_task**（否则可能抄到新产物），把快照信息挂到返回的 `task.snapshot(s)`，并在任务日志追加“已先备份 N 个成果文件”。
+  3. `rerun_impact.impact()` 增加 `backup: {will_backup, names, latest}`。
+  4. `server.py` 新增两条路由：`GET /api/projects/{pid}/steps/{sid}/rerun-snapshots`、`POST /api/projects/{pid}/rerun-snapshots/{id}/restore`。
+  5. `rerun_impact.js`：清单加“重跑开始前会先把这一步现有 {n} 个成果文件备份一份…”，底部加“上次重跑前的备份：{time} · {n} 个文件 + 还原到那一版”，还原成功 toast 后刷新页面；`styles.css` 加 `.rerun-backup`；`i18n_dict_board.js` 补 4 条中英词条。
+  6. 自检新增 `part_rerun_snapshot()` 14 项。
+- 问题与处理：
+  1. 快照起初放在 `start_task` 之后 → 任务线程可能已写入新文件，快照内容不可信；改为起跑前复制并写明原因。
+  2. 自检“最多留 5 份”失败（实测 8 份）：`_prune` 用 `endswith("-parse")` 认目录，同一秒内多次备份会带 `-2/-3` 后缀，后缀目录被漏掉；改为正则 `-parse(-\d+)?$` 并按目录 mtime 倒序保留 5 份。
+  3. 自检打印编号与已有分区撞号（都是 `3g.`），改为 `3h.`。
+- 验证：`python -X utf8 -m studio.selftest` → **445/445 通过，失败 0 项**（+14）；headless Chrome 真实点击「重跑这一步」：弹层四条说明正确，底部显示“上次重跑前的备份：2026-12-22 11:52:42 · 2 个文件”与「还原到那一版」，点「先不重跑」后弹层关闭且未发重跑请求。
+- 备注：实验期间造的 `riverfront-creative-center` 快照已在脚本收尾删除，项目里不留测试痕迹；`projects/*/studio/rerun_snapshots/` 属运行期数据，不纳入版本管理；临时脚本在 `%TEMP%\kbitai_snap`，已删；仅本地提交，未推送。

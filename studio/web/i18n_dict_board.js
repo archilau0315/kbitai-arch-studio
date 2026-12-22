@@ -317,6 +317,10 @@ const exact = {
   "你改过的成果：{names}": "Results you edited: {names}",
   "先不重跑": "Not now",
   "确认重跑这一步": "Re-run this step",
+  "重跑开始前会先把这一步现有 {n} 个成果文件备份一份，跑完不满意可一键还原": "Before the re-run starts, the {n} output file(s) of this step are copied to a snapshot you can restore with one click",
+  "上次重跑前的备份：{time} · {n} 个文件": "Snapshot from the last re-run: {time} · {n} file(s)",
+  "还原到那一版": "Restore that version",
+  "已还原 {n} 个成果文件，页面将刷新": "Restored {n} output file(s); the page will refresh",
 };
 
 const patterns = [

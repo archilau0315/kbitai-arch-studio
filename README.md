@@ -4,7 +4,22 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：M5 · 深色主题补齐与视觉规范（v0.74.0，2026-12-22）
+## 当前阶段：M5 · 重跑前自动备份成果快照（v0.75.0，2026-12-22）
+
+> **English brief (v0.75.0)** — Re-running a step overwrites its generated files, and until now the only protection was the override area for hand-edited outputs. This round adds an automatic snapshot: the moment a single-step re-run or a downstream run is confirmed, the files that step is about to regenerate are copied verbatim into `studio/rerun_snapshots/<timestamp>-<step>/`, together with a `meta.json` listing them. The re-run dialog now says how many files will be backed up, lists the most recent snapshot, and offers "restore that version", which copies the files back over the project and reloads the page. Snapshots are capped at five per step (oldest pruned automatically), restoring only touches the files recorded in the snapshot, and deleting a project removes its snapshots with it. The ordering matters: the copy happens before the task thread starts, so a snapshot can never capture freshly generated output. 445 self-check cases pass, and the dialog was verified in a real headless Chrome.
+
+重跑会覆盖这一步的 AI 产出，以前只有"手改成果存在覆盖区"这一层保护。这轮补上动手前的那一步：**重跑之前先整份备份**，跑坏了随时能还原。
+
+- **自动备份**：单步重跑与下游范围执行，在任务真正起跑**之前**把这一步现有成果文件复制到 `studio/rerun_snapshots/<时间戳>-<步骤>/`，同时写一份 `meta.json` 记录文件清单与大小。顺序很关键——先复制再起跑，否则可能抄到新生成的内容。
+- **只备份该备份的**：文件清单取自技能声明的 outputs（如解读步骤只备份 `analysis/brief_analysis.*`），不碰用户的覆盖区、画布卡片和其它步骤。
+- **弹层先说清**：重跑弹层新增一条"重跑开始前会先把这一步现有 N 个成果文件备份一份，跑完不满意可一键还原"；若已有旧快照，底部显示"上次重跑前的备份：时间 · N 个文件"，旁边就是「还原到那一版」。
+- **一键还原**：还原只按快照记录的相对路径覆盖回去，不重新跑模型；接口 `POST /api/projects/{pid}/rerun-snapshots/{id}/restore`，非法编号或已清理的快照直接拒绝。
+- **不占地**：同一步最多留 5 份，旧的自动删除；删项目时快照跟着一起清掉，不留残留（自检专门盯着这条）。
+- **接口**：`GET /api/projects/{pid}/steps/{sid}/rerun-snapshots` 列出快照；重跑接口返回的 `task.snapshot` 直接带上本次备份信息；重跑弹层的 `rerun-impact` 增加 `backup.will_backup` 与 `backup.latest`。
+- **自检**：全量 **445/445 通过**（新增 14 项：备份自动触发、随任务返回、日志写明、列表字段、整份还原内容一致、非法编号拒绝、最多留 5 份、无成果步骤不建空快照、删项目不留残留等）。
+- **真实浏览器**：headless Chrome 点开重跑弹层，四条说明正确，底部显示"上次重跑前的备份：2026-12-22 11:52:42 · 2 个文件"与还原按钮；点「先不重跑」后弹层关闭、没有发出重跑请求。
+
+## 上一阶段：M5 · 深色主题补齐与视觉规范（v0.74.0，2026-12-22）
 
 > **English brief (v0.74.0)** — The three themes (light / dark / high-contrast) already shipped, but the components added in v0.70–v0.73 had been written after the theme layer, so they stayed light-on-dark. This round closes that gap and writes the rule down. The seven tokens that only existed in dark and high-contrast (`--soft`, `--field`, `--ink-2`, `--line-2`, `--warm-bg`, `--warm-line`, `--warm-ink`) are now declared in the light `:root` too, so all three layers expose the same names. Dark/high-contrast overrides were added for the merge panel rows, the asset panel, the lineage panel, the stale-source notice, the reference card head and the comparison dividers. A real headless Chrome audit then walked all eight pages in dark mode and scanned every element for backgrounds with luminance above 0.55: the only hit left is the custom logo tile, which is intentionally white. A new bilingual document — [视觉规范 / Visual Specification v1](docs/visual-spec-v1.html) — records colour tokens, type scale, spacing, radius, component rules, a three-theme parity table, measured contrast ratios and the don'ts. 432 self-check cases pass.
 

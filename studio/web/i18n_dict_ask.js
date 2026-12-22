@@ -55,6 +55,7 @@ const exact = {
   "M5 · 撤销重做 · v0.69.0": "M5 · Undo & redo · v0.69.0",
   "M5 · 重跑先说影响 · v0.73.0": "M5 · Rerun impact first · v0.73.0",
   "M5 · 深色规范 · v0.74.0": "M5 · Dark theme & visual spec · v0.74.0",
+  "M5 · 重跑先备份 · v0.75.0": "M5 · Snapshot before re-run · v0.75.0",
   // ---- 选中感知命令条 / selection-aware command bar ----
   "已选中：": "Selected: ",
   "问这张": "Ask about this",

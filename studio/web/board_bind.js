@@ -84,6 +84,18 @@ async function syncRefcardAssets() {
   } catch (e) { /* 面板同步失败不影响画布 */ }
 }
 
+// 模板草案确认/放弃后，草案清单与模板库一起刷新，避免面板显示旧状态
+async function syncTpldraftAssets() {
+  if (!S.currentId || !S.boardAssetData) return;
+  try {
+    const [drafts, assets] = await Promise.all([
+      api(`/api/projects/${encodeURIComponent(S.currentId)}/board/tpldrafts`),
+      api("/api/board-assets"),
+    ]);
+    S.boardAssetData = { ...S.boardAssetData, ...assets, tpldrafts: drafts.items || [] };
+  } catch (e) { /* 面板同步失败不影响画布 */ }
+}
+
 function bindCollab() {
   const stage = $("#board-stage");
   // 命令条点“取消选择”时回到画布：清掉选中并重画描边（window 监听只绑一次）
@@ -343,6 +355,42 @@ function bindCollab() {
   $$("[data-bd-ref-cancel]").forEach((btn) => btn.addEventListener("click", () => {
     delete S.boardRefEdit[btn.dataset.bdRefCancel];
     renderCollab();
+  }));
+  // 模板草案：确认进模板库；放弃则草案与节点一并移除
+  $$("[data-bd-tpl-confirm]").forEach((btn) => btn.addEventListener("click", async () => {
+    if (!S.currentId) return;
+    const tid = btn.dataset.bdTplConfirm;
+    btn.disabled = true;
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/tpldrafts/${encodeURIComponent(tid)}/confirm`, {
+        method: "POST", body: {},
+      });
+      applyBoard(data);
+      await syncTpldraftAssets();
+      renderCollab();
+      toast("模板草案已确认，已进入模板库；可在「模板」标签生成排版图", "ok");
+    } catch (e) {
+      btn.disabled = false;
+      toast(e.message, "bad");
+    }
+  }));
+  $$("[data-bd-tpl-discard]").forEach((btn) => btn.addEventListener("click", async () => {
+    if (!S.currentId) return;
+    if (!window.confirm("放弃这份模板草案吗？草案与画布节点都会移除，已确认的模板不受影响。")) return;
+    const tid = btn.dataset.bdTplDiscard;
+    btn.disabled = true;
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/tpldrafts/${encodeURIComponent(tid)}/discard`, {
+        method: "POST", body: {},
+      });
+      applyBoard(data);
+      await syncTpldraftAssets();
+      renderCollab();
+      toast("模板草案已放弃，画布节点已移除", "ok");
+    } catch (e) {
+      btn.disabled = false;
+      toast(e.message, "bad");
+    }
   }));
   const addImgsBtn = $("#btn-bd-add-images");
   if (addImgsBtn) addImgsBtn.addEventListener("click", async () => {

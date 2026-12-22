@@ -100,6 +100,7 @@ const S = {
   boardRefEdit: {},
   boardRefBusy: false,
   boardRefUpload: false,
+  boardTplUpload: false,
   doctor: null,
   doctorLoading: false,
   backups: [],

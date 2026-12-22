@@ -9,18 +9,19 @@ const KINDS = [
   { key: "plugins", label: "插件", empty: "还没有已启用且健康的插件" },
   { key: "outputs", label: "成果", empty: "这个项目还没有可挂的成果" },
   { key: "refcards", label: "参考图", empty: "这个项目还没有解读卡，上传一张草图或参考图即可生成" },
+  { key: "tpldrafts", label: "模板草案", empty: "没有待确认的模板草案，上传一张图纸或展板参考图即可拆解" },
 ];
 const REF_KINDS = {
   knowledge: "knowledge", templates: "template", skills: "skill",
-  plugins: "plugin", outputs: "output", refcards: "refcard",
+  plugins: "plugin", outputs: "output", refcards: "refcard", tpldrafts: "tpldraft",
 };
 const DRAG_TYPE = "application/x-kbitai-asset";
 
 function assetItem(kind, item) {
   const action = kind === "plugins" ? "添加插件节点" : kind === "templates" ? "添加模板节点"
     : kind === "skills" ? "添加技能节点" : kind === "outputs" ? "添加成果节点"
-      : kind === "refcards" ? (item.in_board ? "已在画布" : "挂到画布") : "引用到画布";
-  const disabled = kind === "refcards" && item.in_board;
+      : kind === "refcards" || kind === "tpldrafts" ? (item.in_board ? "已在画布" : "挂到画布") : "引用到画布";
+  const disabled = (kind === "refcards" || kind === "tpldrafts") && item.in_board;
   return `<div class="basset-item" draggable="${disabled ? "false" : "true"}" title="拖到画布，或点击按钮添加"
     data-asset-kind="${esc(kind)}" data-asset-id="${esc(item.id)}"
     data-asset-title="${esc(item.title)}" data-asset-text="${esc(item.summary || item.title)}">
@@ -50,6 +51,17 @@ function refcardUploadHtml() {
   </div>`;
 }
 
+// 模板草案上传：图纸/展板参考图拆出版式草案后挂成待确认节点。
+function tpldraftUploadHtml() {
+  if (S.boardTplUpload) return `<div class="hint" style="padding:12px 15px">版式拆解中…</div>`;
+  return `<div class="kb-form" style="padding:10px 15px;border-bottom:1px solid var(--line)">
+    <label class="wide">上传图纸 / 展板参考图（JPG / PNG / WebP，10MB 以内）
+      <input class="input" type="file" id="bd-tpl-upload" accept="image/png,image/jpeg,image/webp" />
+    </label>
+    <label>草案名称（可选）<input class="input" id="bd-tpl-name" maxlength="80" placeholder="例如：左图右文展板" /></label>
+  </div>`;
+}
+
 function boardAssetsHtml() {
   if (!S.boardAssetsOpen) return "";
   const data = S.boardAssetData || {};
@@ -66,11 +78,11 @@ function boardAssetsHtml() {
   return `<section class="bassets" aria-label="资产面板">
     <header class="bassets-bar">
       <b>资产引用</b>
-      <span class="hint">拖入知识、模板、成果、参考图、技能或插件；模板、技能与插件可手动运行</span>
+      <span class="hint">拖入知识、模板、模板草案、成果、参考图、技能或插件；模板、技能与插件可手动运行</span>
       <button class="btn ghost" id="btn-bassets-close">关闭</button>
     </header>
     <div class="bassets-tabs">${tabs}</div>
-    ${kind === "refcards" ? refcardUploadHtml() : ""}
+    ${kind === "refcards" ? refcardUploadHtml() : kind === "tpldrafts" ? tpldraftUploadHtml() : ""}
     <div class="bassets-list">${list}</div>
   </section>`;
 }
@@ -79,10 +91,19 @@ function citeRow(row, onCite, pos) {
   onCite(REF_KINDS[row.dataset.assetKind], row.dataset.assetId, row.dataset.assetTitle, row.dataset.assetText, pos);
 }
 
-function bindAssets(onChange, onCite, onUpload) {
+function bindAssets(onChange, onCite, onUpload, onUploadTpl) {
   const repaint = typeof onChange === "function" ? onChange : () => {};
   const close = $("#btn-bassets-close");
   if (close) close.addEventListener("click", () => { S.boardAssetsOpen = false; repaint(); });
+  const uploadTpl = $("#bd-tpl-upload");
+  if (uploadTpl && typeof onUploadTpl === "function") {
+    uploadTpl.addEventListener("change", () => {
+      const file = (uploadTpl.files || [])[0];
+      if (!file) return;
+      const nameEl = $("#bd-tpl-name");
+      onUploadTpl(file, nameEl ? nameEl.value.trim() : "");
+    });
+  }
   const upload = $("#bd-ref-upload");
   if (upload && typeof onUpload === "function") {
     upload.addEventListener("change", () => {

@@ -46,6 +46,7 @@ const exact = {
   "成果编辑与历史入口 · v0.57.0": "Output editing and history entry · v0.57.0",
   "成果导出与历史清单 · v0.58.0": "Export outputs and list versions · v0.58.0",
   "参考图解读挂上画布 · v0.59.0": "Reference readings on the canvas · v0.59.0",
+  "模板草案挂上画布 · v0.60.0": "Template drafts on the canvas · v0.60.0",
   // ---- 选中感知命令条 / selection-aware command bar ----
   "已选中：": "Selected: ",
   "问这张": "Ask about this",
@@ -258,6 +259,29 @@ const exact = {
   "解读已确认，会带入后续 AI 对话（仍可继续编辑）": "Reading confirmed; it now feeds later AI replies (still editable).",
   "解读已保存；未确认前仍只是 AI 建议": "Reading saved. Until confirmed it stays an AI suggestion.",
   "至少填一条解读内容再保存": "Fill in at least one field before saving.",
+  // 模板草案节点 / template draft nodes
+  "模板草案": "Template draft",
+  "模板草案（已确认）": "Template draft (confirmed)",
+  "待确认草案": "Draft pending",
+  "已进入模板库": "In template library",
+  "确认模板草案": "Confirm template draft",
+  "放弃草案": "Discard draft",
+  "上传图纸 / 展板参考图（JPG / PNG / WebP，10MB 以内）": "Upload drawing / board reference (JPG / PNG / WebP, up to 10MB)",
+  "草案名称（可选）": "Draft name (optional)",
+  "例如：左图右文展板": "e.g. Left image, right text board",
+  "版式拆解中…": "Extracting layout…",
+  "没有待确认的模板草案，上传一张图纸或展板参考图即可拆解": "No template draft pending. Upload a drawing or board reference to extract one.",
+  "拖入知识、模板、模板草案、成果、参考图、技能或插件；模板、技能与插件可手动运行": "Drag in knowledge, templates, template drafts, outputs, references, skills or plugins. Templates, skills and plugins run only when you click.",
+  "主图区：": "Main drawing zone: ",
+  "版式规则": "Layout rules",
+  "复用建议": "Reuse notes",
+  "确认后进入模板库，可在「模板」标签生成待确认排版图；草案只是 AI 建议": "Confirming puts it in the template library, where the Templates tab can generate a layout for review. Until then it is only an AI suggestion.",
+  "这份模板草案已在画布上": "This template draft is already on the canvas.",
+  "模板草案已挂到画布，确认后才进模板库": "Template draft added to the canvas. It enters the library only after you confirm.",
+  "已拆出模板草案（AI 建议，待确认）": "Template draft extracted (AI suggestion, pending confirmation).",
+  "模板草案已确认，已进入模板库；可在「模板」标签生成排版图": "Template draft confirmed and added to the library. Use the Templates tab to generate a layout.",
+  "放弃这份模板草案吗？草案与画布节点都会移除，已确认的模板不受影响。": "Discard this template draft? The draft and its canvas node are removed; confirmed templates are untouched.",
+  "模板草案已放弃，画布节点已移除": "Template draft discarded and its canvas node removed.",
 };
 
 const patterns = [

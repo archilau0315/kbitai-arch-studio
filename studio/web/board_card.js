@@ -183,8 +183,19 @@ function refcardBody(c) {
     ${list("borrow", "可借鉴")}${list("avoid", "不照搬")}${list("apply", "应用建议")}${list("questions", "待确认问题")}`;
 }
 
+// 模板草案：主图区位置 + 配色 + 版式规则；确认后进模板库，才可用于生成排版图。
+function tpldraftBody(c) {
+  const pal = c.palette || {};
+  const chips = Object.keys(pal).map((k) => `<span class="chip slate">${esc(k)} ${esc(pal[k])}</span>`).join("");
+  const list = (items) => (items || []).map((x) => `<div>· ${esc(x)}</div>`).join("");
+  return `${c.archetype ? `<div class="bcard-text"><b>主图区：</b>${esc(c.archetype)}</div>` : ""}
+    ${chips ? `<div class="bcard-actions">${chips}</div>` : ""}
+    ${(c.rules || []).length ? `<div class="bcard-text"><b>版式规则</b>${list(c.rules)}</div>` : ""}
+    ${(c.reuse_notes || []).length ? `<div class="bcard-text"><b>复用建议</b>${list(c.reuse_notes)}</div>` : ""}`;
+}
+
 function referenceCard(c) {
-  const kindLabel = { knowledge: "知识", template: "模板", skill: "技能", plugin: "插件", output: "成果", refcard: "参考图" }[c.ref_kind] || "参考";
+  const kindLabel = { knowledge: "知识", template: "模板", skill: "技能", plugin: "插件", output: "成果", refcard: "参考图", tpldraft: "模板草案" }[c.ref_kind] || "参考";
   let more = moreBox(c.id, `<button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>
     <button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
   let body = `<div class="bcard-text">${esc(c.text || "")}</div>`;
@@ -197,7 +208,9 @@ function referenceCard(c) {
   const skill = c.ref_kind === "skill";
   const output = c.ref_kind === "output";
   const refcard = c.ref_kind === "refcard";
+  const tpldraft = c.ref_kind === "tpldraft";
   if (refcard) body = refcardBody(c);
+  if (tpldraft) body = tpldraftBody(c);
   const assets = S.boardAssets || [];
   const task = output ? null : (S.task || null);
   const steps = (task && task.steps) || [];
@@ -218,6 +231,7 @@ function referenceCard(c) {
   let runMeta = plugin ? `<span>${c.run_count ? `已运行 ${c.run_count} 次` : "待运行"}</span>`
     : template ? `<span>${c.run_count ? `已生成 ${c.run_count} 次` : "待生成排版图"}</span>`
       : refcard ? `<span>${c.status === "confirmed" ? "已确认（用户）" : "待确认解读"}</span>`
+        : tpldraft ? `<span>${c.status === "confirmed" ? "已进入模板库" : "待确认草案"}</span>`
         : output ? `<span>${overridden ? "已确认（用户）" : "只读成果"}</span>${hasHistory ? `<span>有历史版本</span>` : ""}` : "";
   if (skill) {
     runMeta = `<span>${c.run_count ? `已运行 ${c.run_count} 次` : "待运行"}</span>` +
@@ -239,6 +253,10 @@ function referenceCard(c) {
       : c.status === "confirmed"
         ? `<span class="chip green">已确认（用户）</span>`
         : `<button class="btn primary" data-bd-ref-confirm="${esc(c.ref_id)}">确认解读</button>`;
+  } else if (tpldraft) {
+    run = c.status === "confirmed"
+      ? `<span class="chip green">已进入模板库</span>`
+      : `<button class="btn primary" data-bd-tpl-confirm="${esc(c.ref_id)}">确认模板草案</button>`;
   } else if (output) {
     run = openUrl ? `<a class="btn primary" href="${esc(openUrl)}" target="_blank" rel="noopener">打开成果</a>` : "";
     if (editable) run += `<button class="btn" data-bd-output-edit="${esc(c.ref_id)}">去工作台编辑</button>`;
@@ -248,10 +266,11 @@ function referenceCard(c) {
     const label = S.boardSkillBusy === c.id ? "正在启动…" : running ? "执行中…" : c.run_count ? "重新运行" : "运行此技能";
     run = `<button class="btn primary" data-bd-skill-node="${esc(c.id)}" ${S.boardSkillBusy || taskBusy ? "disabled" : ""}>${label}</button>`;
   }
-  const ask = plugin || output || refcard ? "" : `<button class="btn ${template || skill ? "" : "primary"}" data-bd-use-ref="${esc(c.id)}">选中并提问</button>`;
+  const ask = plugin || output || refcard || tpldraft ? "" : `<button class="btn ${template || skill ? "" : "primary"}" data-bd-use-ref="${esc(c.id)}">选中并提问</button>`;
   const hint = template ? "离线生成，不调用模型，不改原图"
     : skill ? "手动单步运行，不自动执行下游；结果按原流程确认"
       : refcard ? "确认后自动带入后续 AI 对话（须遵守）；画布只读原图，不改项目文件"
+        : tpldraft ? "确认后进入模板库，可在「模板」标签生成待确认排版图；草案只是 AI 建议"
         : output ? "只读成果节点，打开查看原始文件；画布不会修改它"
           + (editable ? "；文字编辑与历史版本在工作台完成" : "") : "";
   // 成果节点：更多里放“导出 HTML / 历史清单”，历史条目直接指向对应的历史文件
@@ -259,6 +278,11 @@ function referenceCard(c) {
     more = moreBox(c.id, `<button class="btn" data-bd-output-export="${esc(c.ref_id)}">导出 HTML</button>
       <button class="btn" data-bd-output-history="${esc(c.id)}">${histOpen ? "收起历史" : "历史清单"}</button>
       <button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
+  }
+  // 模板草案节点：待确认时可放弃草案（草案与节点一并移除），已确认则只保留删除节点
+  if (tpldraft) {
+    more = moreBox(c.id, `${c.status === "confirmed" ? "" : `<button class="btn" data-bd-tpl-discard="${esc(c.ref_id)}">放弃草案</button>`}
+      <button class="btn" data-bd-del="${esc(c.id)}">删除节点</button>`);
   }
   // 解读卡节点：编辑就地改解读内容，删除节点不影响既有解读与讨论
   if (refcard) {

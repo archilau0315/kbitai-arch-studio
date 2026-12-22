@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, aigen, backup, board, board_candidate, board_groups, board_links, board_output, board_refcard, board_skill, board_template, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, step_run, tasks, templates, vision, webimport
+from . import __version__, aigen, backup, board, board_candidate, board_groups, board_links, board_output, board_refcard, board_skill, board_template, board_tpldraft, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, step_run, tasks, templates, vision, webimport
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 # Windows 的注册表常把 .js 认成 text/plain，浏览器会拒绝加载 ES 模块，这里显式指定
@@ -289,6 +289,23 @@ class StudioHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, **board_refcard.update_refcard(pid, rid, self._body())})
             if action == "confirm" and method == "POST":
                 return self._json({"ok": True, **board_refcard.confirm_refcard(pid, rid, self._body())})
+        if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "tpldrafts":
+            if method == "GET":
+                return self._json({"ok": True, **board_tpldraft.list_tpldrafts(parts[1])})
+            if method == "POST":
+                body = self._body()
+                return self._json({"ok": True, **board_tpldraft.analyze_and_attach(
+                    parts[1], str(body.get("image_data") or ""), str(body.get("filename") or ""),
+                    str(body.get("name") or ""), body.get("x"), body.get("y"))})
+        if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "tpldrafts":
+            pid, tid, action = parts[1], parts[4], parts[5]
+            if action == "attach" and method == "POST":
+                body = self._body()
+                return self._json({"ok": True, **board_tpldraft.attach(pid, tid, body.get("x"), body.get("y"))})
+            if action == "confirm" and method == "POST":
+                return self._json({"ok": True, **board_tpldraft.confirm_tpldraft(pid, tid)})
+            if action == "discard" and method == "POST":
+                return self._json({"ok": True, **board_tpldraft.discard_tpldraft(pid, tid)})
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "reference" and method == "POST":
             body = self._body()
             return self._json({"ok": True, **board.add_reference_card(

@@ -4,7 +4,21 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：参考图解读挂上画布（v0.59.0，2026-12-22）
+## 当前阶段：模板草案挂上画布（v0.60.0，2026-12-22）
+
+> **English brief** — Template drafts extracted from a drawing or board reference can now be placed on the canvas from the asset panel. Each draft becomes a pending node showing the main-drawing zone, palette, layout rules and reuse notes. Confirming the node writes the draft into the template library and marks the node confirmed; from there the existing template flow generates a layout for review. Discarding removes both the draft and its node but never touches confirmed templates. Same draft reuses the same node, and no project file is modified. This increment does not claim M4 completion.
+
+本轮（v0.60.0）把「模板草案」也搬上画布：参考图拆出来的版式先上画布看，确认后才进模板库。
+
+- **上传即拆解**：资产面板新增「模板草案」标签与上传入口，选一张图纸/展板参考图，后端复用既有拆解能力生成草案并直接挂成待确认节点。
+- **草案看得懂**：节点直接显示主图区位置、四个配色色块、版式规则与复用建议，不用回工作台也能判断能不能用。
+- **确认才进库**：节点上点「确认模板草案」才写入模板库，节点随即标为「已进入模板库」；之后在「模板」标签用原有流程生成待确认排版图。
+- **放弃就清干净**：待确认草案可「放弃草案」，草案与画布节点一并移除；已确认模板不受影响，删除节点也不会误删模板。
+- **一份草案一个节点**：重复挂载复用原节点并提示已在画布，不铺重复卡片。
+- **范围边界**：画布内不做草案字段编辑（仍在模板页编辑），也不代表 M4 完成。
+- **验证**：全量自检 **313/313 通过**，新增 8 项（上传成节点、清单标记、重复挂载复用、确认进库与移出草案、放弃清理、非法挂载拒绝等）；Chrome 实测「模板草案」标签、已在画布状态、节点卡片与确认按钮、英文界面，控制台无错误；确认与清理接口在本地服务复验通过。
+
+## 上一阶段：参考图解读挂上画布（v0.59.0，2026-12-22）
 
 > **English brief** — Reference sketches and images can now be uploaded straight from the canvas asset panel. The backend reads the image, drafts an editable reading card (objective description plus *borrow / avoid / how to apply / pending questions*) and places it on the canvas as a pending node. Nothing enters the AI context until you hit *Confirm reading*; editing happens in place and writes back to the same card, so the workbench and canvas never diverge. If no vision model is configured, the upload still saves the image and creates a blank card for manual input instead of failing. Deleting the node never deletes the reading itself. This increment does not claim M4 completion.
 

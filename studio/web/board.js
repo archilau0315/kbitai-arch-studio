@@ -56,7 +56,7 @@ async function loadBoardAssets() {
 
 // 资产面板数据：知识/模板/技能/插件 + 当前项目成果 + 参考图解读卡（轻量摘要）
 async function loadAssetPanel() {
-  const blank = { knowledge: [], templates: [], skills: [], plugins: [], outputs: [], refcards: [] };
+  const blank = { knowledge: [], templates: [], skills: [], plugins: [], outputs: [], refcards: [], tpldrafts: [] };
   try {
     const data = await api("/api/board-assets");
     S.boardAssetData = { ...blank, ...data };
@@ -72,6 +72,10 @@ async function loadAssetPanel() {
   try {
     const items = (await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/refcards`)).items || [];
     S.boardAssetData = { ...S.boardAssetData, refcards: items };
+  } catch (e) { /* 同上 */ }
+  try {
+    const items = (await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/tpldrafts`)).items || [];
+    S.boardAssetData = { ...S.boardAssetData, tpldrafts: items };
   } catch (e) { /* 同上 */ }
 }
 
@@ -265,7 +269,7 @@ function renderCollab() {
   bindFlow(renderCollab);
   bindGroups(renderCollab);
   bindCompare(renderCollab);
-  bindAssets(renderCollab, citeAsset, uploadRefcard);
+  bindAssets(renderCollab, citeAsset, uploadRefcard, uploadTplDraft);
   bindLineage(renderCollab);
   bindMini(renderCollab);
 }
@@ -334,9 +338,11 @@ async function citeAsset(kind, refId, title, text, pos) {
       ? await api(`${base}/outputs`, { method: "POST", body: { key: refId, ...(pos || {}) } })
       : kind === "refcard"
         ? await api(`${base}/refcards/${encodeURIComponent(refId)}/attach`, { method: "POST", body: { ...(pos || {}) } })
-        : await api(`${base}/reference`, {
-          method: "POST", body: { kind, ref_id: refId, title, text, ...(pos || {}) },
-        });
+        : kind === "tpldraft"
+          ? await api(`${base}/tpldrafts/${encodeURIComponent(refId)}/attach`, { method: "POST", body: { ...(pos || {}) } })
+          : await api(`${base}/reference`, {
+            method: "POST", body: { kind, ref_id: refId, title, text, ...(pos || {}) },
+          });
     applyBoard(data);
     renderCollab();
     const cardId = (data.card || {}).id || "";
@@ -347,6 +353,11 @@ async function citeAsset(kind, refId, title, text, pos) {
     }
     if (kind === "refcard") {
       toast(data.existed ? "这张解读卡已在画布上" : "解读卡已挂到画布，确认前只是 AI 建议", "ok");
+      await refreshAssetPanel();
+      return;
+    }
+    if (kind === "tpldraft") {
+      toast(data.existed ? "这份模板草案已在画布上" : "模板草案已挂到画布，确认后才进模板库", "ok");
       await refreshAssetPanel();
       return;
     }
@@ -385,6 +396,37 @@ async function uploadRefcard(file, kind, title, notes) {
       : "已上传并生成解读卡（AI 建议，待确认）", "ok");
   } catch (e) {
     S.boardRefUpload = false;
+    renderCollab();
+    toast(e.message, "bad");
+  }
+}
+
+// 上传图纸/展板参考图：后端拆出版式草案后挂成待确认节点，确认后才进模板库
+async function uploadTplDraft(file, name) {
+  if (!S.currentId || !file) return;
+  if (S.boardTplUpload) return;
+  if (!/^image\//.test(file.type || "")) return toast("请选择一张图片文件（JPG / PNG / WebP）", "bad");
+  S.boardTplUpload = true;
+  renderCollab();
+  try {
+    const imageData = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("图片读取失败，请重新选择文件"));
+      reader.readAsDataURL(file);
+    });
+    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/tpldrafts`, {
+      method: "POST",
+      body: { image_data: imageData, filename: file.name, name },
+    });
+    applyBoard(data);
+    S.boardTplUpload = false;
+    await refreshAssetPanel();
+    const cardId = (data.card || {}).id || "";
+    if (cardId) focusCard(cardId);
+    toast("已拆出模板草案（AI 建议，待确认）", "ok");
+  } catch (e) {
+    S.boardTplUpload = false;
     renderCollab();
     toast(e.message, "bad");
   }

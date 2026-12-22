@@ -7,6 +7,7 @@ from .selftest_support import Ctx, TEST_PROJECT, jpeg_dataurl, req as _req, wait
 SKILL_PROJECT = "selftest-skill-node"
 OUTPUT_PROJECT = "selftest-output-node"
 REFCARD_PROJECT = "selftest-refcard-node"
+TPLDRAFT_PROJECT = "selftest-tpldraft-node"
 
 
 def part_lineage(ctx: Ctx) -> None:
@@ -460,3 +461,67 @@ def part_board_refcard(ctx: Ctx) -> None:
     check("删除节点不会删除解读卡本身",
           any(i.get("id") == rid for i in (still.get("items") or [])), str(len(still.get("items") or [])))
     _req(base, "DELETE", f"/api/projects/{REFCARD_PROJECT}")
+
+
+def part_board_tpldraft(ctx: Ctx) -> None:
+    """模板草案挂上画布：参考图拆草案、重复复用、确认进模板库、放弃移除节点。"""
+    base = ctx.base
+    check = ctx.check
+    print("4b-8. 模板草案：上传拆解、重复复用、确认进库与放弃清理")
+    _req(base, "DELETE", f"/api/projects/{TPLDRAFT_PROJECT}")
+    code, created = _req(base, "POST", "/api/projects", {
+        "name": "自检模板草案节点", "use_sample": True, "folder": TPLDRAFT_PROJECT,
+    })
+    check("可创建模板草案独立验收项目",
+          code == 200 and (created.get("project") or {}).get("id") == TPLDRAFT_PROJECT, str(created.get("error", "")))
+
+    code, made = _req(base, "POST", f"/api/projects/{TPLDRAFT_PROJECT}/board/tpldrafts", {
+        "image_data": jpeg_dataurl(), "filename": "自检展板.jpg", "name": "自检：画布草案一",
+    })
+    node = made.get("card") or {}
+    draft = made.get("draft") or {}
+    tid = draft.get("id", "")
+    check("上传参考图拆出草案并挂成待确认节点",
+          code == 200 and node.get("ref_kind") == "tpldraft" and node.get("label") == "模板草案"
+          and node.get("status") == "pending" and bool(tid) and bool(node.get("rules"))
+          and bool(node.get("archetype")), str(made.get("error", "")))
+
+    _, listed = _req(base, "GET", f"/api/projects/{TPLDRAFT_PROJECT}/board/tpldrafts")
+    item = next((i for i in (listed.get("items") or []) if i.get("id") == tid), {})
+    check("草案清单标明已在画布并带摘要",
+          bool(item) and item.get("in_board") is True and "主图区" in str(item.get("summary") or ""), str(item)[:120])
+
+    code, again = _req(base, "POST", f"/api/projects/{TPLDRAFT_PROJECT}/board/tpldrafts/{tid}/attach", {})
+    _, board_now = _req(base, "GET", f"/api/projects/{TPLDRAFT_PROJECT}/board")
+    tpl_nodes = [c for c in board_now.get("cards", []) if c.get("ref_kind") == "tpldraft"]
+    check("同一份草案重复挂载复用节点",
+          code == 200 and again.get("existed") is True and len(tpl_nodes) == 1,
+          f"existed={again.get('existed')} nodes={len(tpl_nodes)}")
+
+    code, confirmed = _req(base, "POST", f"/api/projects/{TPLDRAFT_PROJECT}/board/tpldrafts/{tid}/confirm", {})
+    node2 = confirmed.get("card") or {}
+    tpl2 = confirmed.get("template") or {}
+    _, tstate = _req(base, "GET", "/api/templates")
+    check("确认后节点标为已确认且草案移出清单",
+          code == 200 and node2.get("status") == "confirmed" and node2.get("label") == "模板草案（已确认）"
+          and not any(d.get("id") == tid for d in (tstate.get("drafts") or [])), f"node={node2.get('status')}")
+    check("确认后模板进入模板库",
+          bool(tpl2.get("id")) and any(t.get("id") == tpl2.get("id") for t in (tstate.get("confirmed") or [])),
+          str(tpl2.get("name", "")))
+    if tpl2.get("id"):
+        _req(base, "DELETE", f"/api/templates/confirmed/{tpl2.get('id')}")
+
+    code, made2 = _req(base, "POST", f"/api/projects/{TPLDRAFT_PROJECT}/board/tpldrafts", {
+        "image_data": jpeg_dataurl(), "filename": "自检展板2.jpg", "name": "自检：画布草案二",
+    })
+    tid2 = (made2.get("draft") or {}).get("id", "")
+    code, dropped = _req(base, "POST", f"/api/projects/{TPLDRAFT_PROJECT}/board/tpldrafts/{tid2}/discard", {})
+    left = [c for c in (dropped.get("cards") or []) if c.get("ref_id") == tid2 and c.get("ref_kind") == "tpldraft"]
+    _, tstate2 = _req(base, "GET", "/api/templates")
+    check("放弃草案后草案与画布节点一并移除",
+          code == 200 and not left and all(d.get("id") != tid2 for d in (tstate2.get("drafts") or [])),
+          f"nodes={len(left)}")
+
+    code, bad = _req(base, "POST", f"/api/projects/{TPLDRAFT_PROJECT}/board/tpldrafts/not-exist/attach", {})
+    check("不存在的草案拒绝挂载", code == 400 and "模板草案不存在" in bad.get("error", ""), str(bad.get("error", "")))
+    _req(base, "DELETE", f"/api/projects/{TPLDRAFT_PROJECT}")

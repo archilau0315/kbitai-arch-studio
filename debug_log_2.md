@@ -104,3 +104,24 @@
   3. Chrome 英文实测：资产面板「Reference image」标签点「Add to canvas」新增卡片标题为「Reference reading」，主按钮「Confirm reading」，更多菜单含「Edit reading」，提示语完整，控制台无错误。
   4. 临时项目 `chrome-refcard-node` 与服务均已清理。
 - 备注：本轮只做单张图片的上传解读与确认，不含多图批量解读、画布内裁切或让 AI 直接改动正式成果；M4 尚未完成。
+
+### 94. 模板草案挂上画布（v0.60.0，M4 第十小步）
+- 时间：2026-12-22 10:15
+- 模块：`studio/board_tpldraft.py`（新增）、`studio/server.py`、`studio/selftest_cases_lineage.py`、`studio/selftest.py`、`studio/web/{board.js,board_assets.js,board_card.js,board_bind.js,core.js,i18n_dict_ask.js,index.html}`、`studio/__init__.py`、`README.md`
+- 变更：
+  1. **上传即拆解成节点**：`board_tpldraft.analyze_and_attach()` 复用 `templates.analyze_template()` 拆出版式草案，取最新一份挂成 `ref_kind="tpldraft"` 的待确认节点；节点带主图区、配色、版式规则与复用建议，同一份草案只保留一个节点。
+  2. **确认进模板库**：`confirm_tpldraft()` 调用既有 `templates.confirm_draft()`，把节点同步为「模板草案（已确认）」；确认后草案离开待确认清单，模板出现在模板库，可继续用原流程生成待确认排版图。
+  3. **放弃即清理**：`discard_tpldraft()` 同时移除草案与画布节点，已确认模板与其它节点不受影响；删除节点不会删除草案或模板。
+  4. **接口**：新增 `GET/POST /api/projects/{pid}/board/tpldrafts`（清单、上传拆解）与 `POST .../tpldrafts/{tid}/{attach|confirm|discard}`。
+  5. **前端**：资产面板新增「模板草案」标签与上传表单（草案名称可选），列表项显示「挂到画布 / 已在画布」；`board_card.js` 新增 `tpldraftBody()` 渲染配色色块与规则，`board_bind.js` 处理确认与放弃，确认/放弃后草案清单与模板库一起刷新。
+  6. **中英界面**：新增标签、上传、确认/放弃、色块标题、提示与确认框词条，版本升级到 v0.60.0。
+  7. **自检**：新增 `part_board_tpldraft()` 8 项，覆盖上传成节点、清单标记、重复挂载复用、确认进库并移出草案、放弃清理、非法挂载拒绝。
+- 问题与处理：
+  1. 浏览器复用旧标签页导致面板看不到新标签，判定为页面缓存而非代码问题；新开标签页后 7 个标签与草案卡片均正常显示。
+  2. 浏览器自动化轮次用尽，确认按钮点击改由本地服务接口复验：节点转为 `模板草案（已确认）/ confirmed`，模板进入模板库，随后清理测试模板与临时项目。
+- 验证：
+  1. `py_compile` 与 6 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **313/313 通过，失败 0 项**（较上轮 +8）。
+  2. 本地服务复验：确认后节点标签与状态正确、模板进入库、草案清空，删除接口清理后模板库恢复原样。
+  3. Chrome 英文界面实测：「Template draft」标签计数 1、草案行按钮为 disabled「On canvas」、卡片显示「Confirm template draft」，控制台无错误。
+  4. 临时项目 `chrome-tpldraft-node`、测试草案与模板均已清理。
+- 备注：画布内不做草案字段编辑（仍在模板页编辑），本轮不含批量拆解或多草案合并；M4 尚未完成。

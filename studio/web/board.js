@@ -282,27 +282,46 @@ async function branchCandidate(cid) {
   } catch (e) { toast(e.message, "bad"); }
 }
 
-// 资产面板：加载知识/模板/技能/插件列表（轻量摘要）
+// 资产面板：加载知识/模板/技能/插件与当前项目成果（轻量摘要）
 async function openAssets() {
   if (S.boardAssetsOpen) { S.boardAssetsOpen = false; renderCollab(); return; }
   S.boardAssetsOpen = true;
+  const blank = { knowledge: [], templates: [], skills: [], plugins: [], outputs: [] };
   try {
-    S.boardAssetData = await api("/api/board-assets");
-  } catch (e) { toast(e.message, "bad"); S.boardAssetData = { knowledge: [], templates: [], skills: [], plugins: [] }; }
+    const data = await api("/api/board-assets");
+    S.boardAssetData = { ...blank, ...data };
+  } catch (e) {
+    toast(e.message, "bad");
+    S.boardAssetData = blank;
+  }
+  let outputs = [];
+  if (S.currentId) {
+    try {
+      outputs = (await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/outputs`)).items || [];
+    } catch (e) { outputs = []; }
+  }
+  S.boardAssetData = { ...S.boardAssetData, outputs };
   renderCollab();
 }
 
-// 引用资产到画布；拖入时按画布缩放与平移换算落点。
+// 引用资产到画布；成果走只读节点接口，拖入时按画布缩放与平移换算落点。
 async function citeAsset(kind, refId, title, text, pos) {
   if (!S.currentId) return;
   try {
-    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/reference`, {
-      method: "POST", body: { kind, ref_id: refId, title, text, ...(pos || {}) },
-    });
+    const base = `/api/projects/${encodeURIComponent(S.currentId)}/board`;
+    const data = kind === "output"
+      ? await api(`${base}/outputs`, { method: "POST", body: { key: refId, ...(pos || {}) } })
+      : await api(`${base}/reference`, {
+        method: "POST", body: { kind, ref_id: refId, title, text, ...(pos || {}) },
+      });
     applyBoard(data);
     renderCollab();
     const cardId = (data.card || {}).id || "";
     if (pos && cardId) focusCard(cardId);
+    if (kind === "output") {
+      toast(data.existed ? "这个成果已在画布上，直接打开即可" : "成果节点已添加，点击“打开成果”查看原始文件", "ok");
+      return;
+    }
     toast(kind === "plugin" ? "插件节点已添加，点击“运行插件”执行"
       : kind === "template" ? "模板节点已添加，选择项目图片后可生成待确认排版图"
         : kind === "skill" ? "技能节点已添加，点击“运行此技能”手动执行"

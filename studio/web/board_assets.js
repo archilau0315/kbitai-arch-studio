@@ -7,12 +7,14 @@ const KINDS = [
   { key: "templates", label: "模板", empty: "还没有已确认的模板" },
   { key: "skills", label: "技能", empty: "还没有可用技能" },
   { key: "plugins", label: "插件", empty: "还没有已启用且健康的插件" },
+  { key: "outputs", label: "成果", empty: "这个项目还没有可挂的成果" },
 ];
-const REF_KINDS = { knowledge: "knowledge", templates: "template", skills: "skill", plugins: "plugin" };
+const REF_KINDS = { knowledge: "knowledge", templates: "template", skills: "skill", plugins: "plugin", outputs: "output" };
 const DRAG_TYPE = "application/x-kbitai-asset";
 
 function assetItem(kind, item) {
-  const action = kind === "plugins" ? "添加插件节点" : kind === "templates" ? "添加模板节点" : kind === "skills" ? "添加技能节点" : "引用到画布";
+  const action = kind === "plugins" ? "添加插件节点" : kind === "templates" ? "添加模板节点"
+    : kind === "skills" ? "添加技能节点" : kind === "outputs" ? "添加成果节点" : "引用到画布";
   return `<div class="basset-item" draggable="true" title="拖到画布，或点击按钮添加"
     data-asset-kind="${esc(kind)}" data-asset-id="${esc(item.id)}"
     data-asset-title="${esc(item.title)}" data-asset-text="${esc(item.summary || item.title)}">
@@ -39,7 +41,7 @@ function boardAssetsHtml() {
   return `<section class="bassets" aria-label="资产面板">
     <header class="bassets-bar">
       <b>资产引用</b>
-      <span class="hint">拖入知识、模板、技能或插件；模板、技能与插件可手动运行</span>
+      <span class="hint">拖入知识、模板、成果、技能或插件；模板、技能与插件可手动运行</span>
       <button class="btn ghost" id="btn-bassets-close">关闭</button>
     </header>
     <div class="bassets-tabs">${tabs}</div>

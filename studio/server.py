@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, aigen, backup, board, board_candidate, board_groups, board_links, board_skill, board_template, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, step_run, tasks, templates, vision, webimport
+from . import __version__, aigen, backup, board, board_candidate, board_groups, board_links, board_output, board_skill, board_template, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, step_run, tasks, templates, vision, webimport
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 # Windows 的注册表常把 .js 认成 text/plain，浏览器会拒绝加载 ES 模块，这里显式指定
@@ -256,6 +256,13 @@ class StudioHandler(BaseHTTPRequestHandler):
             if parts[5] == "apply":
                 return self._json({"ok": True, **board_candidate.apply_to_step(
                     parts[1], parts[4], str(self._body().get("step_id") or ""))})
+        if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "outputs":
+            if method == "GET":
+                return self._json({"ok": True, **board_output.list_outputs(parts[1])})
+            if method == "POST":
+                body = self._body()
+                return self._json({"ok": True, **board_output.add_output_card(
+                    parts[1], str(body.get("key") or ""), body.get("x"), body.get("y"))})
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "reference" and method == "POST":
             body = self._body()
             return self._json({"ok": True, **board.add_reference_card(

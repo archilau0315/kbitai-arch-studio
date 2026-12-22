@@ -42,6 +42,7 @@ const exact = {
   "知识参考进入 AI 回应 · v0.53.0": "Knowledge references in AI replies · v0.53.0",
   "模板节点生成待确认排版图 · v0.54.0": "Template nodes generate pending layouts · v0.54.0",
   "技能节点手动单步运行 · v0.55.0": "Manually run one skill-node step · v0.55.0",
+  "成果节点挂上画布 · v0.56.0": "Project outputs on the canvas · v0.56.0",
   // ---- 选中感知命令条 / selection-aware command bar ----
   "已选中：": "Selected: ",
   "问这张": "Ask about this",
@@ -190,6 +191,13 @@ const exact = {
   "执行中…": "Running…",
   "手动单步运行，不自动执行下游；结果按原流程确认": "Run one step manually; downstream steps do not run automatically. Confirm results in the existing flow.",
   "已启动当前技能：只运行这一步，不自动执行下游": "Skill started: only this step will run; downstream steps will not run automatically.",
+  "添加成果节点": "Add output node",
+  "成果节点已添加，点击“打开成果”查看原始文件": "Output node added. Click “Open output” to view the original file.",
+  "这个成果已在画布上，直接打开即可": "This output is already on the canvas; open it directly.",
+  "成果不存在，请先在工作台生成后再试": "Output not found. Generate it in the workbench first.",
+  "只读成果": "Read-only output",
+  "只读成果节点，打开查看原始文件；画布不会修改它": "Read-only output node. Open it to view the original file; the canvas never modifies it.",
+  "拖入知识、模板、成果、技能或插件；模板、技能与插件可手动运行": "Drag in knowledge, templates, outputs, skills or plugins; templates, skills and plugins can be run manually",
   // 采纳后交给工作台
   "用这一版交给该步": "Send this version to the step",
   "请先选择要交给的工作台步骤": "Pick a workbench step first.",

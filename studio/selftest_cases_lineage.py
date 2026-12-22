@@ -1,9 +1,11 @@
 """画布增强自检分区：版本谱系 + 资产引用及当次 AI 参考快照（本机模拟模型）。"""
 from __future__ import annotations
 
+from .projects import project_root
 from .selftest_support import Ctx, TEST_PROJECT, req as _req, wait as _wait
 
 SKILL_PROJECT = "selftest-skill-node"
+OUTPUT_PROJECT = "selftest-output-node"
 
 
 def part_lineage(ctx: Ctx) -> None:
@@ -305,3 +307,47 @@ def part_board_skill(ctx: Ctx) -> None:
           parse_node.get("status") == "confirmed" and strategy_node.get("status") != "confirmed",
           f"parse={parse_node.get('status')} strategy={strategy_node.get('status')}")
     _req(base, "DELETE", f"/api/projects/{SKILL_PROJECT}")
+
+
+def part_board_output(ctx: Ctx) -> None:
+    """成果只读挂到画布：同一成果只保留一个节点，且不改动原文件。"""
+    base = ctx.base
+    check = ctx.check
+    print("4b-6. 成果节点：只读挂载、重复复用与非法成果拒绝")
+    _req(base, "DELETE", f"/api/projects/{OUTPUT_PROJECT}")
+    code, created = _req(base, "POST", "/api/projects", {
+        "name": "自检成果节点", "use_sample": True, "folder": OUTPUT_PROJECT,
+    })
+    check("可创建成果节点独立验收项目",
+          code == 200 and (created.get("project") or {}).get("id") == OUTPUT_PROJECT, str(created.get("error", "")))
+    root = project_root(OUTPUT_PROJECT)
+    (root / "strategy").mkdir(parents=True, exist_ok=True)
+    (root / "strategy" / "strategy.md").write_text("# 自检成果\n只读成果节点自检内容。\n", encoding="utf-8")
+
+    code, listed = _req(base, "GET", f"/api/projects/{OUTPUT_PROJECT}/board/outputs")
+    item = next((i for i in (listed.get("items") or []) if i.get("id") == "strategy_md"), {})
+    check("已有成果可列出并标明只读",
+          code == 200 and bool(item.get("title")) and "/files/" in str(item.get("url") or "")
+          and "只读" in str(item.get("summary") or ""), str(listed.get("error", "")))
+
+    code, made = _req(base, "POST", f"/api/projects/{OUTPUT_PROJECT}/board/outputs", {"key": "strategy_md"})
+    card = made.get("card") or {}
+    card_id = card.get("id", "")
+    check("成果可挂成只读节点",
+          code == 200 and card.get("ref_kind") == "output" and card.get("label") == "成果节点"
+          and card.get("status") == "done" and str(card.get("url", "")).endswith("strategy.md"),
+          str(made.get("error", "")))
+
+    code, again = _req(base, "POST", f"/api/projects/{OUTPUT_PROJECT}/board/outputs", {"key": "strategy_md"})
+    _, board_now = _req(base, "GET", f"/api/projects/{OUTPUT_PROJECT}/board")
+    output_cards = [c for c in board_now.get("cards", []) if c.get("ref_kind") == "output"]
+    check("同一成果重复添加复用同一节点",
+          code == 200 and again.get("existed") is True
+          and (again.get("card") or {}).get("id") == card_id and len(output_cards) == 1,
+          f"existed={again.get('existed')} cards={len(output_cards)}")
+
+    code, bad = _req(base, "POST", f"/api/projects/{OUTPUT_PROJECT}/board/outputs", {"key": "not-exist"})
+    check("不存在的成果拒绝挂载", code == 400 and "成果不存在" in bad.get("error", ""), str(bad.get("error", "")))
+    code, wrong = _req(base, "POST", f"/api/projects/{OUTPUT_PROJECT}/board/cards/{card_id}/skill-run", {})
+    check("成果节点不能当技能运行", code == 400 and "技能节点" in wrong.get("error", ""), str(wrong.get("error", "")))
+    _req(base, "DELETE", f"/api/projects/{OUTPUT_PROJECT}")

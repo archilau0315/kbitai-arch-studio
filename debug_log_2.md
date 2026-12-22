@@ -24,3 +24,23 @@
   3. Chrome 英文复验：初始、等待和完成状态分别显示 `Skill node / Run this skill`、`Ran 1 times / Awaiting your confirmation / Confirm current step`、`Run again / Confirmed`，手动单步说明完整；浏览器无页面异常或控制台错误。
   4. 返回画布后 `parse=confirmed`、`strategy=not_started`，证明未自动执行下游；临时项目 `chrome-skill-node`、验收脚本、截图目录和本机服务均已清理。
 - 备注：本轮只做用户显式点击的单技能、单步运行；不支持批量执行，不自动运行下游，不新增模型调用，不声明 M4 完成。重复运行沿用 `tasks.start_step()` 的既有重跑语义，本轮没有新增成果防覆盖机制。
+
+### 90. 成果节点挂上画布（v0.56.0，M4 第六小步）
+- 时间：2026-12-22 08:55
+- 模块：`studio/board_output.py`、`studio/server.py`、`studio/selftest.py`、`studio/selftest_cases_lineage.py`、`studio/web/{board.js,board_assets.js,board_card.js,i18n_dict_ask.js,index.html}`、`studio/__init__.py`、`README.md`
+- 变更：
+  1. **只读成果节点**：新增 `board_output.list_outputs()` 复用 `projects.deliverables()` 列出已有成果，`add_output_card()` 生成 `type=reference / ref_kind=output` 的只读卡片，只存标题、类型、打开地址，不复制文件内容。
+  2. **一份成果一个节点**：同一 `ref_id` 已存在时直接返回原卡片并带 `existed=True`，前端提示「这个成果已在画布上」，避免重复卡片堆叠。
+  3. **接口**：新增 `GET /api/projects/{pid}/board/outputs`（列出）与 `POST`（按 `key` 挂节点，可带坐标）。
+  4. **资产面板第五类**：`board_assets.js` 增加「成果」标签与「添加成果节点」按钮，沿用既有点击与拖放逻辑；`board.js` 在打开面板时按当前项目加载成果，成果走独立接口而不是通用引用接口。
+  5. **画布卡片**：成果卡显示「成果节点 / 只读成果」，主操作为「打开成果」新标签打开原始文件，不显示运行按钮，也不参与「选中并提问」的参考注入；补齐中英词条，版本升级到 v0.56.0。
+  6. **自检**：新增 `part_board_output()` 6 项，覆盖独立项目、成果列出与只读标记、节点字段、重复添加复用、非法成果拒绝、成果不能当技能运行。
+- 问题与处理：
+  1. 首次 Chrome 脚本在英文状态下用中文标题定位卡片超时，原因是标题会随界面语言翻译；改为先取卡片 `data-bd-card` 标识再定位，未改动业务代码。
+  2. 第二次运行出现一次 `net::ERR_NO_BUFFER_SPACE` 资源加载报错，属于本机瞬时网络缓冲问题；增加失败请求采集后复跑，失败请求为空，控制台无错误。
+- 验证：
+  1. 相关 Python `py_compile` 与 4 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **288/288 通过，失败 0 项**（较上轮 +6）。
+  2. Chrome 中文实测：成果标签可列出项目成果，「添加成果节点」生成只读节点，「打开成果」链接指向 `/files/.../strategy/strategy.md`；再次添加提示已在画布上，画布仍只有 1 个成果节点。
+  3. Chrome 英文复验：显示 `Output node / Read-only output / Open output` 与完整只读说明，切回中文后节点完整，控制台无错误。
+  4. 临时项目 `chrome-output-node`、验收脚本、截图目录均已清理；`projects/` 无自检残留。
+- 备注：本轮成果节点只读，不提供画布内编辑、版本回看或导出；文字成果的编辑与历史仍走工作台，M4 尚未完成。

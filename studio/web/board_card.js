@@ -157,7 +157,7 @@ function pluginCard(c) {
 }
 
 function referenceCard(c) {
-  const kindLabel = { knowledge: "知识", template: "模板", skill: "技能", plugin: "插件" }[c.ref_kind] || "参考";
+  const kindLabel = { knowledge: "知识", template: "模板", skill: "技能", plugin: "插件", output: "成果" }[c.ref_kind] || "参考";
   const more = moreBox(c.id, `<button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>
     <button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
   let body = `<div class="bcard-text">${esc(c.text || "")}</div>`;
@@ -168,8 +168,9 @@ function referenceCard(c) {
   const plugin = c.ref_kind === "plugin";
   const template = c.ref_kind === "template";
   const skill = c.ref_kind === "skill";
+  const output = c.ref_kind === "output";
   const assets = S.boardAssets || [];
-  const task = S.task || null;
+  const task = output ? null : (S.task || null);
   const steps = (task && task.steps) || [];
   const ownTask = task && (task.current_step === c.ref_id || task.pending_step === c.ref_id
     || (steps.length === 1 && steps[0] === c.ref_id));
@@ -178,7 +179,8 @@ function referenceCard(c) {
   const taskBusy = task && ["queued", "running", "awaiting_confirmation"].includes(task.status);
   const step = (((S.boardFlow || {}).nodes) || []).find((n) => n.kind === "step" && n.ref === c.ref_id) || {};
   let runMeta = plugin ? `<span>${c.run_count ? `已运行 ${c.run_count} 次` : "待运行"}</span>`
-    : template ? `<span>${c.run_count ? `已生成 ${c.run_count} 次` : "待生成排版图"}</span>` : "";
+    : template ? `<span>${c.run_count ? `已生成 ${c.run_count} 次` : "待生成排版图"}</span>`
+      : output ? `<span>只读成果</span>` : "";
   if (skill) {
     runMeta = `<span>${c.run_count ? `已运行 ${c.run_count} 次` : "待运行"}</span>` +
       `<span>${esc(waiting ? "等待您确认" : running ? "执行中" : step.status_label || "尚未运行")}</span>`;
@@ -194,15 +196,19 @@ function referenceCard(c) {
     run = `<button class="btn primary" data-bd-plugin-node="${esc(c.id)}" ${S.boardPluginBusy ? "disabled" : ""}>${S.boardPluginBusy === c.ref_id ? "运行中…" : "运行插件"}</button>`;
   } else if (template) {
     run = `<button class="btn primary" data-bd-template-node="${esc(c.id)}" ${S.boardTemplateBusy || !assets.length ? "disabled" : ""}>${S.boardTemplateBusy === c.id ? "排版生成中…" : "生成待确认排版图"}</button>`;
+  } else if (output) {
+    run = c.url ? `<a class="btn primary" href="${esc(c.url)}" target="_blank" rel="noopener">打开成果</a>` : "";
   } else if (skill && waiting) {
     run = `<button class="btn primary" data-board-wb="todo">去确认当前步骤</button>`;
   } else if (skill) {
     const label = S.boardSkillBusy === c.id ? "正在启动…" : running ? "执行中…" : c.run_count ? "重新运行" : "运行此技能";
     run = `<button class="btn primary" data-bd-skill-node="${esc(c.id)}" ${S.boardSkillBusy || taskBusy ? "disabled" : ""}>${label}</button>`;
   }
-  const ask = plugin ? "" : `<button class="btn ${template || skill ? "" : "primary"}" data-bd-use-ref="${esc(c.id)}">选中并提问</button>`;
-  const hint = template ? "离线生成，不调用模型，不改原图" : skill ? "手动单步运行，不自动执行下游；结果按原流程确认" : "";
-  return cardShell(c, "reference", "blue", skill ? "技能节点" : c.label || "引用参考", meta,
+  const ask = plugin || output ? "" : `<button class="btn ${template || skill ? "" : "primary"}" data-bd-use-ref="${esc(c.id)}">选中并提问</button>`;
+  const hint = template ? "离线生成，不调用模型，不改原图"
+    : skill ? "手动单步运行，不自动执行下游；结果按原流程确认"
+      : output ? "只读成果节点，打开查看原始文件；画布不会修改它" : "";
+  return cardShell(c, "reference", "blue", skill ? "技能节点" : output ? "成果节点" : c.label || "引用参考", meta,
     `<div class="bcard-title">${esc(c.title || "")}</div>` + body + picker +
     `${hint ? `<div class="hint">${hint}</div>` : ""}` +
     `<div class="bcard-actions">${run}${ask}<span class="chip slate">${kindLabel}</span>${moreBtn(c.id, true)}</div>${more}`);

@@ -2,6 +2,7 @@
 
 import { S, api, toast } from "./core.js";
 import { applyBoard } from "./board.js";
+import { redrawRegion } from "./board_redraw.js";
 
 let bound = false;
 
@@ -129,6 +130,14 @@ function bindRegion(render) {
       ev.preventDefault();
       const card = (S.board || []).find((c) => c.id === zoomBtn.dataset.bdZoomFrom) || {};
       zoomRegion(card.region_of || card.id, card.region, render);
+      return;
+    }
+    // 圈注卡上直接重绘这一块：用这条意见的正文当“要怎么改”
+    const redrawBtn = ev.target.closest("[data-bd-redraw-from]");
+    if (redrawBtn) {
+      ev.preventDefault();
+      const card = (S.board || []).find((c) => c.id === redrawBtn.dataset.bdRedrawFrom) || {};
+      redrawRegion(card.region_of || card.id, card.region, card.text || card.redraw_prompt || "", render);
     }
   });
   view.addEventListener("pointerdown", (ev) => {

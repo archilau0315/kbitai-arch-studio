@@ -271,6 +271,18 @@ const exact = {
   "这条意见还没有 AI 回执，请先请 AI 回执": "This opinion has no AI receipt yet — get one first",
   "这条回执已经确认过了": "This receipt is already confirmed",
   "只有用户意见卡可以先看回执": "Only opinion cards can get a pre-execution receipt",
+  // ---------- 圈选区域直接局部重绘 ----------
+  "重绘这一块": "Redraw this part",
+  "已在原图下方生成重绘卡，原图未改动": "A redraw card was added below the original; the original is unchanged",
+  "还没配生成图片模型，已在原图下方标出要重绘的范围": "No image model yet — the area to redraw is marked below the original",
+  "请先写清楚这一块要怎么改，再重绘": "Describe how this part should change before redrawing",
+  "局部重绘（待确认）": "Local redraw (pending)",
+  "重绘标注（待确认）": "Redraw marker (pending)",
+  "请先在图上圈出要重绘的区域": "Pick a region to redraw on the image first",
+  "要重绘的卡片不存在，可能已被删除": "The card to redraw no longer exists",
+  "这张卡片没有可重绘的图片": "This card has no image that can be redrawn",
+  "原图超过 12MB，请先截图再圈选重绘": "The original exceeds 12MB — take a screenshot and redraw there",
+  "这张图不是位图，不能直接重绘；请在原图上圈选重绘": "This image is not a bitmap, so it cannot be redrawn — pick the region on the original",
 };
 
 const patterns = [
@@ -311,6 +323,7 @@ const patterns = [
   [/^最多保留 (\d+) 条箭头，请先删掉一些再连$/, "Keep at most $1 arrows — delete some before adding more"],
   [/^从《([\s\S]+)》圈出的区域生成，原图未改动$/, (m, n) => `Zoomed from a region of “${t(n)}”; the original is unchanged`],
   [/^([\s\S]+) · 局部放大$/, (m, n) => `${t(n)} · Region zoom`],
+  [/^([\s\S]+) · 局部重绘$/, (m, n) => `${t(n)} · Local redraw`],
   [/^([左中右])([上中下])区域 · 宽 (\d+)% × 高 (\d+)%$/, (m, hx, vy, w, h) =>
     `${({ "左": "left", "中": "center", "右": "right" })[hx]}-${({ "上": "top", "中": "middle", "下": "bottom" })[vy]} area · ${w}% wide × ${h}% tall`],
 ];

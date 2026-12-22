@@ -88,7 +88,8 @@ function regionThumb(c) {
   return `<div class="bcard-region">
     <div class="bcard-region-img" style="background-image:url('${esc(c.region_url)}');background-size:${bw}% ${bh}%;background-position:${px}% ${py}%"></div>
     <span class="hint">圈注：</span><span class="hint">${esc(regionPhrase(r))}</span>
-    <button class="btn" data-bd-zoom-from="${esc(c.id)}">放大这一块</button></div>`;
+    <button class="btn" data-bd-zoom-from="${esc(c.id)}">放大这一块</button>
+    <button class="btn" data-bd-redraw-from="${esc(c.id)}">重绘这一块</button></div>`;
 }
 
 // 意见卡：AI 已回应但未确认时，把“确认采用 + 交给某步”合并成一条确认条（1 次点击完成两件事）。

@@ -4,6 +4,7 @@ import { S, api, esc, toast } from "./core.js";
 import { applyBoard, askBoardCard } from "./board.js";
 import { regionPhrase } from "./board_card.js";
 import { zoomRegion } from "./board_region.js";
+import { redrawRegion } from "./board_redraw.js";
 
 const MAX = 1500;
 let delegateBound = false;
@@ -59,7 +60,8 @@ function boardComposeHtml() {
     </div>
     <div class="bcompose-foot">
       <span class="hint">AI 回应标为“AI 建议（待确认）”，需您确认后才生效，不会自动改成果。</span>
-      ${c.region ? `<button class="btn" data-bd-compose-zoom="1" ${S.boardComposeBusy ? "disabled" : ""}>放大这一块</button>` : ""}
+      ${c.region ? `<button class="btn" data-bd-compose-zoom="1" ${S.boardComposeBusy ? "disabled" : ""}>放大这一块</button>
+      <button class="btn" data-bd-compose-redraw="1" ${S.boardComposeBusy ? "disabled" : ""}>重绘这一块</button>` : ""}
       <button class="btn primary" data-bd-compose-save="1" ${S.boardComposeBusy ? "disabled" : ""}>${S.boardComposeBusy ? "保存中…" : "保存意见卡"}</button>
     </div>
   </div>`;
@@ -147,6 +149,13 @@ function bindCompose(render) {
   if (zoomBtn) zoomBtn.addEventListener("click", () => {
     const c = S.boardCompose || {};
     if (c.region) zoomRegion(c.region_of, c.region, render);
+  });
+  // 重绘这一块：直接用气泡里写的意见当“要怎么改”
+  const redrawBtn = document.querySelector("[data-bd-compose-redraw]");
+  if (redrawBtn) redrawBtn.addEventListener("click", () => {
+    const c = S.boardCompose || {};
+    const box = document.querySelector("[data-bd-compose-text]");
+    if (c.region) redrawRegion(c.region_of, c.region, (box && box.value) || "", render);
   });
   const box = document.querySelector("[data-bd-compose-text]");
   if (box) box.addEventListener("keydown", (ev) => {

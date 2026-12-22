@@ -279,3 +279,49 @@ def part_board_receipt(ctx: Ctx) -> None:
 
     if cid:
         _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{cid}")
+
+
+def part_board_redraw(ctx: Ctx) -> None:
+    """圈选区域直接局部重绘：只重出圈住的那一块，拼回副本，原图不动。"""
+    base = ctx.base
+    check = ctx.check
+    print("4i. 圈选区域直接局部重绘：只重出这一块，原图不动")
+    assets = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/visual-assets")[1].get("items") or []
+    if not assets:
+        check("局部重绘需要一张项目图片", False, "项目里没有可重绘的图片")
+        return
+    code, img = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/images", {
+        "source_rels": [assets[0]["rel"]], "title": "自检重绘图",
+    })
+    pic = (img.get("created") or [{}])[0]
+    pic_id = pic.get("id", "")
+    check("待重绘的图片卡已就位", code == 200 and bool(pic.get("image_url")), str(pic)[:100])
+
+    region = {"x": 0.45, "y": 0.35, "w": 0.25, "h": 0.2}
+    code, red = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{pic_id}/redraw", {
+        "region": region, "prompt": "自检重绘：雨棚改成更轻的悬挑，材质保持木色。",
+    })
+    rc = red.get("card") or {}
+    rid = rc.get("id", "")
+    check("圈住的这一块已重出并挂成卡片", code == 200 and bool(rc.get("redraw_rel")) and rc.get("region_of") == pic_id, str(rc)[:140])
+    check("重绘卡默认待确认、不覆盖原图", rc.get("status") == "pending" and rc.get("parent_id") == pic_id, f"{rc.get('status')}/{rc.get('parent_id')}")
+    check("重绘来源与要求都记在卡上", rc.get("redraw_source") in ("ai", "offline") and "自检重绘" in str(rc.get("redraw_prompt") or ""), str(rc.get("redraw_source")))
+
+    code, png = _req(base, "GET", f"/files/{TEST_PROJECT}/{rc.get('redraw_rel', '')}")
+    check("重绘结果是可直接打开的图片", code == 200 and "PNG" in str(png.get("_raw", ""))[:8], str(code))
+    code, origin = _req(base, "GET", pic.get("image_url", ""))
+    check("原图仍然完好、未被改写", code == 200, str(code))
+
+    code, empty = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{pic_id}/redraw", {"prompt": "随便改"})
+    check("没圈区域时直接拒绝", code != 200 and "圈出" in str(empty), str(empty)[:100])
+    code, noask = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{pic_id}/redraw", {"region": region})
+    check("没写要怎么改时直接拒绝", code != 200 and "写清楚" in str(noask), str(noask)[:100])
+    code, ghost = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/bdnotexist/redraw", {"region": region, "prompt": "改一下"})
+    check("源卡不存在会被拒绝", code != 200 and "不存在" in str(ghost), str(ghost)[:100])
+
+    if rid:
+        _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{rid}")
+    gone = _req(base, "GET", f"/files/{TEST_PROJECT}/{rc.get('redraw_rel', '')}")[0]
+    check("删掉重绘卡会清掉临时图片", gone != 200, str(gone))
+    if pic_id:
+        _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{pic_id}")

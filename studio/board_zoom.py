@@ -50,7 +50,8 @@ def _image_size(data: bytes) -> tuple[str, int, int]:
     raise ValueError("这张图的格式暂不支持自动裁切（目前支持 PNG、JPG），可先截图再上传")
 
 
-def _card_rel(project_id: str, card: dict) -> str:
+def card_rel(project_id: str, card: dict) -> str:
+    """取卡片对应图片在项目内的相对路径，供裁切、重绘等能力复用。"""
     rel = str(card.get("source_rel") or "").strip()
     if rel:
         return rel
@@ -92,7 +93,7 @@ def create_zoom(project_id: str, card_id: str, region, title: str = "") -> dict:
     src = next((c for c in cards if c.get("id") == card_id), None)
     if not src:
         raise ValueError("要放大的图片卡不存在，可能已被删除")
-    rel = _card_rel(project_id, src)
+    rel = card_rel(project_id, src)
     if not rel:
         raise ValueError("这张卡片没有可裁切的图片")
     path = (root / rel).resolve()

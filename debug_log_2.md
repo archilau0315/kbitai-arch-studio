@@ -240,3 +240,23 @@
   3. 浏览器工具仍报「客户端不支持子代理隔离」，页面实测不可用；改为静态资源与接口复验，页面实测列入下次补测。
 - 验证：`py_compile`（6 个后端文件）与 4 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **367/367 通过，失败 0 项**（较上轮 +12）。
 - 备注：本轮只做“先回执、确认后执行”这一环；回执驱动的自动改图、撤销/重做、多轮回执差异对比留待后续小步；代码仅本地提交，未推送云端。
+
+### 102. M5：圈选区域直接局部重绘（v0.68.0）
+- 时间：2026-12-22 12:15
+- 模块：`studio/{board_redraw.py（新增）,board.py,board_zoom.py,server.py,__init__.py,selftest.py}`、`studio/selftest_cases_compose.py`、`studio/web/{board_redraw.js（新增）,board_region.js,board_compose.js,board_card.js,i18n_dict_board.js,i18n_dict_ask.js,index.html}`、`README.md`、`项目开发计划_v0.3.md`
+- 变更：
+  1. **后端**：新增 `board_redraw.py`——`create_redraw()` 用圈选区域 + “要怎么改”的文字请生图模型只画这一块（提示词写明区域方位、只改这一块、周边衔接自然、不要文字水印），按圈选矩形的真实像素尺寸缩放对齐后贴回原图**副本**，存成 PNG 挂「局部重绘（待确认）」卡片放在原图下方；卡上记录 `redraw_prompt`、`redraw_source`（ai/offline）、`redraw_model`。
+  2. **离线兜底**：未配生图模型或调用失败时，输出「重绘标注（待确认）」——在原图副本上把要重绘的范围加半透明色块与描边，卡片说明写明“暂未配置模型”，不伪造重绘效果。
+  3. **拒绝项**：没圈区域、没写要怎么改、源卡不存在、原图缺失、非位图（含放大用的裁切示意 SVG）、超过 12MB，均在生成前报错。
+  4. **接口**：新增 `POST /api/projects/{id}/board/cards/{cid}/redraw`。
+  5. **一致性**：`board_zoom._card_rel()` 改为公开的 `card_rel()` 供重绘复用；`board.delete_card()` 增补 `redraw_rel` 清理（延迟导入 `board_redraw`，避免循环）。
+  6. **前端**：新增 `board_redraw.js`——气泡「重绘这一块」用气泡里的意见当要求、圈注卡上用卡片正文；成功后按来源给出不同提示（已生成重绘卡 / 未配模型已标出范围）。
+  7. **中英界面**：按钮、结果提示、两种卡片标签、后端 5 条报错与「X · 局部重绘」正则词条全部补英文；首页版本标注改为「M5 · 局部重绘 · v0.68.0」。
+  8. **自检**：新增 `part_board_redraw()` 10 项。
+- 问题与处理：
+  1. 自检断言图片是 PNG 时，`_req()` 会用 `errors="replace"` 解码二进制，`\x89P` 比不到；改判前 8 个字符里是否含 `PNG`，重跑通过。
+  2. 放大卡是自包含 SVG（非位图），Pillow 打不开：明确拒绝并提示“请在原图上圈选重绘”，不静默失败。
+  3. 未配生图模型时不能假装生成：改为输出标注图并在卡片与提示里写明原因。
+  4. 浏览器工具仍报「客户端不支持子代理隔离」，页面实测不可用，改为静态资源与接口复验。
+- 验证：`py_compile`（6 个后端文件）与 5 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **377/377 通过，失败 0 项**（较上轮 +10）。
+- 备注：本轮重绘依赖生成图片模型的实际能力，效果受模型影响；不含“多版本重绘并排比较”与“重绘后回写成果”，留待后续小步；代码仅本地提交，未推送云端。

@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, aigen, backup, board, board_arrows, board_assets, board_candidate, board_groups, board_links, board_output, board_receipt, board_refcard, board_skill, board_template, board_tpldraft, board_zoom, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, step_run, tasks, templates, vision, webimport
+from . import __version__, aigen, backup, board, board_arrows, board_assets, board_candidate, board_groups, board_links, board_output, board_redraw, board_receipt, board_refcard, board_skill, board_template, board_tpldraft, board_zoom, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, step_run, tasks, templates, vision, webimport
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 # Windows 的注册表常把 .js 认成 text/plain，浏览器会拒绝加载 ES 模块，这里显式指定
@@ -258,6 +258,10 @@ class StudioHandler(BaseHTTPRequestHandler):
             body = self._body()
             return self._json({"ok": True, **board_zoom.create_zoom(
                 parts[1], parts[4], body.get("region"), str(body.get("title") or ""))})
+        if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and parts[5] == "redraw" and method == "POST":
+            body = self._body()
+            return self._json({"ok": True, **board_redraw.create_redraw(
+                parts[1], parts[4], body.get("region"), str(body.get("prompt") or ""))})
         if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and parts[5] == "receipt" and method == "POST":
             return self._json({"ok": True, **board_receipt.make_receipt(parts[1], parts[4])})
         if len(parts) == 7 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and parts[5] == "receipt" and parts[6] == "confirm" and method == "POST":

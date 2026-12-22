@@ -498,6 +498,9 @@ def delete_card(project_id: str, card_id: str) -> dict:
         board_arrows.drop_for_card(project_id, card_id)
         if target and target.get("zoom_rel"):
             board_zoom.drop_file(project_id, target["zoom_rel"])
+        if target and target.get("redraw_rel"):
+            from . import board_redraw
+            board_redraw.drop_file(project_id, target["redraw_rel"])
         data = _notes_load(root)
         if data.get("notes"):
             _notes_drop(data, card_id)

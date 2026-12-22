@@ -83,3 +83,24 @@
   3. 「历史清单」展开后出现指向 `/studio/overrides_history/strategy_md/*.md` 的条目，按钮变为「收起历史」，再次点击收起。
   4. Chrome 英文界面显示 `Export HTML`、`Version list`，导出文件名与内容一致，控制台无错误；临时项目 `chrome-output-export`、脚本与下载文件均已清理。
 - 备注：本轮只有文字成果可导出 HTML，不含 PDF、批量导出或版本差异对比；M4 尚未完成。
+
+### 93. 参考图解读挂上画布（v0.59.0，M4 第九小步）
+- 时间：2026-12-22 09:55
+- 模块：`studio/board_refcard.py`（新增）、`studio/refcards.py`、`studio/server.py`、`studio/selftest_cases_lineage.py`、`studio/selftest.py`、`studio/web/{board.js,board_assets.js,board_card.js,board_bind.js,core.js,i18n_dict_ask.js,index.html}`、`studio/__init__.py`、`README.md`
+- 变更：
+  1. **上传即建节点**：`board_refcard.analyze_and_attach()` 调用既有 `refcards.analyze_card()` 解读图片，取最新卡挂成 `ref_kind="refcard"` 的待确认节点，节点带图片地址、客观描述与四类要点；同一张卡只保留一个节点，重复挂载返回 `existed=True`。
+  2. **无模型兜底**：`refcards.create_manual()` 抽出公共的 `_save_upload()` 后新增，未配置看图模型时只存图片并生成空白解读卡，接口返回 `fallback=True`，前端提示可手动填写，上传流程不中断。
+  3. **确认才算依据**：新增 `confirm_refcard()` / `update_refcard()`，两者都会把解读卡最新内容同步回画布节点（标题、摘要、状态、四类要点），工作台与画布始终同源；确认后沿用既有 `refcards.context_line()` 自动进入 AI 上下文。
+  4. **接口**：新增 `GET/POST /api/projects/{pid}/board/refcards`（清单、上传解读）与 `POST .../refcards/{rid}/{attach|update|confirm}`。
+  5. **前端**：资产面板新增「参考图」标签与上传表单（类型、名称、补充说明），列表项带「挂到画布 / 已在画布」；`board_card.js` 新增 `refcardBody()` 渲染缩略图、描述与要点列表，`board_bind.js` 处理确认、编辑、保存、取消，编辑时就地改并写回同一张卡。
+  6. **中英界面**：新增标签、上传表单、确认/编辑按钮、兜底与保存提示等词条及 `可借鉴：/不照搬：` 摘要模式，版本升级到 v0.59.0。
+  7. **自检**：新增 `part_board_refcard()` 11 项，覆盖上传成节点、清单标记、重复挂载复用、编辑写回、确认同步、确认后进入 AI 上下文、无模型兜底、非法挂载拒绝、删节点保留解读卡。
+- 问题与处理：
+  1. `board.js` 改动资产面板加载时误替换了 `loadBoardOutputs()` 的函数头，语法检查前已发现并补回，业务逻辑未受影响。
+  2. 浏览器验收无法自动选择本地文件，改为先用接口生成解读卡，再在页面验证「挂到画布、确认、就地编辑」与英文界面，覆盖同一套前端逻辑。
+- 验证：
+  1. `py_compile` 与 6 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **305/305 通过，失败 0 项**（较上轮 +11）。
+  2. Chrome 中文实测：待确认解读卡点「确认解读」后显示绿色「已确认（用户）」，编辑「客观描述」保存后卡片正文即时更新，控制台无错误。
+  3. Chrome 英文实测：资产面板「Reference image」标签点「Add to canvas」新增卡片标题为「Reference reading」，主按钮「Confirm reading」，更多菜单含「Edit reading」，提示语完整，控制台无错误。
+  4. 临时项目 `chrome-refcard-node` 与服务均已清理。
+- 备注：本轮只做单张图片的上传解读与确认，不含多图批量解读、画布内裁切或让 AI 直接改动正式成果；M4 尚未完成。

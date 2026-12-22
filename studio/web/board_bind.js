@@ -75,6 +75,15 @@ async function runBoardTemplate(sourceId) {
   }
 }
 
+// 资产面板里的解读卡状态与画布节点保持同步，避免面板显示旧状态
+async function syncRefcardAssets() {
+  if (!S.currentId || !S.boardAssetData) return;
+  try {
+    const items = (await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/refcards`)).items || [];
+    S.boardAssetData = { ...S.boardAssetData, refcards: items };
+  } catch (e) { /* 面板同步失败不影响画布 */ }
+}
+
 function bindCollab() {
   const stage = $("#board-stage");
   // 命令条点“取消选择”时回到画布：清掉选中并重画描边（window 监听只绑一次）
@@ -274,6 +283,66 @@ function bindCollab() {
       S.boardHistOpen[card.id] = true;
       renderCollab();
     } catch (e) { toast(e.message, "bad"); }
+  }));
+  // 解读卡：确认后带入 AI 对话；编辑就地改，保存写回同一张卡
+  $$("[data-bd-ref-confirm]").forEach((btn) => btn.addEventListener("click", async () => {
+    if (!S.currentId || S.boardRefBusy) return;
+    const rid = btn.dataset.bdRefConfirm;
+    S.boardRefBusy = true;
+    btn.disabled = true;
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/refcards/${encodeURIComponent(rid)}/confirm`, {
+        method: "POST", body: {},
+      });
+      applyBoard(data);
+      S.boardRefBusy = false;
+      await syncRefcardAssets();
+      renderCollab();
+      toast("解读已确认，会带入后续 AI 对话（仍可继续编辑）", "ok");
+    } catch (e) {
+      S.boardRefBusy = false;
+      renderCollab();
+      toast(e.message, "bad");
+    }
+  }));
+  $$("[data-bd-ref-edit]").forEach((btn) => btn.addEventListener("click", () => {
+    const card = (S.board || []).find((c) => c.id === btn.dataset.bdRefEdit);
+    if (!card) return;
+    const join = (v) => (Array.isArray(v) ? v.join("\n") : "");
+    S.boardRefEdit[card.id] = {
+      seen: card.seen || "", borrow: join(card.borrow), avoid: join(card.avoid),
+      apply: join(card.apply), questions: join(card.questions),
+    };
+    renderCollab();
+  }));
+  $$("[data-bd-ref-save]").forEach((btn) => btn.addEventListener("click", async () => {
+    const card = (S.board || []).find((c) => c.id === btn.dataset.bdRefSave);
+    if (!card || !S.currentId) return;
+    const el = document.querySelector(`[data-bd-card="${card.id}"]`);
+    const body = {};
+    const lists = ["borrow", "avoid", "apply", "questions"];
+    (el ? el.querySelectorAll("[data-bd-ref-field]") : []).forEach((f) => { body[f.dataset.bdRefField] = f.value; });
+    if (!String(body.seen || "").trim() && !lists.some((k) => String(body[k] || "").trim())) {
+      return toast("至少填一条解读内容再保存", "bad");
+    }
+    btn.disabled = true;
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/refcards/${encodeURIComponent(card.ref_id)}/update`, {
+        method: "POST", body,
+      });
+      applyBoard(data);
+      delete S.boardRefEdit[card.id];
+      await syncRefcardAssets();
+      renderCollab();
+      toast("解读已保存；未确认前仍只是 AI 建议", "ok");
+    } catch (e) {
+      btn.disabled = false;
+      toast(e.message, "bad");
+    }
+  }));
+  $$("[data-bd-ref-cancel]").forEach((btn) => btn.addEventListener("click", () => {
+    delete S.boardRefEdit[btn.dataset.bdRefCancel];
+    renderCollab();
   }));
   const addImgsBtn = $("#btn-bd-add-images");
   if (addImgsBtn) addImgsBtn.addEventListener("click", async () => {

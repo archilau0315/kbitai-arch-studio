@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 from .projects import project_root
-from .selftest_support import Ctx, TEST_PROJECT, req as _req, wait as _wait
+from .selftest_support import Ctx, TEST_PROJECT, jpeg_dataurl, req as _req, wait as _wait
 
 SKILL_PROJECT = "selftest-skill-node"
 OUTPUT_PROJECT = "selftest-output-node"
+REFCARD_PROJECT = "selftest-refcard-node"
 
 
 def part_lineage(ctx: Ctx) -> None:
@@ -382,3 +383,80 @@ def part_board_output(ctx: Ctx) -> None:
     code, noexp = _req(base, "GET", f"/api/projects/{OUTPUT_PROJECT}/board/outputs/not-exist/export")
     check("不支持的成果拒绝导出", code == 400 and "不支持导出" in noexp.get("error", ""), str(noexp.get("error", "")))
     _req(base, "DELETE", f"/api/projects/{OUTPUT_PROJECT}")
+
+
+def part_board_refcard(ctx: Ctx) -> None:
+    """参考图解读卡挂上画布：上传即生成待确认节点，确认后带入 AI 上下文。"""
+    base = ctx.base
+    check = ctx.check
+    print("4b-7. 参考图解读卡：上传成节点、重复复用、就地编辑、确认与兜底")
+    _req(base, "DELETE", f"/api/projects/{REFCARD_PROJECT}")
+    code, created = _req(base, "POST", "/api/projects", {
+        "name": "自检解读卡节点", "use_sample": True, "folder": REFCARD_PROJECT,
+    })
+    check("可创建解读卡独立验收项目",
+          code == 200 and (created.get("project") or {}).get("id") == REFCARD_PROJECT, str(created.get("error", "")))
+
+    code, empty = _req(base, "GET", f"/api/projects/{REFCARD_PROJECT}/board/refcards")
+    check("新项目解读卡清单为空", code == 200 and (empty.get("items") or []) == [], str(empty.get("error", "")))
+
+    code, made = _req(base, "POST", f"/api/projects/{REFCARD_PROJECT}/board/refcards", {
+        "image_data": jpeg_dataurl(), "filename": "自检参考图.jpg", "kind": "参考图",
+        "title": "自检：黄昏院落参考", "notes": "只借鉴材质与灯光",
+    })
+    node = made.get("card") or {}
+    refcard = made.get("refcard") or {}
+    rid = refcard.get("id", "")
+    check("上传草图/参考图即生成待确认解读节点",
+          code == 200 and node.get("ref_kind") == "refcard" and node.get("label") == "参考解读"
+          and node.get("status") == "pending" and bool(rid) and "/files/" in str(node.get("image_url") or "")
+          and len(node.get("borrow") or []) > 0 and bool(node.get("seen")), str(made.get("error", "")))
+
+    _, listed = _req(base, "GET", f"/api/projects/{REFCARD_PROJECT}/board/refcards")
+    item = next((i for i in (listed.get("items") or []) if i.get("id") == rid), {})
+    check("解读卡列出时标明已在画布并带摘要",
+          bool(item) and item.get("in_board") is True and "可借鉴" in str(item.get("summary") or ""), str(item)[:120])
+
+    code, again = _req(base, "POST", f"/api/projects/{REFCARD_PROJECT}/board/refcards/{rid}/attach", {})
+    _, board_now = _req(base, "GET", f"/api/projects/{REFCARD_PROJECT}/board")
+    ref_nodes = [c for c in board_now.get("cards", []) if c.get("ref_kind") == "refcard"]
+    check("同一张解读卡重复挂载复用节点",
+          code == 200 and again.get("existed") is True and len(ref_nodes) == 1,
+          f"existed={again.get('existed')} nodes={len(ref_nodes)}")
+
+    code, edited = _req(base, "POST", f"/api/projects/{REFCARD_PROJECT}/board/refcards/{rid}/update", {
+        "seen": "主创手改：只借鉴灰瓦与木格栅", "borrow": "灰瓦坡屋顶\n木格栅立面", "avoid": "不照搬高层塔楼",
+    })
+    node2 = edited.get("card") or {}
+    check("画布编辑解读内容写回同一张卡",
+          code == 200 and "主创手改" in str(node2.get("seen") or "")
+          and "可借鉴：灰瓦坡屋顶" in str(node2.get("text") or ""), str(node2.get("text", ""))[:120])
+
+    code, confirmed = _req(base, "POST", f"/api/projects/{REFCARD_PROJECT}/board/refcards/{rid}/confirm", {})
+    node3 = confirmed.get("card") or {}
+    card3 = confirmed.get("refcard") or {}
+    check("画布确认后节点与解读卡同步为已确认",
+          code == 200 and node3.get("status") == "confirmed" and node3.get("label") == "参考解读（已确认）"
+          and card3.get("status") == "confirmed", f"node={node3.get('status')} card={card3.get('status')}")
+
+    code, chat = _req(base, "POST", f"/api/projects/{REFCARD_PROJECT}/chat", {"role_id": "assistant", "text": "参考依据是什么？"})
+    check("已确认解读自动进入 AI 上下文",
+          code == 200 and "主创已确认的参考解读" in str(chat.get("context_used") or ""), str(chat.get("context_used"))[-120:])
+
+    code, manual = _req(base, "POST", f"/api/projects/{REFCARD_PROJECT}/board/refcards", {
+        "image_data": jpeg_dataurl(), "filename": "自检手填.jpg", "title": "自检：手填参考", "manual": True,
+    })
+    mnode = manual.get("card") or {}
+    check("无看图模型时兜底生成空白解读卡",
+          code == 200 and manual.get("fallback") is True and mnode.get("status") == "pending"
+          and not (mnode.get("borrow") or []) and bool(mnode.get("image_url")), str(manual.get("error", "")))
+
+    code, bad = _req(base, "POST", f"/api/projects/{REFCARD_PROJECT}/board/refcards/not-exist/attach", {})
+    check("不存在的解读卡拒绝挂载", code == 400 and "解读卡不存在" in bad.get("error", ""), str(bad.get("error", "")))
+
+    node_id = node.get("id", "")
+    _req(base, "DELETE", f"/api/projects/{REFCARD_PROJECT}/board/cards/{node_id}")
+    _, still = _req(base, "GET", f"/api/projects/{REFCARD_PROJECT}/board/refcards")
+    check("删除节点不会删除解读卡本身",
+          any(i.get("id") == rid for i in (still.get("items") or [])), str(len(still.get("items") or [])))
+    _req(base, "DELETE", f"/api/projects/{REFCARD_PROJECT}")

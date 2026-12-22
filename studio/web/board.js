@@ -54,6 +54,33 @@ async function loadBoardAssets() {
   } catch (e) { S.boardAssets = []; }
 }
 
+// 资产面板数据：知识/模板/技能/插件 + 当前项目成果 + 参考图解读卡（轻量摘要）
+async function loadAssetPanel() {
+  const blank = { knowledge: [], templates: [], skills: [], plugins: [], outputs: [], refcards: [] };
+  try {
+    const data = await api("/api/board-assets");
+    S.boardAssetData = { ...blank, ...data };
+  } catch (e) {
+    toast(e.message, "bad");
+    S.boardAssetData = blank;
+  }
+  if (!S.currentId) return;
+  try {
+    const items = (await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/outputs`)).items || [];
+    S.boardAssetData = { ...S.boardAssetData, outputs: items };
+  } catch (e) { /* 成果列不出不影响其它资产 */ }
+  try {
+    const items = (await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/refcards`)).items || [];
+    S.boardAssetData = { ...S.boardAssetData, refcards: items };
+  } catch (e) { /* 同上 */ }
+}
+
+async function refreshAssetPanel() {
+  if (!S.currentId) return;
+  await loadAssetPanel();
+  renderCollab();
+}
+
 // 成果节点的实时状态：打开地址、是否已由用户覆盖、是否有历史版本
 async function loadBoardOutputs() {
   if (!S.currentId) { S.boardOutputs = []; return; }
@@ -182,7 +209,7 @@ function renderCollab() {
             <button class="btn primary" id="btn-bd-layout" ${S.boardLayoutBusy ? "disabled" : ""}>${S.boardLayoutBusy ? "整理中…" : "一键整理（按方案分区）"}</button>
             <button class="btn" id="btn-bd-picker">${S.boardPicker ? "收起图片选择" : "添加项目图纸/效果图"}</button>
             <button class="btn" id="btn-bd-plugins">${S.boardPluginPanel ? "收起插件面板" : "插件面板（" + (S.boardPlugins || []).length + "）"}</button>
-            <button class="btn" id="btn-bd-assets">${S.boardAssetsOpen ? "收起资产引用" : "资产引用（知识/模板/技能/插件）"}</button>
+            <button class="btn" id="btn-bd-assets">${S.boardAssetsOpen ? "收起资产引用" : "资产引用"}</button>
           </div>
         </div>
         <div class="bside">
@@ -238,7 +265,7 @@ function renderCollab() {
   bindFlow(renderCollab);
   bindGroups(renderCollab);
   bindCompare(renderCollab);
-  bindAssets(renderCollab, citeAsset);
+  bindAssets(renderCollab, citeAsset, uploadRefcard);
   bindLineage(renderCollab);
   bindMini(renderCollab);
 }
@@ -290,38 +317,26 @@ async function branchCandidate(cid) {
   } catch (e) { toast(e.message, "bad"); }
 }
 
-// 资产面板：加载知识/模板/技能/插件与当前项目成果（轻量摘要）
+// 资产面板：加载知识/模板/技能/插件与当前项目成果、参考图解读卡（轻量摘要）
 async function openAssets() {
   if (S.boardAssetsOpen) { S.boardAssetsOpen = false; renderCollab(); return; }
   S.boardAssetsOpen = true;
-  const blank = { knowledge: [], templates: [], skills: [], plugins: [], outputs: [] };
-  try {
-    const data = await api("/api/board-assets");
-    S.boardAssetData = { ...blank, ...data };
-  } catch (e) {
-    toast(e.message, "bad");
-    S.boardAssetData = blank;
-  }
-  let outputs = [];
-  if (S.currentId) {
-    try {
-      outputs = (await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/outputs`)).items || [];
-    } catch (e) { outputs = []; }
-  }
-  S.boardAssetData = { ...S.boardAssetData, outputs };
+  await loadAssetPanel();
   renderCollab();
 }
 
-// 引用资产到画布；成果走只读节点接口，拖入时按画布缩放与平移换算落点。
+// 引用资产到画布；成果与解读卡走各自节点接口，拖入时按画布缩放与平移换算落点。
 async function citeAsset(kind, refId, title, text, pos) {
   if (!S.currentId) return;
   try {
     const base = `/api/projects/${encodeURIComponent(S.currentId)}/board`;
     const data = kind === "output"
       ? await api(`${base}/outputs`, { method: "POST", body: { key: refId, ...(pos || {}) } })
-      : await api(`${base}/reference`, {
-        method: "POST", body: { kind, ref_id: refId, title, text, ...(pos || {}) },
-      });
+      : kind === "refcard"
+        ? await api(`${base}/refcards/${encodeURIComponent(refId)}/attach`, { method: "POST", body: { ...(pos || {}) } })
+        : await api(`${base}/reference`, {
+          method: "POST", body: { kind, ref_id: refId, title, text, ...(pos || {}) },
+        });
     applyBoard(data);
     renderCollab();
     const cardId = (data.card || {}).id || "";
@@ -330,11 +345,49 @@ async function citeAsset(kind, refId, title, text, pos) {
       toast(data.existed ? "这个成果已在画布上，直接打开即可" : "成果节点已添加，点击“打开成果”查看原始文件", "ok");
       return;
     }
+    if (kind === "refcard") {
+      toast(data.existed ? "这张解读卡已在画布上" : "解读卡已挂到画布，确认前只是 AI 建议", "ok");
+      await refreshAssetPanel();
+      return;
+    }
     toast(kind === "plugin" ? "插件节点已添加，点击“运行插件”执行"
       : kind === "template" ? "模板节点已添加，选择项目图片后可生成待确认排版图"
         : kind === "skill" ? "技能节点已添加，点击“运行此技能”手动执行"
           : `已引用「${title}」到画布`, "ok");
   } catch (e) { toast(e.message, "bad"); }
+}
+
+// 上传草图/参考图：后端解读后直接生成待确认的画布节点，无看图模型时退回空白卡
+async function uploadRefcard(file, kind, title, notes) {
+  if (!S.currentId || !file) return;
+  if (S.boardRefUpload) return;
+  if (!/^image\//.test(file.type || "")) return toast("请选择一张图片文件（JPG / PNG / WebP）", "bad");
+  S.boardRefUpload = true;
+  renderCollab();
+  try {
+    const imageData = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("图片读取失败，请重新选择文件"));
+      reader.readAsDataURL(file);
+    });
+    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/refcards`, {
+      method: "POST",
+      body: { image_data: imageData, filename: file.name, kind, title, notes },
+    });
+    applyBoard(data);
+    S.boardRefUpload = false;
+    await refreshAssetPanel();
+    const cardId = (data.card || {}).id || "";
+    if (cardId) focusCard(cardId);
+    toast(data.fallback
+      ? "未配置看图模型：已生成空白解读卡，可手动填写"
+      : "已上传并生成解读卡（AI 建议，待确认）", "ok");
+  } catch (e) {
+    S.boardRefUpload = false;
+    renderCollab();
+    toast(e.message, "bad");
+  }
 }
 
 async function askBoardCard(cid) {

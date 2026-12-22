@@ -86,16 +86,8 @@ def _parse_card(raw: str) -> dict:
     return out
 
 
-def analyze_card(project_id: str, data_url: str, filename: str = "", kind: str = "参考图",
-                 title: str = "", notes: str = "") -> dict:
-    root = _root(project_id)
-    if not root.exists():
-        raise ValueError("项目不存在")
-    kind = kind if kind in ("参考图", "草图", "成果图") else "参考图"
-    jpeg_bytes, _ = vision._decode_image(data_url)
-    candidates = models.secret_models_for_role("vision")
-    if not candidates:
-        raise ValueError("尚未配置“看图理解”模型。请先到“模型设置”添加并测试连接。")
+def _save_upload(project_id: str, root: Path, jpeg_bytes: bytes, filename: str) -> tuple[Path, str]:
+    """把校验过的图片存进项目 studio/uploads，返回文件名与可访问地址。"""
     folder = root / vision.UPLOADS_REL
     folder.mkdir(parents=True, exist_ok=True)
     safe_name = vision._safe_stem(filename)
@@ -106,7 +98,20 @@ def analyze_card(project_id: str, data_url: str, filename: str = "", kind: str =
         saved = folder / f"ref_{stamp}_{safe_name}_{n}.jpg"
         n += 1
     saved.write_bytes(jpeg_bytes)
-    image_url = f"/files/{quote(project_id)}/{vision.UPLOADS_REL}/{quote(saved.name)}"
+    return saved, f"/files/{quote(project_id)}/{vision.UPLOADS_REL}/{quote(saved.name)}"
+
+
+def analyze_card(project_id: str, data_url: str, filename: str = "", kind: str = "参考图",
+                 title: str = "", notes: str = "") -> dict:
+    root = _root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    kind = kind if kind in ("参考图", "草图", "成果图") else "参考图"
+    jpeg_bytes, _ = vision._decode_image(data_url)
+    candidates = models.secret_models_for_role("vision")
+    if not candidates:
+        raise ValueError("尚未配置“看图理解”模型。请先到“模型设置”添加并测试连接。")
+    saved, image_url = _save_upload(project_id, root, jpeg_bytes, filename)
 
     context = chat.build_context(project_id)
     system = (
@@ -145,6 +150,38 @@ def analyze_card(project_id: str, data_url: str, filename: str = "", kind: str =
         "label": LABEL_PENDING,
         "edited": False,
         "model_name": out.get("model_name") or out.get("model") or "",
+        "created_at": now_text(),
+        "updated_at": now_text(),
+    }
+    with _LOCK:
+        items = _load(root)
+        items.append(card)
+        _save(root, items[-30:])
+    return {"items": [_public(c) for c in items]}
+
+
+def create_manual(project_id: str, data_url: str, filename: str = "", kind: str = "参考图",
+                  title: str = "", notes: str = "") -> dict:
+    """无视觉模型时兜底：只存图片并生成空白解读卡，由主创手动填写，流程不断。"""
+    root = _root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    kind = kind if kind in ("参考图", "草图", "成果图") else "参考图"
+    jpeg_bytes, _ = vision._decode_image(data_url)
+    saved, image_url = _save_upload(project_id, root, jpeg_bytes, filename)
+    card = {
+        "id": "rf" + uuid.uuid4().hex[:8],
+        "title": (title or "").strip()[:80] or f"{kind}（{filename or saved.name}）",
+        "kind": kind,
+        "notes": (notes or "").strip()[:500],
+        "image_url": image_url,
+        "seen": "",
+        "borrow": [], "avoid": [], "apply": [], "questions": [],
+        "status": "pending",
+        "label": LABEL_PENDING,
+        "edited": True,
+        "model_name": "",
+        "manual": True,
         "created_at": now_text(),
         "updated_at": now_text(),
     }

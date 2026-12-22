@@ -4,7 +4,21 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：成果导出与历史清单（v0.58.0，2026-12-22）
+## 当前阶段：参考图解读挂上画布（v0.59.0，2026-12-22）
+
+> **English brief** — Reference sketches and images can now be uploaded straight from the canvas asset panel. The backend reads the image, drafts an editable reading card (objective description plus *borrow / avoid / how to apply / pending questions*) and places it on the canvas as a pending node. Nothing enters the AI context until you hit *Confirm reading*; editing happens in place and writes back to the same card, so the workbench and canvas never diverge. If no vision model is configured, the upload still saves the image and creates a blank card for manual input instead of failing. Deleting the node never deletes the reading itself. This increment does not claim M4 completion.
+
+本轮（v0.59.0）把「参考图/草图解读」接进画布：看图和拍板在同一条线上，AI 先给建议，您确认后才算依据。
+
+- **画布内直接上传**：资产面板新增「参考图」标签，内置上传入口，支持 JPG / PNG / WebP（10MB 以内），可选图片类型、名称与补充说明。
+- **上传即成待确认节点**：后端解读图片后，把客观描述与可借鉴、不照搬、应用建议、待确认问题一起生成节点，标签为「参考解读」、状态为待确认，图片原图可直接打开。
+- **确认才算依据**：节点上点「确认解读」才标为「已确认（用户）」，此后自动进入 AI 对话上下文；未确认前只是建议，不影响任何成果。
+- **就地改、一处改**：画布上「编辑解读」可直接改描述与四类要点，保存写回同一张解读卡，工作台与画布看到的是同一份内容。
+- **没有看图模型也不断线**：未配置视觉模型时，图片照样保存，并生成空白解读卡供手动填写，流程不中断。
+- **删节点不删解读**：删除画布节点只是收起卡片，解读卡本身与既有讨论保留，可再次从资产面板挂回。
+- **验证**：全量自检 **305/305 通过**，新增 11 项（上传成节点、清单标记、重复挂载复用、编辑写回、确认同步、确认后进入 AI 上下文、无模型兜底、非法挂载拒绝、删节点保留解读卡等）；Chrome 中英文实测上传挂载、确认、就地编辑、英文界面按钮与提示，控制台无错误。临时项目、脚本与服务均已清理。
+
+## 上一阶段：成果导出与历史清单（v0.58.0，2026-12-22）
 
 > **English brief** — Output nodes now carry *Export HTML* and *Version list* in the card menu. Export turns the current version (or a chosen history entry) into a self-contained HTML file downloaded straight from the browser, built by a small Markdown subset converter on the backend, so no project file is written. Version list reuses the existing override-history API and links each entry to its history file. Read-only outputs (web pages, PPTX, images) refuse export with a clear message. No model is called and this increment does not claim M4 completion.
 

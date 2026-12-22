@@ -156,8 +156,35 @@ function pluginCard(c) {
     <div class="bcard-actions"><button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>${moreBtn(c.id, true)}</div>${more}`);
 }
 
+// 参考图解读卡：图片 + 客观描述 + 四类要点；编辑时就地改，保存写回同一张解读卡。
+function refcardBody(c) {
+  if (S.boardRefEdit[c.id]) {
+    const draft = S.boardRefEdit[c.id];
+    const area = (key, label, rows) => `<label class="wide">${label}
+      <textarea class="textarea" data-bd-ref-field="${esc(key)}" rows="${rows}" maxlength="2500">${esc(draft[key] || "")}</textarea>
+    </label>`;
+    return `<div class="kb-form">
+      ${area("seen", "客观描述", 3)}
+      ${area("borrow", "可借鉴（每行一条）", 3)}
+      ${area("avoid", "不照搬（每行一条）", 3)}
+      ${area("apply", "应用建议（每行一条）", 3)}
+      ${area("questions", "待确认问题（每行一条）", 2)}
+      <div class="bcard-actions">
+        <button class="btn primary" data-bd-ref-save="${esc(c.id)}">保存解读</button>
+        <button class="btn" data-bd-ref-cancel="${esc(c.id)}">取消</button>
+      </div>
+    </div>`;
+  }
+  const list = (key, label) => ((c[key] || []).length
+    ? `<div class="bcard-text"><b>${label}</b>${(c[key] || []).map((x) => `<div>· ${esc(x)}</div>`).join("")}</div>`
+    : "");
+  return `${c.image_url ? `<div class="bcard-img-wrap"><a href="${esc(c.image_url)}" target="_blank" rel="noopener"><img src="${esc(c.image_url)}" alt="${esc(c.title || "参考图")}" draggable="false" /></a></div>` : ""}
+    ${c.seen ? `<div class="bcard-text">${esc(c.seen)}</div>` : `<div class="bcard-text">还没有解读内容，可点“编辑解读”手动填写。</div>`}
+    ${list("borrow", "可借鉴")}${list("avoid", "不照搬")}${list("apply", "应用建议")}${list("questions", "待确认问题")}`;
+}
+
 function referenceCard(c) {
-  const kindLabel = { knowledge: "知识", template: "模板", skill: "技能", plugin: "插件", output: "成果" }[c.ref_kind] || "参考";
+  const kindLabel = { knowledge: "知识", template: "模板", skill: "技能", plugin: "插件", output: "成果", refcard: "参考图" }[c.ref_kind] || "参考";
   let more = moreBox(c.id, `<button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>
     <button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
   let body = `<div class="bcard-text">${esc(c.text || "")}</div>`;
@@ -169,6 +196,8 @@ function referenceCard(c) {
   const template = c.ref_kind === "template";
   const skill = c.ref_kind === "skill";
   const output = c.ref_kind === "output";
+  const refcard = c.ref_kind === "refcard";
+  if (refcard) body = refcardBody(c);
   const assets = S.boardAssets || [];
   const task = output ? null : (S.task || null);
   const steps = (task && task.steps) || [];
@@ -188,7 +217,8 @@ function referenceCard(c) {
   const histItems = output ? (((S.boardOutputHist || {})[c.ref_id]) || []) : [];
   let runMeta = plugin ? `<span>${c.run_count ? `已运行 ${c.run_count} 次` : "待运行"}</span>`
     : template ? `<span>${c.run_count ? `已生成 ${c.run_count} 次` : "待生成排版图"}</span>`
-      : output ? `<span>${overridden ? "已确认（用户）" : "只读成果"}</span>${hasHistory ? `<span>有历史版本</span>` : ""}` : "";
+      : refcard ? `<span>${c.status === "confirmed" ? "已确认（用户）" : "待确认解读"}</span>`
+        : output ? `<span>${overridden ? "已确认（用户）" : "只读成果"}</span>${hasHistory ? `<span>有历史版本</span>` : ""}` : "";
   if (skill) {
     runMeta = `<span>${c.run_count ? `已运行 ${c.run_count} 次` : "待运行"}</span>` +
       `<span>${esc(waiting ? "等待您确认" : running ? "执行中" : step.status_label || "尚未运行")}</span>`;
@@ -204,6 +234,11 @@ function referenceCard(c) {
     run = `<button class="btn primary" data-bd-plugin-node="${esc(c.id)}" ${S.boardPluginBusy ? "disabled" : ""}>${S.boardPluginBusy === c.ref_id ? "运行中…" : "运行插件"}</button>`;
   } else if (template) {
     run = `<button class="btn primary" data-bd-template-node="${esc(c.id)}" ${S.boardTemplateBusy || !assets.length ? "disabled" : ""}>${S.boardTemplateBusy === c.id ? "排版生成中…" : "生成待确认排版图"}</button>`;
+  } else if (refcard) {
+    run = S.boardRefEdit[c.id] ? ""
+      : c.status === "confirmed"
+        ? `<span class="chip green">已确认（用户）</span>`
+        : `<button class="btn primary" data-bd-ref-confirm="${esc(c.ref_id)}">确认解读</button>`;
   } else if (output) {
     run = openUrl ? `<a class="btn primary" href="${esc(openUrl)}" target="_blank" rel="noopener">打开成果</a>` : "";
     if (editable) run += `<button class="btn" data-bd-output-edit="${esc(c.ref_id)}">去工作台编辑</button>`;
@@ -213,23 +248,30 @@ function referenceCard(c) {
     const label = S.boardSkillBusy === c.id ? "正在启动…" : running ? "执行中…" : c.run_count ? "重新运行" : "运行此技能";
     run = `<button class="btn primary" data-bd-skill-node="${esc(c.id)}" ${S.boardSkillBusy || taskBusy ? "disabled" : ""}>${label}</button>`;
   }
-  const ask = plugin || output ? "" : `<button class="btn ${template || skill ? "" : "primary"}" data-bd-use-ref="${esc(c.id)}">选中并提问</button>`;
+  const ask = plugin || output || refcard ? "" : `<button class="btn ${template || skill ? "" : "primary"}" data-bd-use-ref="${esc(c.id)}">选中并提问</button>`;
   const hint = template ? "离线生成，不调用模型，不改原图"
     : skill ? "手动单步运行，不自动执行下游；结果按原流程确认"
-      : output ? "只读成果节点，打开查看原始文件；画布不会修改它"
-        + (editable ? "；文字编辑与历史版本在工作台完成" : "") : "";
+      : refcard ? "确认后自动带入后续 AI 对话（须遵守）；画布只读原图，不改项目文件"
+        : output ? "只读成果节点，打开查看原始文件；画布不会修改它"
+          + (editable ? "；文字编辑与历史版本在工作台完成" : "") : "";
   // 成果节点：更多里放“导出 HTML / 历史清单”，历史条目直接指向对应的历史文件
   if (output) {
     more = moreBox(c.id, `<button class="btn" data-bd-output-export="${esc(c.ref_id)}">导出 HTML</button>
       <button class="btn" data-bd-output-history="${esc(c.id)}">${histOpen ? "收起历史" : "历史清单"}</button>
       <button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
   }
+  // 解读卡节点：编辑就地改解读内容，删除节点不影响既有解读与讨论
+  if (refcard) {
+    more = moreBox(c.id, `<button class="btn" data-bd-ref-edit="${esc(c.id)}">编辑解读</button>
+      ${c.image_url ? `<a class="btn" href="${esc(c.image_url)}" target="_blank" rel="noopener">打开原图</a>` : ""}
+      <button class="btn" data-bd-del="${esc(c.id)}">删除节点</button>`);
+  }
   const histUrl = (h) => `/files/${encodeURIComponent(S.currentId || "")}/studio/overrides_history/`
     + `${encodeURIComponent(c.ref_id)}/${encodeURIComponent(h.name)}.md`;
   const histHtml = histOpen ? `<div class="bcard-more">${histItems.length
     ? histItems.map((h) => `<a class="btn" href="${esc(histUrl(h))}" target="_blank" rel="noopener">${esc(h.at || h.name)}</a>`).join("")
     : `<span class="hint">还没有历史版本：每次保存都会把上一版存进历史，可随时回看与恢复。</span>`}</div>` : "";
-  return cardShell(c, "reference", "blue", skill ? "技能节点" : output ? "成果节点" : c.label || "引用参考", meta,
+  return cardShell(c, "reference", "blue", skill ? "技能节点" : output ? "成果节点" : refcard ? (c.label || "参考解读") : c.label || "引用参考", meta,
     `<div class="bcard-title">${esc(c.title || "")}</div>` + body + picker +
     `${hint ? `<div class="hint">${hint}</div>` : ""}` + histHtml +
     `<div class="bcard-actions">${run}${ask}<span class="chip slate">${kindLabel}</span>${moreBtn(c.id, true)}</div>${more}`);

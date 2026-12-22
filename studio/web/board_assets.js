@@ -32,12 +32,15 @@ function assetItem(kind, item) {
   </div>`;
 }
 
-// 参考图上传表单：选图→AI 解读→生成待确认节点；无看图模型时退回空白卡手动填写。
+// 参考图上传表单：选图（可多选）→AI 解读→生成待确认节点；无看图模型时退回空白卡手动填写。
 function refcardUploadHtml() {
-  if (S.boardRefUpload) return `<div class="hint" style="padding:12px 15px">图片解读中…</div>`;
+  if (S.boardRefUpload) {
+    const p = S.boardRefProgress || { done: 0, total: 0 };
+    return `<div class="hint" style="padding:12px 15px">图片解读中…（${p.done}/${p.total}）</div>`;
+  }
   return `<div class="kb-form" style="padding:10px 15px;border-bottom:1px solid var(--line)">
-    <label class="wide">上传草图 / 参考图（JPG / PNG / WebP，10MB 以内）
-      <input class="input" type="file" id="bd-ref-upload" accept="image/png,image/jpeg,image/webp" />
+    <label class="wide">上传草图 / 参考图（JPG / PNG / WebP，10MB 以内，可多选，一次最多 6 张）
+      <input class="input" type="file" id="bd-ref-upload" accept="image/png,image/jpeg,image/webp" multiple />
     </label>
     <label>图片类型
       <select class="select" id="bd-ref-kind">
@@ -46,19 +49,22 @@ function refcardUploadHtml() {
         <option value="成果图">当前成果图</option>
       </select>
     </label>
-    <label>名称（可选）<input class="input" id="bd-ref-title" maxlength="80" placeholder="例如：黄昏院落参考" /></label>
+    <label>名称（单张，可选）<input class="input" id="bd-ref-title" maxlength="80" placeholder="例如：黄昏院落参考" /></label>
     <label>补充说明（可选）<input class="input" id="bd-ref-notes" maxlength="200" placeholder="例如：只借鉴材质与灯光" /></label>
   </div>`;
 }
 
-// 模板草案上传：图纸/展板参考图拆出版式草案后挂成待确认节点。
+// 模板草案上传：图纸/展板参考图拆出版式草案后挂成待确认节点（可多选）。
 function tpldraftUploadHtml() {
-  if (S.boardTplUpload) return `<div class="hint" style="padding:12px 15px">版式拆解中…</div>`;
+  if (S.boardTplUpload) {
+    const p = S.boardTplProgress || { done: 0, total: 0 };
+    return `<div class="hint" style="padding:12px 15px">版式拆解中…（${p.done}/${p.total}）</div>`;
+  }
   return `<div class="kb-form" style="padding:10px 15px;border-bottom:1px solid var(--line)">
-    <label class="wide">上传图纸 / 展板参考图（JPG / PNG / WebP，10MB 以内）
-      <input class="input" type="file" id="bd-tpl-upload" accept="image/png,image/jpeg,image/webp" />
+    <label class="wide">上传图纸 / 展板参考图（JPG / PNG / WebP，10MB 以内，可多选，一次最多 4 张）
+      <input class="input" type="file" id="bd-tpl-upload" accept="image/png,image/jpeg,image/webp" multiple />
     </label>
-    <label>草案名称（可选）<input class="input" id="bd-tpl-name" maxlength="80" placeholder="例如：左图右文展板" /></label>
+    <label>草案名称（单张，可选）<input class="input" id="bd-tpl-name" maxlength="80" placeholder="例如：左图右文展板" /></label>
   </div>`;
 }
 
@@ -98,21 +104,21 @@ function bindAssets(onChange, onCite, onUpload, onUploadTpl) {
   const uploadTpl = $("#bd-tpl-upload");
   if (uploadTpl && typeof onUploadTpl === "function") {
     uploadTpl.addEventListener("change", () => {
-      const file = (uploadTpl.files || [])[0];
-      if (!file) return;
+      const list = uploadTpl.files || [];
+      if (!list.length) return;
       const nameEl = $("#bd-tpl-name");
-      onUploadTpl(file, nameEl ? nameEl.value.trim() : "");
+      onUploadTpl(list, nameEl ? nameEl.value.trim() : "");
     });
   }
   const upload = $("#bd-ref-upload");
   if (upload && typeof onUpload === "function") {
     upload.addEventListener("change", () => {
-      const file = (upload.files || [])[0];
-      if (!file) return;
+      const list = upload.files || [];
+      if (!list.length) return;
       const kindEl = $("#bd-ref-kind");
       const titleEl = $("#bd-ref-title");
       const notesEl = $("#bd-ref-notes");
-      onUpload(file, kindEl ? kindEl.value : "参考图", titleEl ? titleEl.value.trim() : "",
+      onUpload(list, kindEl ? kindEl.value : "参考图", titleEl ? titleEl.value.trim() : "",
         notesEl ? notesEl.value.trim() : "");
     });
   }

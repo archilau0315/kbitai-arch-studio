@@ -101,6 +101,8 @@ const S = {
   boardRefBusy: false,
   boardRefUpload: false,
   boardTplUpload: false,
+  boardRefProgress: null,
+  boardTplProgress: null,
   doctor: null,
   doctorLoading: false,
   backups: [],

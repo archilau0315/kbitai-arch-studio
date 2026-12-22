@@ -47,6 +47,7 @@ const exact = {
   "成果导出与历史清单 · v0.58.0": "Export outputs and list versions · v0.58.0",
   "参考图解读挂上画布 · v0.59.0": "Reference readings on the canvas · v0.59.0",
   "模板草案挂上画布 · v0.60.0": "Template drafts on the canvas · v0.60.0",
+  "多图批量解读 · v0.61.0": "Batch image readings · v0.61.0",
   // ---- 选中感知命令条 / selection-aware command bar ----
   "已选中：": "Selected: ",
   "问这张": "Ask about this",
@@ -282,6 +283,14 @@ const exact = {
   "模板草案已确认，已进入模板库；可在「模板」标签生成排版图": "Template draft confirmed and added to the library. Use the Templates tab to generate a layout.",
   "放弃这份模板草案吗？草案与画布节点都会移除，已确认的模板不受影响。": "Discard this template draft? The draft and its canvas node are removed; confirmed templates are untouched.",
   "模板草案已放弃，画布节点已移除": "Template draft discarded and its canvas node removed.",
+  // 多图批量上传 / batch upload
+  "上传草图 / 参考图（JPG / PNG / WebP，10MB 以内，可多选，一次最多 6 张）": "Upload sketches / references (JPG / PNG / WebP, up to 10MB; multi-select, max 6 at a time)",
+  "上传图纸 / 展板参考图（JPG / PNG / WebP，10MB 以内，可多选，一次最多 4 张）": "Upload drawings / board references (JPG / PNG / WebP, up to 10MB; multi-select, max 4 at a time)",
+  "名称（单张，可选）": "Title (single image, optional)",
+  "草案名称（单张，可选）": "Draft name (single image, optional)",
+  "请选择图片文件（JPG / PNG / WebP）": "Choose image files (JPG / PNG / WebP).",
+  "一次最多 6 张，请分批上传": "Up to 6 images at a time; please upload in batches.",
+  "模板草案一次最多 4 张，请分批上传": "Up to 4 template references at a time; please upload in batches.",
 };
 
 const patterns = [
@@ -306,6 +315,13 @@ const patterns = [
   // 参考图解读卡 / reference reading
   [/^可借鉴：(.+)$/, "Borrow: $1"],
   [/^不照搬：(.+)$/, "Avoid: $1"],
+  // 批量上传进度与结果 / batch progress and results
+  [/^图片解读中…（(\d+)\/(\d+)）$/, "Reading images… ($1/$2)"],
+  [/^版式拆解中…（(\d+)\/(\d+)）$/, "Extracting layouts… ($1/$2)"],
+  [/^已生成 (\d+) 张解读卡（AI 建议，待确认）$/, "$1 readings created (AI suggestions, pending confirmation)"],
+  [/^已拆出 (\d+) 份模板草案（AI 建议，待确认）$/, "$1 template drafts extracted (AI suggestions, pending confirmation)"],
+  [/^其中 (\d+) 张未配置看图模型，可手动填写$/, "$1 of them had no vision model; fill them in manually."],
+  [/^有 (\d+) 张失败：(.+)$/, "$1 failed: $2"],
 ];
 
 export default { exact, patterns };

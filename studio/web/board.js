@@ -368,27 +368,54 @@ async function citeAsset(kind, refId, title, text, pos) {
   } catch (e) { toast(e.message, "bad"); }
 }
 
-// 上传草图/参考图：后端解读后直接生成待确认的画布节点，无看图模型时退回空白卡
-async function uploadRefcard(file, kind, title, notes) {
-  if (!S.currentId || !file) return;
+// 读图工具：批量上传时逐张转成 dataURL，读不出来就整批中止
+function readImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("图片读取失败，请重新选择文件"));
+    reader.readAsDataURL(file);
+  });
+}
+
+function pickImages(files) {
+  const list = Array.from(files || []).filter((f) => f && /^image\//.test(f.type || ""));
+  if (!list.length) return { list, error: "请选择图片文件（JPG / PNG / WebP）" };
+  if (list.length > 6) return { list, error: "一次最多 6 张，请分批上传" };
+  return { list, error: "" };
+}
+
+// 上传草图/参考图：单张或批量解读后挂成待确认节点；无看图模型时退回空白卡
+async function uploadRefcard(files, kind, title, notes) {
+  if (!S.currentId) return;
   if (S.boardRefUpload) return;
-  if (!/^image\//.test(file.type || "")) return toast("请选择一张图片文件（JPG / PNG / WebP）", "bad");
+  const { list, error } = pickImages(files);
+  if (error) return toast(error, "bad");
   S.boardRefUpload = true;
+  S.boardRefProgress = { done: 0, total: list.length };
   renderCollab();
   try {
-    const imageData = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ""));
-      reader.onerror = () => reject(new Error("图片读取失败，请重新选择文件"));
-      reader.readAsDataURL(file);
-    });
-    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/refcards`, {
-      method: "POST",
-      body: { image_data: imageData, filename: file.name, kind, title, notes },
-    });
+    const images = [];
+    for (const file of list) {
+      images.push({ image_data: await readImageFile(file), filename: file.name });
+      S.boardRefProgress = { done: images.length, total: list.length };
+      renderCollab();
+    }
+    const body = images.length === 1
+      ? { image_data: images[0].image_data, filename: images[0].filename, kind, title, notes }
+      : { images, kind, notes };
+    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/refcards`, { method: "POST", body });
     applyBoard(data);
     S.boardRefUpload = false;
+    S.boardRefProgress = null;
     await refreshAssetPanel();
+    if (data.batch) {
+      const fallbackCount = (data.items || []).filter((x) => x.fallback).length;
+      toast(`已生成 ${data.ok_count} 张解读卡（AI 建议，待确认）`, "ok");
+      if (fallbackCount) toast(`其中 ${fallbackCount} 张未配置看图模型，可手动填写`, "ok");
+      if (data.fail_count) toast(`有 ${data.fail_count} 张失败：${data.errors[0].filename}`, "bad");
+      return;
+    }
     const cardId = (data.card || {}).id || "";
     if (cardId) focusCard(cardId);
     toast(data.fallback
@@ -396,37 +423,48 @@ async function uploadRefcard(file, kind, title, notes) {
       : "已上传并生成解读卡（AI 建议，待确认）", "ok");
   } catch (e) {
     S.boardRefUpload = false;
+    S.boardRefProgress = null;
     renderCollab();
     toast(e.message, "bad");
   }
 }
 
-// 上传图纸/展板参考图：后端拆出版式草案后挂成待确认节点，确认后才进模板库
-async function uploadTplDraft(file, name) {
-  if (!S.currentId || !file) return;
+// 上传图纸/展板参考图：单张或批量拆出版式草案后挂成待确认节点，确认后才进模板库
+async function uploadTplDraft(files, name) {
+  if (!S.currentId) return;
   if (S.boardTplUpload) return;
-  if (!/^image\//.test(file.type || "")) return toast("请选择一张图片文件（JPG / PNG / WebP）", "bad");
+  const { list, error } = pickImages(files);
+  if (error) return toast(error, "bad");
+  if (list.length > 4) return toast("模板草案一次最多 4 张，请分批上传", "bad");
   S.boardTplUpload = true;
+  S.boardTplProgress = { done: 0, total: list.length };
   renderCollab();
   try {
-    const imageData = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ""));
-      reader.onerror = () => reject(new Error("图片读取失败，请重新选择文件"));
-      reader.readAsDataURL(file);
-    });
-    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/tpldrafts`, {
-      method: "POST",
-      body: { image_data: imageData, filename: file.name, name },
-    });
+    const images = [];
+    for (const file of list) {
+      images.push({ image_data: await readImageFile(file), filename: file.name });
+      S.boardTplProgress = { done: images.length, total: list.length };
+      renderCollab();
+    }
+    const body = images.length === 1
+      ? { image_data: images[0].image_data, filename: images[0].filename, name }
+      : { images, name };
+    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/tpldrafts`, { method: "POST", body });
     applyBoard(data);
     S.boardTplUpload = false;
+    S.boardTplProgress = null;
     await refreshAssetPanel();
+    if (data.batch) {
+      toast(`已拆出 ${data.ok_count} 份模板草案（AI 建议，待确认）`, "ok");
+      if (data.fail_count) toast(`有 ${data.fail_count} 张失败：${data.errors[0].filename}`, "bad");
+      return;
+    }
     const cardId = (data.card || {}).id || "";
     if (cardId) focusCard(cardId);
     toast("已拆出模板草案（AI 建议，待确认）", "ok");
   } catch (e) {
     S.boardTplUpload = false;
+    S.boardTplProgress = null;
     renderCollab();
     toast(e.message, "bad");
   }

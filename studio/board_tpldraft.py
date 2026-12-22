@@ -123,6 +123,51 @@ def analyze_and_attach(project_id: str, image_data: str, filename: str = "", nam
     return {**result, "draft": draft}
 
 
+MAX_BATCH = 4
+
+
+def analyze_batch(project_id: str, images: list, name: str = "") -> dict:
+    """一次上传多张参考图：逐张拆草案并排挂成待确认节点，单张失败不影响其它张。"""
+    if not isinstance(images, list) or not images:
+        raise ValueError("请选择至少一张图片")
+    if len(images) > MAX_BATCH:
+        raise ValueError(f"一次最多 {MAX_BATCH} 张，请分批上传")
+    root = board._root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    with board._LOCK:
+        cards = board._load(root)
+    bottoms = [float(c.get("y", 0)) + 300 for c in cards]
+    x0 = 120.0
+    y0 = (max(bottoms) + 60) if cards else 120.0
+    items, errors = [], []
+    for i, raw in enumerate(images):
+        raw = raw or {}
+        image_data = str(raw.get("image_data") or "")
+        filename = str(raw.get("filename") or "")
+        draft_name = f"{name} {i + 1}" if name else ""
+        try:
+            data = templates.analyze_template(image_data, filename, draft_name)
+        except ValueError as exc:
+            errors.append({"filename": filename or f"第 {i + 1} 张", "error": str(exc)})
+            continue
+        drafts = data.get("drafts") or []
+        if not drafts:
+            errors.append({"filename": filename or f"第 {i + 1} 张", "error": "模板草案生成失败"})
+            continue
+        draft = drafts[-1]
+        result = attach(project_id, str(draft.get("id") or ""), x0 + i * 360, y0)
+        node = result.get("card") or {}
+        items.append({"filename": filename, "draft_id": draft.get("id", ""),
+                      "node_id": node.get("id", ""), "title": node.get("title", "")})
+    if not items:
+        raise ValueError(errors[0]["error"] if errors else "模板草案生成失败，请重试")
+    with board._LOCK:
+        cards = board._load(root)
+    return {**board._result(cards), "items": items, "errors": errors,
+            "ok_count": len(items), "fail_count": len(errors)}
+
+
 def confirm_tpldraft(project_id: str, tid: str) -> dict:
     """确认草案：写入模板库，同时把画布节点标为已确认。"""
     tid = str(tid or "").strip()

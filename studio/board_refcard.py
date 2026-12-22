@@ -161,3 +161,55 @@ def update_refcard(project_id: str, ref_id: str, payload: dict) -> dict:
 def confirm_refcard(project_id: str, ref_id: str, payload: dict | None = None) -> dict:
     """画布上确认解读：标为已确认（用户），此后自动带入 AI 上下文。"""
     return _update_both(project_id, ref_id, dict(payload or {}), True)
+
+
+MAX_BATCH = 6
+
+
+def _row_start(cards: list[dict]) -> tuple[float, float]:
+    """批量节点从既有卡片下方起排，横向并排，避免叠在一起。"""
+    bottoms = [float(c.get("y", 0)) + 300 for c in cards]
+    return 120.0, (max(bottoms) + 60) if cards else 120.0
+
+
+def analyze_batch(project_id: str, images: list, kind: str = "参考图", notes: str = "") -> dict:
+    """一次上传多张图片：逐张解读并排挂成待确认节点，单张失败不影响其它张。"""
+    if not isinstance(images, list) or not images:
+        raise ValueError("请选择至少一张图片")
+    if len(images) > MAX_BATCH:
+        raise ValueError(f"一次最多 {MAX_BATCH} 张，请分批上传")
+    root = board._root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    with board._LOCK:
+        cards = board._load(root)
+    x0, y0 = _row_start(cards)
+    items, errors = [], []
+    for i, raw in enumerate(images):
+        raw = raw or {}
+        data_url = str(raw.get("image_data") or "")
+        filename = str(raw.get("filename") or "")
+        title = str(raw.get("title") or "")
+        try:
+            data = refcards.analyze_card(project_id, data_url, filename, kind, title, notes)
+            fallback = False
+        except ValueError as exc:
+            if "尚未配置" not in str(exc):
+                errors.append({"filename": filename or f"第 {i + 1} 张", "error": str(exc)})
+                continue
+            data = refcards.create_manual(project_id, data_url, filename, kind, title, notes)
+            fallback = True
+        refcard = (data.get("items") or [])[-1]
+        result = attach(project_id, str(refcard.get("id") or ""), x0 + i * 360, y0)
+        node = result.get("card") or {}
+        items.append({
+            "filename": filename, "refcard_id": refcard.get("id", ""),
+            "node_id": node.get("id", ""), "fallback": fallback,
+        })
+    if not items:
+        raise ValueError(errors[0]["error"] if errors else "解读卡生成失败，请重试")
+    with board._LOCK:
+        cards = board._load(root)
+    return {**board._result(cards), "items": items, "errors": errors,
+            "ok_count": len(items), "fail_count": len(errors)}
+

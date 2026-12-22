@@ -525,3 +525,60 @@ def part_board_tpldraft(ctx: Ctx) -> None:
     code, bad = _req(base, "POST", f"/api/projects/{TPLDRAFT_PROJECT}/board/tpldrafts/not-exist/attach", {})
     check("不存在的草案拒绝挂载", code == 400 and "模板草案不存在" in bad.get("error", ""), str(bad.get("error", "")))
     _req(base, "DELETE", f"/api/projects/{TPLDRAFT_PROJECT}")
+
+
+def part_board_batch(ctx: Ctx) -> None:
+    """多图批量解读与模板批量拆解：并排建节点、单张失败不拖累、超限拒绝。"""
+    base = ctx.base
+    check = ctx.check
+    print("4b-9. 批量上传：多图解读、模板批量拆解、部分失败与超限")
+    project = "selftest-batch-node"
+    _req(base, "DELETE", f"/api/projects/{project}")
+    code, created = _req(base, "POST", "/api/projects", {
+        "name": "自检批量节点", "use_sample": True, "folder": project,
+    })
+    check("可创建批量验收项目",
+          code == 200 and (created.get("project") or {}).get("id") == project, str(created.get("error", "")))
+
+    imgs = [{"image_data": jpeg_dataurl(), "filename": f"批量{i}.jpg"} for i in (1, 2, 3)]
+    code, batch = _req(base, "POST", f"/api/projects/{project}/board/refcards", {"images": imgs, "kind": "参考图"})
+    nodes = [c for c in (batch.get("cards") or []) if c.get("ref_kind") == "refcard"]
+    xs = [float(c.get("x", 0)) for c in nodes]
+    ys = {float(c.get("y", 0)) for c in nodes}
+    check("多图解读一次生成并排节点",
+          code == 200 and batch.get("batch") is True and batch.get("ok_count") == 3
+          and len(nodes) == 3 and len(set(xs)) == 3 and len(ys) == 1, f"ok={batch.get('ok_count')} nodes={len(nodes)}")
+
+    code, partial = _req(base, "POST", f"/api/projects/{project}/board/refcards", {"images": [
+        {"image_data": jpeg_dataurl(), "filename": "可用.jpg"},
+        {"image_data": "data:image/png;base64,bm90LWFuLWltYWdl", "filename": "坏图.png"},
+    ]})
+    check("单张图片失败不拖累其它张",
+          code == 200 and partial.get("ok_count") == 1 and partial.get("fail_count") == 1
+          and partial.get("errors", [{}])[0].get("filename") == "坏图.png", str(partial.get("errors"))[:120])
+
+    too_many = [{"image_data": jpeg_dataurl(), "filename": f"超限{i}.jpg"} for i in range(7)]
+    code, over = _req(base, "POST", f"/api/projects/{project}/board/refcards", {"images": too_many})
+    check("超过批量上限被拒绝", code == 400 and "一次最多 6 张" in over.get("error", ""), str(over.get("error"))[:80])
+
+    code, tbatch = _req(base, "POST", f"/api/projects/{project}/board/tpldrafts", {"images": [
+        {"image_data": jpeg_dataurl(), "filename": "展板甲.jpg"},
+        {"image_data": jpeg_dataurl(), "filename": "展板乙.jpg"},
+    ], "name": "自检批量草案"})
+    tnodes = [c for c in (tbatch.get("cards") or []) if c.get("ref_kind") == "tpldraft"]
+    tx = [float(c.get("x", 0)) for c in tnodes]
+    check("模板参考图批量拆解并排成节点",
+          code == 200 and tbatch.get("ok_count") == 2 and len(tnodes) == 2 and len(set(tx)) == 2,
+          f"ok={tbatch.get('ok_count')} nodes={len(tnodes)}")
+
+    code, tpart = _req(base, "POST", f"/api/projects/{project}/board/tpldrafts", {"images": [
+        {"image_data": jpeg_dataurl(), "filename": "展板丙.jpg"},
+        {"image_data": "data:image/png;base64,bm90LWFuLWltYWdl", "filename": "坏展板.png"},
+    ]})
+    check("模板拆解单张失败时保留成功项",
+          code == 200 and tpart.get("ok_count") == 1 and tpart.get("fail_count") == 1, str(tpart.get("errors"))[:120])
+
+    for item in (tbatch.get("items") or []) + (tpart.get("items") or []):
+        if item.get("draft_id"):
+            _req(base, "POST", f"/api/projects/{project}/board/tpldrafts/{item['draft_id']}/discard", {})
+    _req(base, "DELETE", f"/api/projects/{project}")

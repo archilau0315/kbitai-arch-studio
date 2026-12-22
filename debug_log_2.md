@@ -125,3 +125,21 @@
   3. Chrome 英文界面实测：「Template draft」标签计数 1、草案行按钮为 disabled「On canvas」、卡片显示「Confirm template draft」，控制台无错误。
   4. 临时项目 `chrome-tpldraft-node`、测试草案与模板均已清理。
 - 备注：画布内不做草案字段编辑（仍在模板页编辑），本轮不含批量拆解或多草案合并；M4 尚未完成。
+
+### 95. 多图批量解读与模板批量拆解（v0.61.0，M4 第十一小步）
+- 时间：2026-12-22 10:45
+- 模块：`studio/board_refcard.py`、`studio/board_tpldraft.py`、`studio/server.py`、`studio/selftest_cases_lineage.py`、`studio/selftest.py`、`studio/web/{board.js,board_assets.js,core.js,i18n_dict_ask.js,index.html}`、`studio/__init__.py`、`README.md`
+- 变更：
+  1. **参考图批量解读**：`board_refcard.analyze_batch()` 逐张解读，最多 6 张，一次算好行首坐标后按 360 间距并排挂节点；未配置看图模型时单张退回空白解读卡，其它错误按文件名记入 `errors`，全失败才整体报错。
+  2. **模板批量拆解**：`board_tpldraft.analyze_batch()` 逐张拆解，最多 4 张，同样并排挂节点；模板走严格模式，缺模型只记失败不建空白草案；批量时名称自动补序号。
+  3. **接口兼容**：`POST /api/projects/{pid}/board/refcards` 与 `.../tpldrafts` 在请求体带 `images` 数组时走批量，否则维持原单张逻辑，返回 `batch/ok_count/fail_count/items/errors`。
+  4. **前端**：两个上传表单改为多选并标注张数上限，上传期间显示「解读中…（x/y）」「版式拆解中…（x/y）」进度；批量结果分条提示成功张数、兜底张数与失败文件名；名称字段标注「单张」生效。
+  5. **中英界面**：新增批量上传说明、进度、结果与超限提示，版本升级到 v0.61.0。
+  6. **自检**：新增 `part_board_batch()` 6 项，覆盖多图并排成节点、单张失败保留成功项、超过上限拒绝、模板批量并排、模板部分失败。
+- 问题与处理：
+  1. 浏览器验收阶段客户端报「不支持子代理隔离」，浏览器工具整体不可用；本轮改用接口层逐项复验坐标与数量（2 张参考图卡片同一 Y、X 相差 360；2 份草案同一 Y 并排），前端只做 `node --check` 语法检查，页面实测留待下次。
+- 验证：
+  1. `py_compile` 与 5 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **319/319 通过，失败 0 项**（较上轮 +6）。
+  2. 本地服务复验：2 张图片批量返回 `batch=True / ok=2`，画布 4 张节点坐标符合并排布局；草案与临时项目清理后模板库恢复为空。
+  3. 临时项目 `chrome-batch-node`、测试草案均已清理，服务已停止。
+- 备注：批量上传未做并发（逐张串行，避免抢占模型额度），也不支持一次跨项目导入；M4 的批量项已补齐，是否收口待确认。

@@ -4,7 +4,21 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：模板草案挂上画布（v0.60.0，2026-12-22）
+## 当前阶段：多图批量解读（v0.61.0，2026-12-22）
+
+> **English brief** — The canvas upload forms now accept several images at once: up to 6 sketches or references per batch for reading cards, and up to 4 drawings per batch for template drafts. The backend processes each image separately and lays the resulting nodes out in one row, so nothing overlaps. One bad file no longer aborts the batch — it is skipped and reported by filename, while successful images still become pending nodes. Without a vision model, image readings still fall back to blank cards for manual input; template drafts stay strict and report the missing model. Single-image behaviour is unchanged. This closes the remaining batch items of M4.
+
+本轮（v0.61.0）把「多图批量解读」与「模板批量拆解」补齐，一次选多张图，逐张处理，结果自动并排上画布。
+
+- **一次选多张**：参考图一次最多 6 张，模板参考图一次最多 4 张，超限直接拒绝并提示分批，避免一次压垮模型。
+- **并排不叠**：批量生成的节点在同一行依次排开，不会互相遮挡，仍逐张待确认。
+- **单张失败不拖累**：坏图或缺模型只影响那一张，成功的照常成节点，失败按文件名提示；全部失败才整体报错。
+- **参考图的兜底照旧**：未配置看图模型时，图片仍然保存并生成空白解读卡，可手动填写。
+- **模板拆解保持严格**：未配置看图模型时不生成草案、不建节点，只提示去配置，避免空白模板混进库。
+- **单张行为不变**：仍可填名称、类型与补充说明，批量时名称字段不生效。
+- **验证**：全量自检 **319/319 通过**，新增 6 项（多图并排成节点、单张失败保留成功项、超限拒绝、模板批量并排、模板部分失败等）。本轮浏览器自动化环境不可用（客户端不支持子代理隔离），未做页面实测；前端仅做语法检查，批量接口与节点坐标已在本地服务逐项复验。
+
+## 上一阶段：模板草案挂上画布（v0.60.0，2026-12-22）
 
 > **English brief** — Template drafts extracted from a drawing or board reference can now be placed on the canvas from the asset panel. Each draft becomes a pending node showing the main-drawing zone, palette, layout rules and reuse notes. Confirming the node writes the draft into the template library and marks the node confirmed; from there the existing template flow generates a layout for review. Discarding removes both the draft and its node but never touches confirmed templates. Same draft reuses the same node, and no project file is modified. This increment does not claim M4 completion.
 

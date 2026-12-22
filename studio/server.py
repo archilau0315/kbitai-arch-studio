@@ -275,6 +275,10 @@ class StudioHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, **board_refcard.list_refcards(parts[1])})
             if method == "POST":
                 body = self._body()
+                images = body.get("images")
+                if isinstance(images, list) and images:
+                    return self._json({"ok": True, "batch": True, **board_refcard.analyze_batch(
+                        parts[1], images, str(body.get("kind") or "参考图"), str(body.get("notes") or ""))})
                 return self._json({"ok": True, **board_refcard.analyze_and_attach(
                     parts[1], str(body.get("image_data") or ""), str(body.get("filename") or ""),
                     str(body.get("kind") or "参考图"), str(body.get("title") or ""),
@@ -294,6 +298,10 @@ class StudioHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, **board_tpldraft.list_tpldrafts(parts[1])})
             if method == "POST":
                 body = self._body()
+                images = body.get("images")
+                if isinstance(images, list) and images:
+                    return self._json({"ok": True, "batch": True, **board_tpldraft.analyze_batch(
+                        parts[1], images, str(body.get("name") or ""))})
                 return self._json({"ok": True, **board_tpldraft.analyze_and_attach(
                     parts[1], str(body.get("image_data") or ""), str(body.get("filename") or ""),
                     str(body.get("name") or ""), body.get("x"), body.get("y"))})

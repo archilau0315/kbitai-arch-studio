@@ -4,7 +4,20 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：M5 · 圈选区域直接局部重绘（v0.68.0，2026-12-22）
+## 当前阶段：M5 · 画布撤销 / 重做与操作历史（v0.69.0，2026-12-22）
+
+> **English brief** — Every canvas change is now a step you can take back. Before any board write succeeds the studio keeps a snapshot of the cards and the arrows; *Undo* restores the previous state in full and *Redo* puts it back. Steps are labelled in plain words ("ask AI", "confirm", "zoom", "redraw", "add/remove card") and the last 12 are listed in a small history drawer. A new change after an undo clears the redo branch, so you cannot accidentally re-apply something stale. History lives beside the project (`studio/board_history.json`), is capped at 30 steps, and never touches image files — undoing a zoom or redraw only removes the card, never rewrites the original. All 385 self-check cases pass; browser automation stayed unavailable, so the UI was verified through static assets and API replay.
+
+本轮（v0.69.0）给画布加了**后悔药**：任何一步改动都能退回去，也能再做回来。
+
+- **每步都留底**：服务端在任何画布写操作成功时，自动保存改动前的「卡片 + 箭头」快照，最多保留 30 步。
+- **撤销 / 重做**：画布工具栏新增「撤销」「重做」，撤销整份还原到上一步之前，重做把刚撤销的那一步再做一次；撤销后再做新改动，旧的「重做」自动失效，不会误把过期状态套回来。
+- **人话历史**：新增「操作历史」抽屉，列出最近 12 步（请 AI 回应、确认采用、局部放大、局部重绘、增删修改卡片……），带时间，便于回看刚才动了什么。
+- **不碰图片文件**：撤销只还原卡片与箭头清单，原图、成果图、临时裁图一律不动；撤销一次「删除卡片」会把卡片原样找回来。
+- **边界**：长期约束、工作台步骤、任务记录不在回滚范围内；历史按项目管理，不会跨项目串味。
+- **验证**：全量自检 **385/385 通过**（新增 8 项：改动自动记步、标签与时间、撤销后卡片消失、撤销后可重做、重做后卡片回来、新改动使旧重做失效、删除卡片可撤销回来等）；浏览器自动化本次仍不可用，改为静态资源与接口复验。
+
+## 上一阶段：M5 · 圈选区域直接局部重绘（v0.68.0，2026-12-22）
 
 > **English brief** — A picked region can now be redrawn, not only cropped. Circle a part of an image card, describe how it should change, and press *Redraw this part*: the studio asks the image model for that patch only, pastes it back into a copy of the original at the exact pixel rectangle, and hangs the result as a pending card below the original. The original file and every confirmed output stay untouched, and the new card keeps the same ask/annotate entries, so a redraw can itself be circled and redrawn again. Without an image model the step still produces an honest marker image — the original with the rectangle outlined — labelled as such, so the flow never silently fakes a result. Empty region, empty description, missing card, non-bitmap source and oversized files are rejected before any generation. All 377 self-check cases pass; browser automation stayed unavailable, so the UI was verified through static assets and API replay.
 
@@ -599,7 +612,7 @@ P1 五项（v0.25.0 ~ v0.26.0）已完成，路径变化：
 ```powershell
 python studio.py            # 自动打开浏览器，默认 http://127.0.0.1:8765/
 python studio.py --port 8766 --no-browser
-python -m studio.selftest   # 当前自检 377 项，全部通过
+python -m studio.selftest   # 当前自检 385 项，全部通过
 ```
 
 备份与恢复在页面里操作：侧栏“更多 → 环境自检 → 数据备份与恢复”，点“立即备份”即可；备份文件在工作区 `backups/`（不进 Git，保留最近 10 份），恢复前会自动再做一份安全备份。
@@ -610,7 +623,7 @@ python -m studio.selftest   # 当前自检 377 项，全部通过
 - **分步执行与确认闸门**：把 V1 全流程登记成 9 个小步骤；其中解读任务书、设计策略、主创讨论、方案与比选、汇报文件 5 个关键步骤完成后会停下来等待确认。全部 AI 结论先标“AI 建议（待确认）”，用户点确认后才继续并变为“已确认（用户）”；可填写确认意见、否决并停止、或中途停止任务。
 - **模型设置**：支持 OpenAI 兼容接口（OpenRouter、主流厂商兼容地址、本地 Ollama 等）；API Key 用 Windows 系统加密（DPAPI）保存在本机 `settings/`（不进 Git），界面只显示尾号；支持测试连接、设为默认、删除。断网或无模型时仍可用 V1 离线引擎出图。
 - **环境自检页**：检查 Python、Pillow、浏览器、ffmpeg、知识库、本机加密与模型配置状态。
-- **模块拆分**：`studio/` 下按路径、存储、加密、模型网关、项目、会话、技能、任务、服务、自检拆成小模块；入口为 `studio.py`。备份与恢复在 `studio/backup.py`，网页取正文在 `studio/webimport.py`，重复导入判断在 `studio/kbdedupe.py`，文字成果的人工覆盖与历史版本在 `studio/overrides.py`；统一输入的本地路由在 `studio/router.py`，配套回归语料在 `studio/router_corpus.py`；画布模板节点与真实排版记录同步在 `studio/board_template.py`，技能节点的手动单步运行入口在 `studio/board_skill.py`，成果只读节点与导出在 `studio/board_output.py`，圈注区域的校验与位置说明在 `studio/board_region.py`，圈选区域的局部放大（裁图挂卡）在 `studio/board_zoom.py`，圈选区域直接局部重绘在 `studio/board_redraw.py`，AI 先回执再执行在 `studio/board_receipt.py`，卡片箭头在 `studio/board_arrows.py`。
+- **模块拆分**：`studio/` 下按路径、存储、加密、模型网关、项目、会话、技能、任务、服务、自检拆成小模块；入口为 `studio.py`。备份与恢复在 `studio/backup.py`，网页取正文在 `studio/webimport.py`，重复导入判断在 `studio/kbdedupe.py`，文字成果的人工覆盖与历史版本在 `studio/overrides.py`；统一输入的本地路由在 `studio/router.py`，配套回归语料在 `studio/router_corpus.py`；画布模板节点与真实排版记录同步在 `studio/board_template.py`，技能节点的手动单步运行入口在 `studio/board_skill.py`，成果只读节点与导出在 `studio/board_output.py`，圈注区域的校验与位置说明在 `studio/board_region.py`，圈选区域的局部放大（裁图挂卡）在 `studio/board_zoom.py`，圈选区域直接局部重绘在 `studio/board_redraw.py`，AI 先回执再执行在 `studio/board_receipt.py`，画布撤销/重做与操作历史在 `studio/board_history.py`，卡片箭头在 `studio/board_arrows.py`。
 - **前端模块化（2026-12-21）**：`studio/web/` 由单个 2749 行 `app.js` 拆成多个 ES 模块，`index.html` 只加载 `main.js`：`core.js`（状态与公共工具）、`ask.js`（统一输入与动作调度）、`nav.js`（导航与页面切换）、`data.js`（数据加载）、`theme.js`（浅色 / 深色 / 高对比切换与记忆）、`workbench.js` / `templates.js` / `refcards.js` / `aigen.js`（工作台、模板重排、解读卡、AI 生图）、`team.js`（AI 员工与纪要）、`kb.js` + `kb_bind.js`（知识库视图与交互）、`skills.js`、`plugins.js`、`models.js`、`board.js` + `board_bind.js` + `board_zone.js` + `board_card.js` + `board_compare.js` + `board_lineage.js` + `board_assets.js` + `board_compose.js` + `board_region.js` + `board_arrow.js`（协作画布视图、交互、分区与侧栏、卡片分层渲染、并排比较、版本谱系、资产引用、就地提意见、圈选与局部放大、卡片箭头）、`palette.js`（命令面板）、`main.js`（入口）；样式拆出 `theme.css`（主题变量与覆盖）。单文件均 ≤500 行；静态服务已显式声明 `text/javascript`，确保浏览器能加载 ES 模块。
 - **界面中英双语（2026-12-21，v0.23.0）**：右上角“EN / 中文”一键切换，选择记在 `localStorage`，刷新后保持。新增 `studio/web/i18n.js`（`t()` 文本翻译、`tx()` 整段模板翻译、`applyShell()` 外壳翻译）与 7 个词典（`i18n_dict_shell.js` / `_workbench.js` / `_board.js` / `_team.js` / `_kb.js` / `_ux.js` / `_ask.js`）；词典以中文原文为键，缺词条时自动回落中文，不会出现空白。服务端下发的中文（步骤名、角色卡、成果标签、预置版式）同样收录，AI 回答、用户内容与运行日志保持原语言。
 - **端到端实测（2026-12-20）**：通过工作室接口从示例任务书跑完 9 步，5 个确认闸门（解读任务书 / 策略 / 主创讨论 / 方案与比选 / 汇报文件）逐一停下并确认，最终通过“交付完整性检查”：48 张图纸、15 张效果图、3 个视频、41 页 PPTX（70 个媒体）、HTML 成果页、7 泳道 56 卡片无限画布；实测后已清理临时测试项目。

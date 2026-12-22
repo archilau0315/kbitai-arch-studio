@@ -13,6 +13,7 @@ import { bindCompare, boardCompareHtml } from "./board_compare.js";
 import { bindCompose, boardComposeHtml } from "./board_compose.js";
 import { bindRegion } from "./board_region.js";
 import { bindReceipt } from "./board_receipt.js";
+import { historyPanelHtml } from "./board_history.js";
 import { arrowModeHtml, arrowPaths, bindArrows } from "./board_arrow.js";
 import { boardSideHtml, renderZones } from "./board_zone.js";
 import { loadStepRuns, selectProject } from "./data.js";
@@ -207,6 +208,9 @@ function renderCollab() {
         <button class="btn" id="btn-bd-tools">${S.boardTools ? "收起画布工具" : "画布工具"}</button>
         <button class="btn" id="btn-bd-select" title="打开后可直接在空白处拖动框选卡片，Shift + 拖动随时可框选">${S.boardSelect ? "框选：开" : "框选"}</button>
         <button class="btn" id="btn-bd-pro" title="打开后每张卡片显示全部按钮">${S.boardPro ? "进阶模式：开" : "进阶模式"}</button>
+        <button class="btn" id="btn-bd-undo" title="退回上一步画布改动">撤销</button>
+        <button class="btn" id="btn-bd-redo" title="把刚撤销的那一步再做一次">重做</button>
+        <button class="btn" id="btn-bd-history">${S.boardHistoryOpen ? "收起历史" : "操作历史"}</button>
       </div>
     </div>
     ${S.boardRefOpen ? `<div class="card board-refbar"><label class="collab-field">关联图纸 / 成果（可选）<select class="select" id="bd-ref">${refOptions}</select></label></div>` : ""}
@@ -233,6 +237,7 @@ function renderCollab() {
         </div>
       </div>
     </aside>` : ""}
+    ${S.boardHistoryOpen ? historyPanelHtml() : ""}
     ${S.boardPicker ? `<div class="card" style="margin-bottom:10px;padding:12px 15px">
       ${(S.boardAssets || []).length ? `<div class="kb-form">
         <label class="wide">选择图片（可多选，按住 Ctrl 或 Shift，一次最多 12 张）

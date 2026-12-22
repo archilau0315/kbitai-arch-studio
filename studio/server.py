@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, aigen, backup, board, board_arrows, board_assets, board_candidate, board_groups, board_links, board_output, board_redraw, board_receipt, board_refcard, board_skill, board_template, board_tpldraft, board_zoom, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, step_run, tasks, templates, vision, webimport
+from . import __version__, aigen, backup, board, board_arrows, board_assets, board_candidate, board_groups, board_history, board_links, board_output, board_redraw, board_receipt, board_refcard, board_skill, board_template, board_tpldraft, board_zoom, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, step_run, tasks, templates, vision, webimport
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 # Windows 的注册表常把 .js 认成 text/plain，浏览器会拒绝加载 ES 模块，这里显式指定
@@ -33,6 +33,7 @@ class StudioHandler(BaseHTTPRequestHandler):
 
     # ---------- 基础输出 ----------
     def _send(self, status: int, body: bytes, ctype: str, extra: dict | None = None):
+        self._status = status
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
@@ -58,6 +59,26 @@ class StudioHandler(BaseHTTPRequestHandler):
             return data if isinstance(data, dict) else {}
         except Exception:
             return {}
+
+    # ---------- 画布操作历史：改动成功才记一步，撤销时整份还原 ----------
+    def _snap_board_write(self, method: str, parts: list[str]):
+        if method not in ("POST", "DELETE") or len(parts) < 4:
+            return None
+        if parts[0] != "projects" or parts[2] != "board":
+            return None
+        try:
+            return {"pid": parts[1], "path": "/".join(parts[3:]),
+                    "snap": board_history.snapshot(parts[1])}
+        except Exception:  # noqa: BLE001
+            return None
+
+    def _snap_board_done(self, snap) -> None:
+        if not snap or getattr(self, "_status", 0) != 200:
+            return
+        try:
+            board_history.record(snap["pid"], board_history.label_of("POST", snap["path"]), snap["snap"])
+        except Exception:  # noqa: BLE001
+            pass  # 记历史失败不影响主流程
 
     # ---------- 路由 ----------
     def do_GET(self):
@@ -94,7 +115,10 @@ class StudioHandler(BaseHTTPRequestHandler):
                     return self._err("尚未设置自定义 Logo", 404)
                 return self._send(200, logo.read_bytes(), brand.mime_of(logo), {"Cache-Control": "max-age=300"})
             if parts[:1] == ["api"]:
-                return self._api(method, parts[1:])
+                snap = self._snap_board_write(method, parts[1:])
+                self._api(method, parts[1:])
+                self._snap_board_done(snap)
+                return
             return self._err("页面不存在", 404)
         except ValueError as exc:
             return self._err(str(exc), 400)
@@ -258,6 +282,13 @@ class StudioHandler(BaseHTTPRequestHandler):
             body = self._body()
             return self._json({"ok": True, **board_zoom.create_zoom(
                 parts[1], parts[4], body.get("region"), str(body.get("title") or ""))})
+        if len(parts) == 3 and parts[0] == "projects" and parts[2] == "board-history" and method == "GET":
+            return self._json({"ok": True, "history": board_history.state(parts[1])})
+        if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board-history" and method == "POST":
+            if parts[3] == "undo":
+                return self._json({"ok": True, **board_history.undo(parts[1])})
+            if parts[3] == "redo":
+                return self._json({"ok": True, **board_history.redo(parts[1])})
         if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and parts[5] == "redraw" and method == "POST":
             body = self._body()
             return self._json({"ok": True, **board_redraw.create_redraw(

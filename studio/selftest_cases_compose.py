@@ -325,3 +325,46 @@ def part_board_redraw(ctx: Ctx) -> None:
     check("删掉重绘卡会清掉临时图片", gone != 200, str(gone))
     if pic_id:
         _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{pic_id}")
+
+
+def part_board_history(ctx: Ctx) -> None:
+    """画布撤销/重做与操作历史：每次改动留一步，可整份退回再重做。"""
+    base = ctx.base
+    check = ctx.check
+    print("4j. 画布撤销 / 重做与操作历史：改动可退可回")
+    code, mk = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {
+        "text": "自检历史：这张卡会被撤销再重做。", "x": 980, "y": 640,
+    })
+    cid = (mk.get("card") or {}).get("id", "")
+    check("历史用意见卡已就位", code == 200 and bool(cid), str(mk)[:100])
+
+    code, st = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board-history")
+    hist = st.get("history") or {}
+    first = (hist.get("items") or [{}])[0]
+    check("画布改动会自动记一步历史", code == 200 and hist.get("can_undo") is True, str(hist)[:120])
+    check("历史上记的是人话标签与时间", "卡片" in str(first.get("label")) and bool(first.get("at")), str(first)[:100])
+
+    code, un = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board-history/undo", {})
+    gone = not any(c.get("id") == cid for c in (un.get("cards") or []))
+    check("撤销后退回上一步（卡片消失）", code == 200 and gone, str(code))
+    check("撤销后可以重做", (un.get("history") or {}).get("can_redo") is True, str(un.get("history"))[:110])
+
+    code, redone = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board-history/redo", {})
+    back = any(c.get("id") == cid for c in (redone.get("cards") or []))
+    check("重做后卡片又回来了", code == 200 and back, str(code))
+
+    _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board-history/undo", {})
+    code, mk2 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {
+        "text": "自检历史：新的改动会清掉重做分支。", "x": 1020, "y": 680,
+    })
+    cid2 = (mk2.get("card") or {}).get("id", "")
+    code, bad = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board-history/redo", {})
+    check("有新改动后旧的“重做”失效", code != 200 and "重做" in str(bad), str(bad)[:100])
+
+    _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{cid2}")
+    code, un2 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board-history/undo", {})
+    check("删掉的卡片可以撤销回来", code == 200 and any(c.get("id") == cid2 for c in (un2.get("cards") or [])), str(code))
+
+    for card_id in (cid2, cid):
+        if card_id:
+            _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{card_id}")

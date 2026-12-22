@@ -260,3 +260,22 @@
   4. 浏览器工具仍报「客户端不支持子代理隔离」，页面实测不可用，改为静态资源与接口复验。
 - 验证：`py_compile`（6 个后端文件）与 5 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **377/377 通过，失败 0 项**（较上轮 +10）。
 - 备注：本轮重绘依赖生成图片模型的实际能力，效果受模型影响；不含“多版本重绘并排比较”与“重绘后回写成果”，留待后续小步；代码仅本地提交，未推送云端。
+
+### 103. M5：画布撤销 / 重做与操作历史（v0.69.0）
+- 时间：2026-12-22 12:50
+- 模块：`studio/{board_history.py（新增）,board.py,board_arrows.py,server.py,__init__.py,selftest.py}`、`studio/selftest_cases_compose.py`、`studio/web/{board_history.js（新增）,board_history.css（新增）,board.js,board_bind.js,core.js,index.html,i18n_dict_board.js,i18n_dict_ask.js}`、`README.md`、`项目开发计划_v0.3.md`
+- 变更：
+  1. **后端**：新增 `board_history.py`——`snapshot()` 取当前卡片 + 箭头，`record()` 在改动成功后压一步（最多 30 步，并清空重做分支），`undo()` / `redo()` 整份还原并互换栈，`state()` 给出可撤销/可重做与最近 12 步，`label_of()` 把接口路径翻成人话步骤名。
+  2. **通用挂钩**：`server.py` 在 `_handle` 里对 `/api/projects/{id}/board/**` 的 POST/DELETE 先取快照，响应 200 才记一步；`_send()` 记录状态码用于判定成功。撤销/重做接口不参与记录。
+  3. **一致性**：`board.replace_cards()`、`board_arrows.replace_arrows()` 提供整份替换；只写清单，不动任何图片文件。
+  4. **接口**：`GET /api/projects/{id}/board-history`、`POST .../board-history/undo`、`POST .../board-history/redo`。
+  5. **前端**：新增 `board_history.js` + `board_history.css`——工具栏「撤销」「重做」「操作历史」，抽屉列出最近 12 步（标签 + 时间）；撤销/重做后统一 `applyBoard` 并由服务端返回最新历史状态。
+  6. **中英界面**：按钮、提示、抽屉文案、后端 2 条报错与「已撤销：X」「已重做：X」两条正则词条补齐；首页版本标注改为「M5 · 撤销重做 · v0.69.0」。
+  7. **自检**：新增 `part_board_history()` 8 项。
+- 问题与处理：
+  1. 撤销需要“改动前”的状态，但改动分散在几十个接口：改为在 HTTP 层统一挂钩（成功才记），避免逐个业务函数埋点、也避免失败操作污染历史。
+  2. 只快照卡片会漏掉箭头：快照同时包含箭头清单，撤销一并还原。
+  3. 撤销后再做新改动必须清空重做分支，否则会把过期状态套回来：`record()` 记录时清空 redo，并加了自检项验证。
+  4. 浏览器工具仍报「客户端不支持子代理隔离」，页面实测不可用，改为静态资源与接口复验。
+- 验证：`py_compile`（6 个后端文件）与 4 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **385/385 通过，失败 0 项**（较上轮 +8）。
+- 备注：长期约束、工作台步骤与任务记录不参与回滚；撤销不清理历史遗留的临时图片（无害）；代码仅本地提交，未推送云端。

@@ -508,6 +508,16 @@ def delete_card(project_id: str, card_id: str) -> dict:
     return _result(cards)
 
 
+def replace_cards(project_id: str, cards: list[dict]) -> dict:
+    """整份替换卡片列表（撤销/重做用），只写卡片清单，不动任何图片文件。"""
+    root = _root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    with _LOCK:
+        _save(root, [c for c in cards if isinstance(c, dict)])
+    return _result(cards)
+
+
 def board_view(project_id: str) -> dict:
     """画布视图：卡片 + 方案分区框（按当前坐标算，不移动卡片）+ 步骤/成果只读节点。"""
     from . import board_template

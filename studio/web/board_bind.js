@@ -3,6 +3,7 @@
 import { $, $$, S, api, toast } from "./core.js";
 import { applyBoard, applyBoardView, askBoardCard, branchCandidate, loadBoardAssets, loadBoardPlugins, openAssets, openCompare, openLineage, renderCollab } from "./board.js";
 import { focusCard } from "./board_flow.js";
+import { boardRedo, boardUndo, toggleHistory } from "./board_history.js";
 import { schedulePoll } from "./data.js";
 
 let selBound = false;
@@ -113,6 +114,14 @@ function bindCollab() {
   if (toolsClose) toolsClose.addEventListener("click", () => { S.boardTools = false; renderCollab(); });
   const proBtn = $("#btn-bd-pro");
   if (proBtn) proBtn.addEventListener("click", () => { S.boardPro = !S.boardPro; S.boardMore = {}; renderCollab(); });
+  const undoBtn = $("#btn-bd-undo");
+  if (undoBtn) undoBtn.addEventListener("click", () => boardUndo(renderCollab));
+  const redoBtn = $("#btn-bd-redo");
+  if (redoBtn) redoBtn.addEventListener("click", () => boardRedo(renderCollab));
+  const histBtn = $("#btn-bd-history");
+  if (histBtn) histBtn.addEventListener("click", () => toggleHistory(renderCollab));
+  const histClose = $("#btn-bd-history-close");
+  if (histClose) histClose.addEventListener("click", () => { S.boardHistoryOpen = false; renderCollab(); });
   const refToggle = $("#btn-bd-ref-toggle");
   if (refToggle) refToggle.addEventListener("click", () => { S.boardRefOpen = !S.boardRefOpen; renderCollab(); });
   // 卡片“⋯”：展开/收起次要操作

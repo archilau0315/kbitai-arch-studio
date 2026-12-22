@@ -91,6 +91,8 @@ const S = {
   stepStale: {},
   boardAsk: {},
   boardReceipt: {},
+  boardHistory: null,
+  boardHistoryOpen: false,
   boardEditing: {},
   boardView: { tx: 40, ty: 40, z: 1 },
   boardDrag: null,

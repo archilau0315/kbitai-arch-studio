@@ -283,6 +283,17 @@ const exact = {
   "这张卡片没有可重绘的图片": "This card has no image that can be redrawn",
   "原图超过 12MB，请先截图再圈选重绘": "The original exceeds 12MB — take a screenshot and redraw there",
   "这张图不是位图，不能直接重绘；请在原图上圈选重绘": "This image is not a bitmap, so it cannot be redrawn — pick the region on the original",
+  // ---------- 画布撤销 / 重做与操作历史 ----------
+  "撤销": "Undo",
+  "重做": "Redo",
+  "操作历史": "History",
+  "收起历史": "Hide history",
+  "退回上一步画布改动": "Go back one canvas change",
+  "把刚撤销的那一步再做一次": "Reapply the step you just undid",
+  "最近 12 步；点「撤销」退回上一步，点「重做」再做回来。": "Last 12 steps — Undo to go back one step, Redo to bring it back",
+  "还没有记录": "No steps recorded yet",
+  "没有可撤销的操作了": "Nothing left to undo",
+  "没有可重做的操作了": "Nothing left to redo",
 };
 
 const patterns = [
@@ -324,6 +335,8 @@ const patterns = [
   [/^从《([\s\S]+)》圈出的区域生成，原图未改动$/, (m, n) => `Zoomed from a region of “${t(n)}”; the original is unchanged`],
   [/^([\s\S]+) · 局部放大$/, (m, n) => `${t(n)} · Region zoom`],
   [/^([\s\S]+) · 局部重绘$/, (m, n) => `${t(n)} · Local redraw`],
+  [/^已撤销：([\s\S]+)$/, (m, n) => `Undone: ${t(n)}`],
+  [/^已重做：([\s\S]+)$/, (m, n) => `Redone: ${t(n)}`],
   [/^([左中右])([上中下])区域 · 宽 (\d+)% × 高 (\d+)%$/, (m, hx, vy, w, h) =>
     `${({ "左": "left", "中": "center", "右": "right" })[hx]}-${({ "上": "top", "中": "middle", "下": "bottom" })[vy]} area · ${w}% wide × ${h}% tall`],
 ];

@@ -35,6 +35,15 @@ def list_arrows(project_id: str) -> list[dict]:
         return _load(root)
 
 
+def replace_arrows(project_id: str, arrows: list[dict]) -> None:
+    """整份替换箭头（撤销/重做用），不校验内容。"""
+    root = _root(project_id)
+    if not root.exists():
+        raise ValueError("项目不存在")
+    with _LOCK:
+        _save(root, [a for a in arrows if isinstance(a, dict)])
+
+
 def add_arrow(project_id: str, from_id: str, to_id: str, label: str = "") -> dict:
     """从一张卡指向另一张卡；同一对端点只保留一条，重复添加复用原箭头。"""
     from . import board  # 延迟导入，避免与画布模块循环引用

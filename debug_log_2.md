@@ -188,3 +188,19 @@
   2. 区域文案是拼出来的句子，整句查词典会失配；改为把「圈注：」与位置句式拆成两个文本节点，并为位置句式加正则词条，保证英文界面也能翻译。
 - 验证：`py_compile` 与 5 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **334/334 通过，失败 0 项**（较上轮 +8）。临时项目与本地服务均已清理。
 - 备注：本轮只做矩形圈选；自由手绘套索、箭头指向、圈选区域直接触发局部重绘留待 M5 后续小步；代码仅本地提交，未推送云端。
+
+### 99. M5：箭头指向某张卡片（v0.65.0）
+- 时间：2026-12-22 10:40
+- 模块：`studio/{board_arrows.py（新增）,board.py,server.py,__init__.py,selftest.py}`、`studio/selftest_cases_compose.py`、`studio/web/{board_arrow.js（新增）,board_arrow.css（新增）,board.js,board_card.js,core.js,index.html,i18n_dict_board.js,i18n_dict_ask.js}`、`README.md`
+- 变更：
+  1. **数据与接口**：新增 `board_arrows.py`，箭头按项目存在 `studio/board_arrows.json`（from_id / to_id / label / 时间），提供列表、新增、删除与按卡清理；新增 `GET/POST /api/projects/{id}/board/arrows` 与 `DELETE .../arrows/{id}`；`board.board_view()` 一并返回箭头。
+  2. **一致性约束**：同一对端点只保留一条（重复添加返回 existed），禁止自指，端点卡片必须存在，最多 60 条；`board.delete_card()` 里调用 `drop_for_card()` 清掉悬空箭头。
+  3. **前端**：新增 `board_arrow.js`——卡片更多菜单统一新增「拉箭头指向…」（`moreBox()` 一处注入，所有卡片都有），进入箭头模式后其余卡片高亮、点目标卡即连；点箭头先确认再删，Esc 退出；箭头画在既有的 `#board-lines` SVG 里，带箭头标记，跟随平移缩放。
+  4. **样式**：新增 `board_arrow.css`（箭头模式提示条、起止卡高亮、连线可点），首页引用。
+  5. **中英界面**：箭头入口、提示条、确认文案、结果提示与后端报错全部补英文词条，条数上限用正则词条。
+  6. **自检**：新增 `part_board_arrows()` 10 项。
+- 问题与处理：
+  1. 防死锁：`add_arrow()` 先取卡片清单再拿箭头锁，`drop_for_card()` 在画布锁内取箭头锁，避免与画布模块反向加锁。
+  2. 浏览器工具仍报「客户端不支持子代理隔离」，页面实测不可用；改为静态资源与接口复验，页面实测列入下次补测。
+- 验证：`py_compile` 与 5 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **344/344 通过，失败 0 项**（较上轮 +10）。临时服务已清理。
+- 备注：箭头只表达关系，不进 AI 提示词、不改任何卡片或成果文件；箭头标签编辑、折线与批量关联留待后续小步；代码仅本地提交，未推送云端。

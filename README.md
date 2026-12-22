@@ -4,7 +4,22 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：M5 · 圈选图纸局部批注（v0.64.0，2026-12-22）
+## 当前阶段：M5 · 箭头指向某张卡片（v0.65.0，2026-12-22）
+
+> **English brief** — Cards can now be linked with arrows that you draw yourself. Open a card's *more* menu, choose *Draw an arrow to…*, and the canvas enters arrow mode: every other card is outlined, one click on the target creates the arrow, Esc or 取消 leaves the mode. Arrows are stored per project as a simple from/to pair, so the same pair is never duplicated; clicking an arrow asks before removing it. Deleting either endpoint removes the arrow automatically, leaving no dangling lines. Arrows only express a relationship — they never change card text, and no project output file is touched. All 344 self-check cases pass; browser automation stayed unavailable, so the UI was verified through static-asset checks and API replay.
+
+本轮（v0.65.0）：卡片之间可以拉箭头，明确"这条意见指向这张图"。
+
+- **怎么连**：任意卡片「⋯ → 拉箭头指向…」，画布进入箭头模式，其余卡片高亮虚框；点一下目标卡就生成箭头，Esc 或「取消」退出。
+- **看得见**：箭头画在卡片之间，带箭头尖，从起点卡右/左边缘连到目标卡对应边缘；缩放平移都跟着走。
+- **重复不叠加**：同一对卡片只保留一条箭头，再连会提示"已存在"，不会铺满画布。
+- **删得掉**：点箭头本身会先确认，再删掉这条线，不改任何卡片内容。
+- **删卡自动清**：删掉箭头任意一端的卡片，箭头一并消失，不留悬空线。
+- **只表达关系**：箭头不参与 AI 提示词、不改卡片正文、不动任何成果文件。
+- **范围边界**：本轮不含箭头文字标签编辑、多段折线、按箭头批量建关联任务。
+- **验证**：全量自检 **344/344 通过**（新增 10 项：箭头保存与回读、重复只留一条、不能指向自己、端点不存在拒绝、画布视图带箭头、删卡自动清理、删不存在的箭头拒绝、单独删除等）；浏览器自动化本次仍不可用（客户端不支持子代理隔离），改为静态资源与接口复验；临时服务已清理。
+
+## 上一阶段：M5 · 圈选图纸局部批注（v0.64.0，2026-12-22）
 
 > **English brief** — You can now annotate a specific part of a drawing instead of the whole image. On any image card press *Annotate a region*, drag a rectangle on the picture, and the opinion composer opens beside it with the picked area already attached. The region is stored on the opinion card as relative coordinates, so it keeps its meaning at any zoom, and the card shows a cropped preview plus a plain-language locator such as "upper-left area · 30% wide × 20% tall". Region opinions feed the AI only with that area: the reply prompt is restricted to it, a standing constraint keeps the locator in its text, and dispatching to a workbench step writes the locator into the requirement list. Out-of-range, too-small or orphan regions are rejected before any card is created. No project file is modified. All 334 self-check cases pass; browser automation was unavailable again, so the UI was verified through static-asset checks and API replay.
 

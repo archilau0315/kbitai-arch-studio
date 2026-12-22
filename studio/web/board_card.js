@@ -20,7 +20,9 @@ function moreBtn(id, hasMore) {
 }
 
 function moreBox(id, html) {
-  return html && expanded(id) ? `<div class="bcard-more">${html}</div>` : "";
+  if (!html || !expanded(id)) return "";
+  // 箭头入口统一放在更多菜单第一项：任意卡片都能拉一条指向别的卡（只表达关系，不改内容）
+  return `<div class="bcard-more"><button class="btn" data-bd-arrow-from="${esc(id)}">拉箭头指向…</button>${html}</div>`;
 }
 
 function imageCard(c) {
@@ -353,6 +355,7 @@ function cardShell(c, kind, chipCls, labelText, meta, body, extraHead) {
   if (c.status === "resolved") cls += " resolved";
   if (c.type === "candidate") cls += " cand-" + (c.status || "draft");
   if (S.boardCtx === c.id) cls += " ctx";
+  if (S.boardArrowFrom) cls += S.boardArrowFrom === c.id ? " arrow-source" : " arrow-target";
   const x = Number(c.x) || 0;
   const y = Number(c.y) || 0;
   const refIds = [...new Set([...(c.ref_ids || []), ...(c.references || []).map((r) => r.id)])].filter(Boolean).join(",");

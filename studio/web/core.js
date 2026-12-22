@@ -80,6 +80,8 @@ const S = {
   boardCompose: null,
   boardComposeBusy: false,
   boardRegion: null,
+  boardArrows: [],
+  boardArrowFrom: "",
   boardTools: false,
   boardPro: false,
   boardMore: {},

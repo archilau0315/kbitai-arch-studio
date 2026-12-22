@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, aigen, backup, board, board_candidate, board_groups, board_links, board_output, board_refcard, board_skill, board_template, board_tpldraft, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, step_run, tasks, templates, vision, webimport
+from . import __version__, aigen, backup, board, board_arrows, board_candidate, board_groups, board_links, board_output, board_refcard, board_skill, board_template, board_tpldraft, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, step_run, tasks, templates, vision, webimport
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 # Windows 的注册表常把 .js 认成 text/plain，浏览器会拒绝加载 ES 模块，这里显式指定
@@ -227,6 +227,16 @@ class StudioHandler(BaseHTTPRequestHandler):
                 parts[1], str(body.get("text") or ""), str(body.get("role_id") or ""), body.get("x", 120), body.get("y", 120),
                 str(body.get("ref_rel") or ""), str(body.get("ref_title") or ""), body.get("reference_ids"),
                 bool(body.get("as_constraint")), body.get("region"), str(body.get("region_of") or ""))})
+        if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "arrows":
+            if method == "GET":
+                return self._json({"ok": True, "arrows": board_arrows.list_arrows(parts[1])})
+            if method == "POST":
+                body = self._body()
+                return self._json({"ok": True, **board_arrows.add_arrow(
+                    parts[1], str(body.get("from_id") or ""), str(body.get("to_id") or ""),
+                    str(body.get("label") or ""))})
+        if len(parts) == 5 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "arrows" and method == "DELETE":
+            return self._json({"ok": True, **board_arrows.delete_arrow(parts[1], parts[4])})
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "layout" and method == "POST":
             return self._json({"ok": True, **board.layout_now(parts[1])})
         if len(parts) == 4 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "images" and method == "POST":

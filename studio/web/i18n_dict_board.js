@@ -227,6 +227,19 @@ const exact = {
   "已把这条意见圈注到图上的这块区域": "Opinion saved and anchored to that part of the image",
   "圈注：": "Annotated: ",
   "已圈选：": "Region picked: ",
+  // ---------- 画布箭头 ----------
+  "拉箭头指向…": "Draw an arrow to…",
+  "箭头模式：点击要指向的卡片": "Arrow mode: click the card to point at",
+  "起点：": "From: ",
+  "请点击要指向的卡片": "Now click the card to point at",
+  "不能指向自己": "An arrow cannot point at its own card",
+  "箭头已连到这张卡": "Arrow connected to that card",
+  "这条箭头已存在": "This arrow already exists",
+  "删除这条箭头？只移除这条连线，不改任何卡片内容。": "Delete this arrow? Only the line is removed; no card content changes.",
+  "箭头已删除": "Arrow deleted",
+  "请选择箭头的起点与终点卡片": "Pick both the start card and the target card",
+  "箭头两端的卡片不存在，请刷新后重试": "One of the cards no longer exists — refresh and try again",
+  "这条箭头不存在，可能已被删除": "This arrow no longer exists",
 };
 
 const patterns = [
@@ -264,6 +277,7 @@ const patterns = [
   [/^已选 (\d+) 张卡片$/, "$1 cards selected"],
   [/^(\d+) 张$/, "$1 cards"],
   [/^分组 (\d+)$/, "Group $1"],
+  [/^最多保留 (\d+) 条箭头，请先删掉一些再连$/, "Keep at most $1 arrows — delete some before adding more"],
   [/^([左中右])([上中下])区域 · 宽 (\d+)% × 高 (\d+)%$/, (m, hx, vy, w, h) =>
     `${({ "左": "left", "中": "center", "右": "right" })[hx]}-${({ "上": "top", "中": "middle", "下": "bottom" })[vy]} area · ${w}% wide × ${h}% tall`],
 ];

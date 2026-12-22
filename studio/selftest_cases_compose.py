@@ -106,3 +106,63 @@ def part_board_region(ctx: Ctx) -> None:
     for item in (intents.get("items") or []):
         if str(item.get("text") or "").startswith("关于《自检圈注图》"):
             _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/intents/{item.get('id')}")
+
+
+def part_board_arrows(ctx: Ctx) -> None:
+    """画布箭头：两张卡连一条指向，重复不加、删卡自动清理。"""
+    base = ctx.base
+    check = ctx.check
+    print("4f. 画布箭头：指向另一张卡，重复不加、删卡自动清理")
+    code, a1 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {
+        "text": "自检箭头起点卡", "x": 120, "y": 640,
+    })
+    code, a2 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {
+        "text": "自检箭头终点卡", "x": 620, "y": 640,
+    })
+    from_id = (a1.get("card") or {}).get("id", "")
+    to_id = (a2.get("card") or {}).get("id", "")
+    check("箭头两端卡片就位", bool(from_id) and bool(to_id) and from_id != to_id, f"{from_id}/{to_id}")
+
+    code, made = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/arrows", {
+        "from_id": from_id, "to_id": to_id,
+    })
+    arrow = made.get("arrow") or {}
+    arrow_id = arrow.get("id", "")
+    check("箭头已保存并能回读端点", code == 200 and arrow.get("from_id") == from_id and arrow.get("to_id") == to_id, str(arrow)[:100])
+    check("新箭头不算重复", made.get("existed") is False, str(made.get("existed")))
+    code, again = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/arrows", {
+        "from_id": from_id, "to_id": to_id,
+    })
+    check("同一对卡片重复连箭头只保留一条", again.get("existed") is True and len(again.get("arrows") or []) == 1, str(len(again.get("arrows") or [])))
+
+    code, self_ref = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/arrows", {
+        "from_id": from_id, "to_id": from_id,
+    })
+    check("箭头不能指向自己", code != 200 and "指向自己" in str(self_ref), str(self_ref)[:100])
+    code, ghost = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/arrows", {
+        "from_id": from_id, "to_id": "bdnotexist",
+    })
+    check("端点卡片不存在会被拒绝", code != 200 and "不存在" in str(ghost), str(ghost)[:100])
+
+    code, view = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board")
+    check("画布视图一并返回箭头", len(view.get("arrows") or []) == 1, str(len(view.get("arrows") or [])))
+
+    code, removed = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{to_id}")
+    view_after = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board")[1]
+    check("删掉端点卡片后箭头自动清理", code == 200 and not (view_after.get("arrows") or []), str(view_after.get("arrows")))
+
+    code, missing = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/arrows/{arrow_id}")
+    check("删除已不存在的箭头会被拒绝", code != 200 and "不存在" in str(missing), str(missing)[:100])
+
+    # 再连一条，专门验证删除箭头的接口本身
+    code, a3 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {
+        "text": "自检箭头终点卡二", "x": 620, "y": 780,
+    })
+    to2 = (a3.get("card") or {}).get("id", "")
+    made2 = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/arrows", {"from_id": from_id, "to_id": to2})[1]
+    code, gone = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/arrows/{(made2.get('arrow') or {}).get('id', '')}")
+    check("箭头可单独删除", code == 200 and not (gone.get("arrows") or []), str(gone.get("arrows")))
+
+    for card_id in (from_id, to2):
+        if card_id:
+            _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{card_id}")

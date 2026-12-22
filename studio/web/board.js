@@ -12,6 +12,7 @@ import { bindMini, boardMiniHtml } from "./board_minimap.js";
 import { bindCompare, boardCompareHtml } from "./board_compare.js";
 import { bindCompose, boardComposeHtml } from "./board_compose.js";
 import { bindRegion } from "./board_region.js";
+import { arrowModeHtml, arrowPaths, bindArrows } from "./board_arrow.js";
 import { boardSideHtml, renderZones } from "./board_zone.js";
 import { loadStepRuns, selectProject } from "./data.js";
 import { createAndStart, renderNewProjectForm, sampleRun } from "./workbench.js";
@@ -24,6 +25,7 @@ function applyBoard(data) {
   if (d.flow && Array.isArray(d.flow.nodes)) S.boardFlow = d.flow;
   if (d.links && Array.isArray(d.links.links)) S.boardLinks = d.links;
   if (d.step_notes && typeof d.step_notes === "object") S.stepNotes = d.step_notes;
+  if (Array.isArray(d.arrows)) S.boardArrows = d.arrows;
 }
 
 async function loadBoard() {
@@ -121,7 +123,7 @@ function drawBoardLines() {
       lines.push(`<path d="M ${x1} ${y1} C ${mid} ${y1}, ${mid} ${y2}, ${x2} ${y2}" fill="none" stroke="#c9a786" stroke-width="2" stroke-dasharray="7 6" />`);
     });
   });
-  svg.innerHTML = lines.join("");
+  svg.innerHTML = lines.join("") + arrowPaths();
 }
 
 // 卡片渲染已拆到 board_card.js（点评模式 / 进阶模式分层）。
@@ -256,6 +258,7 @@ function renderCollab() {
           ${cardsHtml}
         </div>
         ${emptyHtml}
+        ${arrowModeHtml()}
         ${boardFlowHtml()}
         ${boardInspHtml()}
         ${boardBatchHtml()}
@@ -272,6 +275,7 @@ function renderCollab() {
   bindCollab();
   bindCompose(renderCollab);
   bindRegion(renderCollab);
+  bindArrows(renderCollab);
   bindFlow(renderCollab);
   bindGroups(renderCollab);
   bindCompare(renderCollab);

@@ -5,7 +5,7 @@ import threading
 import uuid
 from pathlib import Path
 
-from . import board_layout, board_links, board_nodes, chat, gateway, intents, models, projects, roles, templates
+from . import board_arrows, board_layout, board_links, board_nodes, chat, gateway, intents, models, projects, roles, templates
 from .store import now_text, read_json, write_json
 
 _LOCK = threading.RLock()
@@ -533,6 +533,7 @@ def delete_card(project_id: str, card_id: str) -> dict:
         cards = [c for c in cards if c.get("id") != card_id and c.get("parent_id") != card_id]
         cards = board_groups.prune_members(cards, card_id)
         _save(root, cards)
+        board_arrows.drop_for_card(project_id, card_id)
         data = _notes_load(root)
         if data.get("notes"):
             _notes_drop(data, card_id)
@@ -552,6 +553,7 @@ def board_view(project_id: str) -> dict:
     data = _result(cards)
     data["flow"] = board_nodes.project_nodes(project_id)
     data["links"] = board_links.graph(project_id)
+    data["arrows"] = board_arrows.list_arrows(project_id)
     return data
 
 

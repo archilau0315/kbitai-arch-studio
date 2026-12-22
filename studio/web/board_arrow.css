@@ -1,0 +1,37 @@
+/* 画布箭头：箭头模式提示条、起止卡片高亮、连线可点。 */
+
+.board-arrow-mode {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--accent);
+  box-shadow: var(--shadow);
+  font-size: 12px;
+}
+
+.board-arrow-mode .hint { color: var(--muted); }
+
+.bcard.arrow-target {
+  outline: 2px dashed var(--accent);
+  outline-offset: 3px;
+  cursor: crosshair;
+}
+
+.bcard.arrow-source {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+#board-lines [data-bd-arrow] {
+  cursor: pointer;
+  pointer-events: stroke;
+}

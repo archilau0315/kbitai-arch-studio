@@ -68,6 +68,7 @@ function regionPhrase(r) {
 function pickImageHtml(c, note) {
   const picking = regionMode(c);
   const img = `<img src="${esc(c.image_url || "")}" alt="${esc(c.title || "项目图纸或效果图")}" draggable="false"
+    loading="lazy" decoding="async"
     ${picking ? "data-bd-pick-img=\"1\"" : ""} />`;
   const box = picking ? `<div class="bcard-pick-box" data-bd-pick-box="1"></div>` : "";
   const inner = picking ? img : `<a href="${esc(c.image_url || "")}" target="_blank" rel="noopener">${img}</a>`;

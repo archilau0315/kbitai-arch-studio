@@ -1,0 +1,49 @@
+/* 大画布性能与首次引导：卡片隔离重绘范围，图片懒加载，引导卡与键帽样式。 */
+
+/* 每张卡片只影响自己的布局与样式计算，卡片多时拖动更顺；不用 paint 隔离，避免裁掉阴影与徽标 */
+.bcard { contain: layout style; }
+
+.bcard-img-wrap img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.board-guide {
+  margin: 0 0 12px;
+  padding: 12px 15px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.board-guide.small { font-size: 12px; }
+
+.board-guide-h {
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.board-guide ol {
+  margin: 0 0 8px 18px;
+  padding: 0;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+.board-guide li b { color: var(--accent); }
+
+.kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  margin: 0 2px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--bg);
+  font-size: 11px;
+  color: var(--muted);
+}

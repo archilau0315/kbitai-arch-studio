@@ -294,6 +294,16 @@ const exact = {
   "还没有记录": "No steps recorded yet",
   "没有可撤销的操作了": "Nothing left to undo",
   "没有可重做的操作了": "Nothing left to redo",
+  // ---------- 首次引导与快捷键（v0.70.0） ----------
+  "第一次用画布？三步就够": "New to the canvas? Three steps",
+  "提意见": "Comment",
+  "双击画布空白处，就地写一条意见。": "Double-click empty canvas to write a comment right there.",
+  "圈局部": "Circle a part",
+  "在图片卡上点「圈选批注」拖出一个框，再按「放大这一块」或「重绘这一块」。": "On an image card press Circle, drag a box, then Zoom this part or Redraw this part.",
+  "先回执再执行": "Receipt before execution",
+  "点「先请 AI 回执」，确认要改什么 AI 才动手；每一步都能撤销。": "Press Get an AI receipt first; AI acts only after you confirm — and every step can be undone.",
+  "快捷键：": "Shortcuts: ",
+  "：图片滚动到位再加载，拖动更顺。": ": images load as you scroll, dragging stays smooth.",
 };
 
 const patterns = [
@@ -337,6 +347,7 @@ const patterns = [
   [/^([\s\S]+) · 局部重绘$/, (m, n) => `${t(n)} · Local redraw`],
   [/^已撤销：([\s\S]+)$/, (m, n) => `Undone: ${t(n)}`],
   [/^已重做：([\s\S]+)$/, (m, n) => `Redone: ${t(n)}`],
+  [/^卡片较多（(\d+) 张）$/, (m, n) => `Many cards (${n})`],
   [/^([左中右])([上中下])区域 · 宽 (\d+)% × 高 (\d+)%$/, (m, hx, vy, w, h) =>
     `${({ "左": "left", "中": "center", "右": "right" })[hx]}-${({ "上": "top", "中": "middle", "下": "bottom" })[vy]} area · ${w}% wide × ${h}% tall`],
 ];

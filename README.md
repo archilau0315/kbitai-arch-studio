@@ -4,7 +4,20 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：M5 · 画布撤销 / 重做与操作历史（v0.69.0，2026-12-22）
+## 当前阶段：M5 · 性能与易用性优化（v0.70.0，2026-12-22）
+
+> **English brief** — With more cards on the canvas, images now load only when they scroll into view (`loading="lazy" decoding="async"`), and each card isolates its own layout and style work so dragging stays smooth instead of re-flowing the whole board. Past 80 cards a small note explains what was switched on, so a busy canvas never looks frozen. First-time users get a three-step guide on the empty canvas — comment, circle a part, receipt before execution — plus the shortcut line. Keyboard: `Ctrl/⌘ + Z` undo, `Ctrl/⌘ + Shift + Z` or `Ctrl + Y` redo, `Esc` to leave circling/arrow mode and close panels; shortcuts never steal keys while you type. All 392 self-check cases pass; browser automation stayed unavailable, so the front-end was verified through static assets and API replay rather than real clicks.
+
+本轮（v0.70.0）解决两件实际使用中的事：**卡片多了不卡**、**第一次来知道从哪下手**。
+
+- **图片分级加载**：图片卡改为滚动到位再加载（`loading="lazy"`）并异步解码，画布打开时不再一次性拉全所有大图。
+- **卡片隔离重绘**：每张卡片用 `contain: layout style` 把自己的布局与样式计算框住，拖动、确认、删除只影响这张卡，不再牵动整块画布；没有用 paint 隔离，避免裁掉阴影和徽标。
+- **卡片多时有说明**：超过 80 张时给出提示“图片滚动到位再加载，拖动更顺”，避免用户误以为卡死。
+- **空画布三步引导**：提意见 → 圈局部 → 先回执再执行，每步一句话，并附快捷键说明。
+- **键盘快捷键**：`Ctrl/⌘ + Z` 撤销、`Ctrl/⌘ + Shift + Z` 或 `Ctrl + Y` 重做、`Esc` 退出圈选/箭头模式并收起面板；在输入框里打字时不会抢键。
+- **验证**：全量自检 **392/392 通过**（新增 7 项：`board_ux.js`/`board_ux.css` 已带优化、图片懒加载属性、卡片多时提示、首页引入新样式、引导与快捷键说明齐全等）；浏览器自动化本次仍不可用，前端仍以静态资源与接口复验为准，真实点击走查继续待补。
+
+## 上一阶段：M5 · 画布撤销 / 重做与操作历史（v0.69.0，2026-12-22）
 
 > **English brief** — Every canvas change is now a step you can take back. Before any board write succeeds the studio keeps a snapshot of the cards and the arrows; *Undo* restores the previous state in full and *Redo* puts it back. Steps are labelled in plain words ("ask AI", "confirm", "zoom", "redraw", "add/remove card") and the last 12 are listed in a small history drawer. A new change after an undo clears the redo branch, so you cannot accidentally re-apply something stale. History lives beside the project (`studio/board_history.json`), is capped at 30 steps, and never touches image files — undoing a zoom or redraw only removes the card, never rewrites the original. All 385 self-check cases pass; browser automation stayed unavailable, so the UI was verified through static assets and API replay.
 
@@ -612,7 +625,7 @@ P1 五项（v0.25.0 ~ v0.26.0）已完成，路径变化：
 ```powershell
 python studio.py            # 自动打开浏览器，默认 http://127.0.0.1:8765/
 python studio.py --port 8766 --no-browser
-python -m studio.selftest   # 当前自检 385 项，全部通过
+python -m studio.selftest   # 当前自检 392 项，全部通过
 ```
 
 备份与恢复在页面里操作：侧栏“更多 → 环境自检 → 数据备份与恢复”，点“立即备份”即可；备份文件在工作区 `backups/`（不进 Git，保留最近 10 份），恢复前会自动再做一份安全备份。

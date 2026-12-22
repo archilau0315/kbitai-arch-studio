@@ -368,3 +368,27 @@ def part_board_history(ctx: Ctx) -> None:
     for card_id in (cid2, cid):
         if card_id:
             _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{card_id}")
+
+
+def part_board_ux(ctx: Ctx) -> None:
+    """性能与易用性：图片懒加载、卡片隔离重绘、空画布引导与快捷键。"""
+    base = ctx.base
+    check = ctx.check
+    print("4k. 性能与易用性：懒加载图片、引导卡与快捷键")
+    for name, must in (
+        ("board_ux.js", "bindShortcuts"),
+        ("board_ux.css", "contain: layout style"),
+        ("board_card.js", 'loading="lazy"'),
+        ("board.js", "perfHintHtml"),
+        ("board_history.js", "boardUndo"),
+    ):
+        code, page = _req(base, "GET", f"/static/{name}")
+        raw = str(page.get("_raw") or "")
+        check(f"{name} 已带本轮优化", code == 200 and must in raw, f"{code}/{must}")
+    code, home = _req(base, "GET", "/")
+    raw = str(home.get("_raw") or "")
+    check("首页已引入性能与引导样式", code == 200 and "board_ux.css" in raw, str(code))
+    code, ux = _req(base, "GET", "/static/board_ux.js")
+    raw = str(ux.get("_raw") or "")
+    check("空画布有三步引导，并写明撤销/重做快捷键",
+          code == 200 and "三步就够" in raw and "Ctrl + Z" in raw and "escape" in raw, str(code))

@@ -14,6 +14,7 @@ import { bindCompose, boardComposeHtml } from "./board_compose.js";
 import { bindRegion } from "./board_region.js";
 import { bindReceipt } from "./board_receipt.js";
 import { historyPanelHtml } from "./board_history.js";
+import { bindShortcuts, guideHtml, perfHintHtml } from "./board_ux.js";
 import { arrowModeHtml, arrowPaths, bindArrows } from "./board_arrow.js";
 import { boardSideHtml, renderZones } from "./board_zone.js";
 import { loadStepRuns, selectProject } from "./data.js";
@@ -191,7 +192,7 @@ function renderCollab() {
   const refChip = refRel
     ? `<span class="chip blue">已关联：${esc(refTitle)}</span><button class="btn" data-bd-ref-clear="1">取消关联</button>`
     : "";
-  const emptyHtml = plain.length ? "" : `<div class="board-empty">画布还是空的：双击空白处就地提意见，或在上方统一输入第一条。</div>`;
+  const emptyHtml = plain.length ? "" : guideHtml();
   view.innerHTML = tx(`
     ${projectEntryHtml(project)}
     ${S.showNew ? renderNewProjectForm() : ""}
@@ -254,6 +255,7 @@ function renderCollab() {
         <div class="hint" style="margin-top:6px">${S.boardPlugins.map((p) => esc(p.name) + "（权限：" + esc((p.permissions || []).join("、") || "未声明") + "）").join("　")}</div>` : `<div class="hint">还没有已启用且健康的插件。可到左侧“插件”页查看示例插件或启用插件。</div>`}
     </div>` : ""}
     <div class="board-wrap">
+      ${perfHintHtml(plain.length)}
       ${boardSideHtml()}
       <div class="board-stage" id="board-stage">
         <div class="board-world" id="board-world">
@@ -282,6 +284,7 @@ function renderCollab() {
   bindCompose(renderCollab);
   bindRegion(renderCollab);
   bindReceipt(renderCollab);
+  bindShortcuts(renderCollab);
   bindArrows(renderCollab);
   bindFlow(renderCollab);
   bindGroups(renderCollab);

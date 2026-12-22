@@ -279,3 +279,21 @@
   4. 浏览器工具仍报「客户端不支持子代理隔离」，页面实测不可用，改为静态资源与接口复验。
 - 验证：`py_compile`（6 个后端文件）与 4 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **385/385 通过，失败 0 项**（较上轮 +8）。
 - 备注：长期约束、工作台步骤与任务记录不参与回滚；撤销不清理历史遗留的临时图片（无害）；代码仅本地提交，未推送云端。
+
+### 104. M5：性能与易用性优化（v0.70.0）
+- 时间：2026-12-22 13:30
+- 模块：`studio/__init__.py`、`studio/selftest.py`、`studio/selftest_cases_compose.py`、`studio/web/{board_ux.js（新增）,board_ux.css（新增）,board.js,board_card.js,i18n_dict_board.js,i18n_dict_ask.js,index.html}`、`README.md`、`项目开发计划_v0.3.md`
+- 变更：
+  1. **图片分级加载**：图片卡 `<img>` 增加 `loading="lazy" decoding="async"`，画布打开时不再一次性加载全部大图。
+  2. **卡片隔离重绘**：`board_ux.css` 给 `.bcard` 加 `contain: layout style`，单卡改动只影响自身布局与样式计算；未用 paint 隔离以免裁掉阴影与徽标。
+  3. **卡片多时提示**：`perfHintHtml()` 在超过 80 张时显示“图片滚动到位再加载，拖动更顺”，避免误判卡死。
+  4. **空画布引导**：`guideHtml()` 三步（提意见 → 圈局部 → 先回执再执行）+ 快捷键行，替换原来的一句空态文案。
+  5. **快捷键**：`bindShortcuts()` 支持 `Ctrl/⌘ + Z` 撤销、`Ctrl/⌘ + Shift + Z` 与 `Ctrl + Y` 重做、`Esc` 退出圈选/箭头并收起工具与历史抽屉；在 input/textarea/select/contentEditable 内不抢键。
+  6. **中英界面**：引导三步、快捷键行、卡片多提示（含一条正则词条）全部补英文；首页版本标注改为「M5 · 性能与引导 · v0.70.0」。
+  7. **自检**：新增 `part_board_ux()` 7 项（静态资源与页面引用检查）。
+- 问题与处理：
+  1. 首版自检把“引导文案在首页”写错了判断（文案其实在 `board_ux.js`，首页只引 CSS）：改为分别检查首页引用样式、`board_ux.js` 含三步引导与快捷键关键字。
+  2. 想用 `content-visibility: auto` 做离屏跳过渲染，但箭头锚点依赖 `getBoundingClientRect()`，离屏卡尺寸会被估算导致箭头错位：改用 `contain: layout style`（不影响测量），并如实记录取舍。
+  3. 浏览器工具仍报「客户端不支持子代理隔离」，真实点击与滚动性能不可实测：本轮英文说明与文档明确写为“静态资源与接口复验”，性能结论只到实现层面。
+- 验证：`node --check`（4 个前端文件）与 `py_compile` 通过；`python -X utf8 -m studio.selftest` → **392/392 通过，失败 0 项**（较上轮 +7）。
+- 备注：本轮为前端体验优化，无接口变更；真实浏览器的滚动/拖动实测仍待补；代码仅本地提交，未推送云端。

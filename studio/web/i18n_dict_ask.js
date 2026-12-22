@@ -50,6 +50,7 @@ const exact = {
   "多图批量解读 · v0.61.0": "Batch image readings · v0.61.0",
   "M5 · 箭头指向 · v0.65.0": "M5 · Arrows · v0.65.0",
   "M5 · 局部放大 · v0.66.0": "M5 · Region zoom · v0.66.0",
+  "M5 · 先回执再执行 · v0.67.0": "M5 · Receipt before execution · v0.67.0",
   // ---- 选中感知命令条 / selection-aware command bar ----
   "已选中：": "Selected: ",
   "问这张": "Ask about this",

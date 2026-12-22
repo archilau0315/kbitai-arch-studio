@@ -1,6 +1,7 @@
 // 画布卡片渲染：默认“点评模式”每张卡只留一个主操作，其余收进“⋯”；工作台步骤号相关操作合并成一条确认条。
 
 import { S, esc } from "./core.js";
+import { receiptHtml } from "./board_receipt.js";
 
 function openSteps() {
   return (((S.boardProject || {}).steps) || []).filter((s) => s.status !== "confirmed");
@@ -119,6 +120,7 @@ function opinionCard(c) {
     ? ""
     : `<select class="select" data-bd-step-of="${esc(c.id)}">${stepOpts}</select><button class="btn" data-bd-dispatch="${esc(c.id)}">交给这个步骤</button>`;
   const more = moreBox(c.id, `
+    <button class="btn" data-bd-rc="${esc(c.id)}">重新回执</button>
     <button class="btn" data-bd-edit="${esc(c.id)}">编辑</button>
     <button class="btn" data-bd-resolve="${esc(c.id)}">${c.status === "resolved" ? "重新打开" : "标为已解决"}</button>
     ${c.intent_at ? `<span class="chip green">已加为主创约束</span>` : `<button class="btn" data-bd-intent="${esc(c.id)}">加为主创约束</button>`}
@@ -136,9 +138,13 @@ function opinionCard(c) {
     c.dispatch_step ? `已交给工作台：${esc(c.dispatch_step_name || c.dispatch_step)}` : "", c.intent_at ? "已加为主创约束" : "",
     c.superseded_by ? "<span>已出新版本（仅标注）</span>" : "", c.at ? esc(c.at) : ""].filter(Boolean).join(" · ");
   const ask = `<button class="btn primary" data-bd-ask="${esc(c.id)}" ${S.boardAsk[c.id] ? "disabled" : ""}>${S.boardAsk[c.id] ? "AI 回应中…" : (reply ? "再请 AI 回应" : "请 AI 回应")}</button>`;
+  // 先回执、再执行：没回执时主按钮是“先请 AI 回执”，回执待确认时主按钮收进回执块里
+  const rc = c.receipt || {};
+  const receiptBtn = `<button class="btn primary" data-bd-rc="${esc(c.id)}" ${S.boardReceipt[c.id] ? "disabled" : ""}>${S.boardReceipt[c.id] ? "回执中…" : "先请 AI 回执"}</button>`;
+  const main = !rc.status ? receiptBtn : (rc.status === "pending" ? "" : ask);
   return cardShell(c, "opinion", reply && reply.status === "confirmed" ? "green" : "amber",
-    c.label || "用户提出", meta, body + confirmBar(c, reply) + `
-    <div class="bcard-actions">${ask}${moreBtn(c.id, true)}</div>${more}`,
+    c.label || "用户提出", meta, body + receiptHtml(c) + confirmBar(c, reply) + `
+    <div class="bcard-actions">${main}${moreBtn(c.id, true)}</div>${more}`,
     c.status === "resolved" ? `<span class="chip green">已解决</span>` : "");
 }
 

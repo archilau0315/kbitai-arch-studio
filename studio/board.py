@@ -356,6 +356,9 @@ def ask_ai(project_id: str, card_id: str) -> dict:
         raise ValueError("意见卡不存在，可能已被删除")
     if target.get("type") != "opinion":
         raise ValueError("只有用户意见卡可以请 AI 回应")
+    receipt = target.get("receipt") or {}
+    if receipt and receipt.get("status") != "confirmed":
+        raise ValueError("这条意见的 AI 回执还没确认，请先确认要改什么，再让 AI 执行")
     candidates = models.secret_models_for_role("text")
     if not candidates:
         raise ValueError("尚未配置文本模型，请先到“模型设置”添加并测试连接")
@@ -398,6 +401,10 @@ def ask_ai(project_id: str, card_id: str) -> dict:
         reply["reference_titles"] = [str(r.get("title") or "") for r in target["references"]]
     with _LOCK:
         cards = _load(root)
+        for c in cards:
+            if c.get("id") == card_id and isinstance(c.get("receipt"), dict):
+                c["receipt"]["status"] = "done"
+                c["receipt"]["done_at"] = now_text()
         cards.append(reply)
         _save(root, cards)
     return _result(cards, card=reply)
@@ -638,6 +645,20 @@ def add_custom_card(project_id: str, card: dict) -> dict:
     return _result(cards, card=card)
 
 
+def set_receipt(project_id: str, card_id: str, receipt: dict) -> dict:
+    """把 AI 回执写进意见卡（供“先回执、确认后再执行”使用），不改动其它卡片。"""
+    root = _root(project_id)
+    with _LOCK:
+        cards = _load(root)
+        target = next((c for c in cards if c.get("id") == card_id), None)
+        if not target:
+            raise ValueError("意见卡不存在，可能已被删除")
+        target["receipt"] = receipt
+        target["updated_at"] = now_text()
+        _save(root, cards)
+    return _result(cards, card=target)
+
+
 def _apply_intent(project_id: str, target: dict) -> list[dict]:
     """把一条意见写成主创约束（长期生效），并在来源卡片上留标记。"""
     text = str(target.get("text") or "").strip()
@@ -671,58 +692,6 @@ def to_intent(project_id: str, card_id: str) -> dict:
 
 
 LABEL_REF = "引用参考"
-
-
-def board_assets() -> dict:
-    """汇总可放入画布的知识、模板、技能和可用插件（轻量摘要，不含全文）。"""
-    from . import knowledge, plugins, skills
-
-    kb = []
-    try:
-        for e in (knowledge.get_state().get("entries") or [])[:30]:
-            kb.append({
-                "id": e.get("id", ""),
-                "title": str(e.get("title") or "")[:80],
-                "category": str(e.get("category") or ""),
-                "summary": str(e.get("summary") or "")[:200],
-            })
-    except Exception:  # noqa: BLE001
-        pass
-    tpl = []
-    try:
-        state = templates.get_state()
-        for t in (state.get("confirmed") or []) + (state.get("presets") or []):
-            summary = "；".join(str(x) for x in (t.get("rules") or [])[:3])
-            tpl.append({
-                "id": t.get("id", ""),
-                "title": str(t.get("name") or t.get("title") or "")[:80],
-                "summary": (summary or str(t.get("style") or t.get("desc") or ""))[:200],
-            })
-    except Exception:  # noqa: BLE001
-        pass
-    sk = []
-    try:
-        for s in skills.list_skills():
-            sk.append({
-                "id": s.get("id", ""),
-                "title": str(s.get("title") or s.get("name") or "")[:80],
-                "summary": str(s.get("desc") or s.get("description") or "")[:200],
-            })
-    except Exception:  # noqa: BLE001
-        pass
-    pl = []
-    try:
-        for p in plugins.list_plugins():
-            if p.get("healthy") and p.get("enabled"):
-                pl.append({
-                    "id": p.get("id", ""),
-                    "title": str(p.get("name") or "")[:80],
-                    "category": str(p.get("domain") or "插件"),
-                    "summary": str(p.get("description") or "")[:200],
-                })
-    except Exception:  # noqa: BLE001
-        pass
-    return {"knowledge": kb, "templates": tpl, "skills": sk, "plugins": pl}
 
 
 def add_reference_card(project_id: str, kind: str, ref_id: str, title: str,

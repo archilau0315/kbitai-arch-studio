@@ -222,3 +222,21 @@
   3. 浏览器工具仍报「客户端不支持子代理隔离」，页面实测不可用；改为静态资源与接口复验（新端口起服务：`/api/health` 为 0.66.0、`/static/board_region.js` 200、首页含 v0.66.0、英文词条含 Region zoom），页面实测列入下次补测；另发现 8765 端口有上一轮遗留的旧服务进程，本轮改用 8766 复验后已停止本轮服务。
 - 验证：`py_compile`（5 个后端文件）与 4 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **355/355 通过，失败 0 项**（较上轮 +11）；`board.py` 799 行、`board_zoom.py` 142 行、`board_region.py` 48 行。
 - 备注：本轮做的是“裁出来单独看”，不含圈选区域直接重绘（生成新方案图）、自由套索与多区域合并；代码仅本地提交，未推送云端。
+
+### 101. M5：AI 先回执再执行（v0.67.0）
+- 时间：2026-12-22 11:40
+- 模块：`studio/{board_receipt.py（新增）,board_assets.py（新增）,board.py,server.py,__init__.py,selftest.py}`、`studio/selftest_cases_compose.py`、`studio/web/{board_receipt.js（新增）,board_receipt.css（新增）,board_card.js,board.js,core.js,index.html,i18n_dict_board.js,i18n_dict_ask.js}`、`README.md`、`项目开发计划_v0.3.md`
+- 变更：
+  1. **后端**：新增 `board_receipt.py`——`make_receipt()` 只让 AI 回四行（理解 / 准备改 / 影响 / 不动）就停手，模型没按 JSON 回答或未配模型时用卡片本身信息生成兜底回执；`confirm_receipt()` 支持先改文字再确认，重复确认直接拒绝；回执写在意见卡的 `receipt` 字段上。
+  2. **闸门**：`board.ask_ai()` 在回执存在且未确认时抛错“回执还没确认”，执行成功后把回执标为 `done`；`board.set_receipt()` 负责写入回执并保持锁一致。
+  3. **接口**：新增 `POST /api/projects/{id}/board/cards/{cid}/receipt` 与 `.../receipt/confirm`。
+  4. **拆分**：资产清单 `board_assets()` 从 `board.py` 抽到 `studio/board_assets.py`（50 行），`board.py` 由 799 行到 768 行，给回执逻辑留出空间且不破 ≤800。
+  5. **前端**：新增 `board_receipt.js` + `board_receipt.css`——回执块四行在待确认态可改写，按钮「确认回执并执行」确认后立即请 AI 执行；意见卡主按钮按状态切换（无回执→先请 AI 回执、待确认→回执块内确认、已确认→请 AI 回应），更多菜单新增「重新回执」。
+  6. **中英界面**：按钮、状态、四行标题、结果提示与后端 5 条报错全部补英文词条；首页版本标注改为「M5 · 先回执再执行 · v0.67.0」并补英文。
+  7. **自检**：新增 `part_board_receipt()` 12 项。
+- 问题与处理：
+  1. `board.py` 已到 799 行，再加回执逻辑会破 800 行约定：把自包含的资产清单函数整体抽到 `board_assets.py`，`server.py` 改调新模块，行数回落到 768。
+  2. 无模型或模型不按格式答时，回执不能变成空白：改为读取意见卡正文、区域方位与关联图标题生成兜底回执，`source` 字段区分 `ai` / `offline`。
+  3. 浏览器工具仍报「客户端不支持子代理隔离」，页面实测不可用；改为静态资源与接口复验，页面实测列入下次补测。
+- 验证：`py_compile`（6 个后端文件）与 4 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **367/367 通过，失败 0 项**（较上轮 +12）。
+- 备注：本轮只做“先回执、确认后执行”这一环；回执驱动的自动改图、撤销/重做、多轮回执差异对比留待后续小步；代码仅本地提交，未推送云端。

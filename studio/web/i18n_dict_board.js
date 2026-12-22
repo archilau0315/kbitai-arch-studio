@@ -252,6 +252,25 @@ const exact = {
   "这张图的格式暂不支持自动裁切（目前支持 PNG、JPG），可先截图再上传": "This format cannot be cropped automatically (PNG and JPG only) — take a screenshot and upload it",
   "读不出这张图的尺寸，无法裁切": "Cannot read this image size, so cropping is unavailable",
   "这张放大图读不出尺寸，无法继续放大": "Cannot read this zoomed image size, so it cannot be zoomed further",
+  // ---------- AI 先回执再执行 ----------
+  "先请 AI 回执": "Get an AI receipt first",
+  "回执中…": "Writing receipt…",
+  "确认回执并执行": "Confirm and execute",
+  "重新回执": "New receipt",
+  "AI 执行前回执": "AI pre-execution receipt",
+  "回执待确认": "Receipt pending",
+  "回执已确认": "Receipt confirmed",
+  "已执行（改动见 AI 建议）": "Executed (see the AI suggestion)",
+  "我理解您的要求": "What I understood",
+  "我准备改什么": "What I will change",
+  "会影响什么": "What it affects",
+  "不会动什么": "What stays untouched",
+  "AI 先给了回执：确认要改什么，才会执行": "AI wrote a receipt first: confirm what to change before it executes",
+  "回执已确认，AI 开始执行": "Receipt confirmed — AI is executing",
+  "这条意见的 AI 回执还没确认，请先确认要改什么，再让 AI 执行": "This opinion's AI receipt is not confirmed yet — confirm what to change before AI executes",
+  "这条意见还没有 AI 回执，请先请 AI 回执": "This opinion has no AI receipt yet — get one first",
+  "这条回执已经确认过了": "This receipt is already confirmed",
+  "只有用户意见卡可以先看回执": "Only opinion cards can get a pre-execution receipt",
 };
 
 const patterns = [

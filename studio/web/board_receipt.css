@@ -1,0 +1,42 @@
+/* AI 执行前回执：意见卡上的四行说明，待确认时可改文字。 */
+
+.bcard-rc {
+  margin: 8px 0 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px dashed var(--accent);
+  background: var(--panel);
+}
+
+.bcard-rc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.bcard-rc-row {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 8px;
+  align-items: start;
+  margin: 4px 0;
+  font-size: 12px;
+}
+
+.bcard-rc-label { color: var(--muted); }
+
+.bcard-rc-text {
+  color: var(--ink);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.bcard-rc-input {
+  width: 100%;
+  min-height: 46px;
+  font-size: 12px;
+}
+
+.bcard-rc .bcard-actions { margin-top: 6px; }

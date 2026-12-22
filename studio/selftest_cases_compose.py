@@ -219,3 +219,63 @@ def part_board_zoom(ctx: Ctx) -> None:
     check("清掉放大卡后原图仍在", code == 200, str(code))
     if pic_id:
         _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{pic_id}")
+
+
+def part_board_receipt(ctx: Ctx) -> None:
+    """AI 先回执再执行：先给“理解/改什么/影响/不动”，确认后才允许执行。"""
+    base = ctx.base
+    check = ctx.check
+    print("4h. AI 先回执再执行：确认要改什么，AI 才动手")
+    code, made = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {
+        "text": "自检回执：入口雨棚出挑太长，收到 1.5 米以内。", "x": 760, "y": 520,
+    })
+    cid = (made.get("card") or {}).get("id", "")
+    check("回执用意见卡已就位", code == 200 and bool(cid), str(made)[:100])
+
+    code, rc = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{cid}/receipt", {})
+    card = rc.get("card") or {}
+    receipt = card.get("receipt") or {}
+    filled = all(str(receipt.get(k) or "").strip() for k in ("understand", "plan", "impact", "keep"))
+    check("AI 先只给回执：四行都写清楚", code == 200 and filled and receipt.get("status") == "pending", str(receipt)[:140])
+    code, board_now = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board")
+    replies = [c for c in (board_now.get("cards") or []) if c.get("type") == "reply" and c.get("parent_id") == cid]
+    check("还没确认时 AI 不执行、不产生回应", not replies, str(len(replies)))
+
+    code, blocked = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{cid}/ask", {})
+    check("回执未确认就执行会被拒绝", code != 200 and "回执" in str(blocked), str(blocked)[:100])
+
+    code, edited = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{cid}/receipt/confirm", {
+        "fields": {"plan": "自检改写：只调整入口雨棚出挑，不改立面其它部分。"},
+    })
+    rc2 = (edited.get("card") or {}).get("receipt") or {}
+    check("确认时可先改回执文字", code == 200 and "自检改写" in str(rc2.get("plan") or ""), str(rc2)[:120])
+    check("回执确认后标记已改并记时间", rc2.get("edited") is True and rc2.get("status") == "confirmed", str(rc2.get("status")))
+
+    code, again = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{cid}/receipt/confirm", {})
+    check("同一条回执不能重复确认", code != 200 and "确认" in str(again), str(again)[:100])
+
+    code, asked = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{cid}/ask", {})
+    check("回执确认后 AI 才执行（生成待确认建议）", code == 200 and (asked.get("card") or {}).get("type") == "reply", str(asked)[:100])
+    code, after = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board")
+    me = next((c for c in (after.get("cards") or []) if c.get("id") == cid), {})
+    check("执行完回执标为已执行", (me.get("receipt") or {}).get("status") == "done", str((me.get("receipt") or {}).get("status")))
+
+    code, redo = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{cid}/receipt", {})
+    check("可以重新回执（回到待确认）", code == 200 and (redo.get("card") or {}).get("receipt", {}).get("status") == "pending", str(code))
+
+    assets = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/visual-assets")[1].get("items") or []
+    pic_id = ""
+    if assets:
+        img = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/images", {
+            "source_rels": [assets[0]["rel"]], "title": "自检回执图",
+        })[1]
+        pic_id = (img.get("created") or [{}])[0].get("id", "")
+    if pic_id:
+        code, wrong = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{pic_id}/receipt", {})
+        check("只有意见卡能先看回执", code != 200 and "意见卡" in str(wrong), str(wrong)[:100])
+        _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{pic_id}")
+    code, ghost = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/bdnotexist/receipt", {})
+    check("意见卡不存在会被拒绝", code != 200 and "不存在" in str(ghost), str(ghost)[:100])
+
+    if cid:
+        _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{cid}")

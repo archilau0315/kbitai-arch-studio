@@ -4,7 +4,21 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：M5 · 圈选区域触发局部处理（v0.66.0，2026-12-22）
+## 当前阶段：M5 · AI 先回执再执行（v0.67.0，2026-12-22）
+
+> **English brief** — AI no longer executes the moment you comment. Press *Get an AI receipt first* on an opinion card and the teammate writes a four-line receipt — what it understood, what it will change, what that affects, and what stays untouched — and stops there. Nothing is executed until you press *Confirm and execute*, and you can rewrite any line before confirming. The gate is enforced on the server, so asking AI to execute with a pending receipt is rejected; after execution the receipt is marked *Executed*. Without a text model the receipt is still produced from the card itself, so the flow never dead-ends. Receipts live on the opinion card, never touch outputs, and remain visible for review. All 367 self-check cases pass; browser automation stayed unavailable, so the UI was verified through static-asset checks and API replay.
+
+本轮（v0.67.0）补上计划里的硬要求：**AI 先说清楚要干什么，用户点头后才动手**。
+
+- **先回执**：意见卡主按钮变成「先请 AI 回执」，AI 只回四行——我理解您的要求 / 我准备改什么 / 会影响什么 / 不会动什么，然后停下，不生成任何建议、不改任何成果。
+- **可改再确认**：回执四行都可直接改写，改完点「确认回执并执行」，AI 才真正执行并给出「AI 建议（待确认）」。
+- **服务端把闸门**：回执未确认时直接请求执行会被拒绝并提示先确认，不靠界面禁用「假装拦住」。
+- **执行后留痕**：执行完回执自动标为「已执行」，可随时回看当时说好要改什么；「⋯ → 重新回执」可再来一轮。
+- **没模型也能用**：未配文本模型或模型没按格式回答时，用意见卡本身的信息生成可靠回执，流程不断。
+- **范围边界**：本轮只做「先回执后执行」这一环，不含回执驱动的自动改图、撤销/重做与多轮回执差异对比。
+- **验证**：全量自检 **367/367 通过**（新增 12 项：四行齐全且待确认、未确认不产生回应、未确认执行被拒绝、可改文字后确认、重复确认被拒、确认后才执行、执行后标已执行、可重新回执、非意见卡拒绝、卡片不存在拒绝等）；浏览器自动化本次仍不可用（客户端不支持子代理隔离），改为静态资源与接口复验；顺带把 `board.py` 中的资产清单抽到 `board_assets.py`，`board.py` 保持 768 行（≤800）。
+
+## 上一阶段：M5 · 圈选区域触发局部处理（v0.66.0，2026-12-22）
 
 > **English brief** — A picked region can now become its own picture. After you circle a part of any image card, press *Zoom into this part* and the studio crops exactly that rectangle into a standalone image and hangs it beside the original as a pending card. The crop is produced without any image library: the original is embedded as base64 inside a small self-contained SVG whose viewBox is the picked rectangle, so the pixels are real and the file opens anywhere. The original image is never modified, and the pending card keeps the same "ask AI / annotate a region" entries, which means you can circle a smaller part of the zoom and zoom again — looking closer step by step. Only PNG, JPG and SVG under 8MB are cropped automatically; anything else asks you to take a screenshot first. Deleting a zoom card removes only its temporary SVG. All 355 self-check cases pass; browser automation stayed unavailable, so the UI was verified through static-asset checks and API replay.
 

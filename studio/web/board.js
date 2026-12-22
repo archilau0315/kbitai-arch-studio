@@ -12,6 +12,7 @@ import { bindMini, boardMiniHtml } from "./board_minimap.js";
 import { bindCompare, boardCompareHtml } from "./board_compare.js";
 import { bindCompose, boardComposeHtml } from "./board_compose.js";
 import { bindRegion } from "./board_region.js";
+import { bindReceipt } from "./board_receipt.js";
 import { arrowModeHtml, arrowPaths, bindArrows } from "./board_arrow.js";
 import { boardSideHtml, renderZones } from "./board_zone.js";
 import { loadStepRuns, selectProject } from "./data.js";
@@ -275,6 +276,7 @@ function renderCollab() {
   bindCollab();
   bindCompose(renderCollab);
   bindRegion(renderCollab);
+  bindReceipt(renderCollab);
   bindArrows(renderCollab);
   bindFlow(renderCollab);
   bindGroups(renderCollab);

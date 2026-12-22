@@ -90,6 +90,7 @@ const S = {
   stepRuns: {},
   stepStale: {},
   boardAsk: {},
+  boardReceipt: {},
   boardEditing: {},
   boardView: { tx: 40, ty: 40, z: 1 },
   boardDrag: null,

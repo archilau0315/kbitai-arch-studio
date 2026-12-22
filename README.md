@@ -4,7 +4,23 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：M5 · 性能与易用性优化（v0.70.0，2026-12-22）
+## 当前阶段：M5 · 真实浏览器走查与移动端适配（v0.71.0，2026-12-22）
+
+> **English brief (v0.71.0)** — The workspace was finally walked through in a real browser: headless Chrome driven over the DevTools protocol, with genuine mouse events instead of script clicks, and layout measured at 1440, 768, 390 and 360 px. Every click landed on the intended button (advanced mode, history drawer, undo, language switch), and all eight pages render real content without sticking on *loading*. No horizontal overflow at any width, and every canvas button keeps a 40px tap target. On a 390px phone the canvas now starts 240px earlier (y 727 → 487) because the top navigation collapses into one swipeable row, the header becomes a single line and secondary hints fold away; the fixed AI bar shrank from 138px to 105px. Circling a region on an image no longer drags the page (`touch-action: none`). Desktop layout is unchanged. All 400 self-check cases pass. Limits stated honestly: touch gestures were checked under Chrome device emulation, not on a physical phone, and landscape phones were not tuned separately.
+
+本轮（v0.71.0）把前几轮一直欠着的**真实浏览器走查**补上，并让画布在手机上也**基本能看、能点**。
+
+- **真实点击走查**：用 Chrome headless + DevTools 协议发**真实鼠标事件**（不是脚本里直接 `click()`），逐个验证「进阶模式」「操作历史」「撤销」「中英切换」都点得中、点了有反应：进阶模式文案变「开」、历史抽屉能开能关、撤销给出「没有可撤销的操作了」、切英文后版本行变 `M5 · Mobile ready · v0.71.0` 且按钮变 *History*。
+- **八个页面都不空**：流程与成果、专业团队、知识库、模型设置、技能清单、插件、环境自检、项目画布逐一打开，都有实际内容，不会卡在「正在加载」。
+- **四档尺寸实量**：1440 / 768 / 390 / 360 逐档量到**横向溢出为 0**；桌面仍是 268px 侧栏 + 画布，行为不变。
+- **手机首屏让给画布**：窄屏顶部导航收成一行横滑，顶栏并成一行并收起副标题，项目标签让位给下拉框——390px 手机上画布顶部从 y=727 提前到 y=487，首屏能直接看到画布。
+- **触摸能圈选**：画布、圈选框、圈选图统一 `touch-action: none`，在图上拖圈不会把页面一起滚走。
+- **按钮够大**：窄屏下工具栏、卡片、圈选气泡、画布工具抽屉的按钮统一 ≥40px 高，字号 12.5px；360px 窄机也不再多挤出一行。
+- **输入条少挡**：底部固定 AI 输入条在手机上从 138px 收到 105px。
+- **验证**：全量自检 **400/400 通过**（新增 8 项：移动端样式表可访问、平板/手机两个断点、触摸圈选不滚页面、窄屏侧栏横滑、按钮高度、输入条收紧、首页已引入移动端样式）。
+- **边界**：本轮只做「基本可看、可点」；触摸手势是 Chrome 设备模拟下验证的，未上真机；横屏手机未单独调；画布内部拖拽/缩放手势与页面滚动的冲突未做专项优化。
+
+## 上一阶段：M5 · 性能与易用性优化（v0.70.0，2026-12-22）
 
 > **English brief** — With more cards on the canvas, images now load only when they scroll into view (`loading="lazy" decoding="async"`), and each card isolates its own layout and style work so dragging stays smooth instead of re-flowing the whole board. Past 80 cards a small note explains what was switched on, so a busy canvas never looks frozen. First-time users get a three-step guide on the empty canvas — comment, circle a part, receipt before execution — plus the shortcut line. Keyboard: `Ctrl/⌘ + Z` undo, `Ctrl/⌘ + Shift + Z` or `Ctrl + Y` redo, `Esc` to leave circling/arrow mode and close panels; shortcuts never steal keys while you type. All 392 self-check cases pass; browser automation stayed unavailable, so the front-end was verified through static assets and API replay rather than real clicks.
 

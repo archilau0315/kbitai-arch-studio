@@ -392,3 +392,23 @@ def part_board_ux(ctx: Ctx) -> None:
     raw = str(ux.get("_raw") or "")
     check("空画布有三步引导，并写明撤销/重做快捷键",
           code == 200 and "三步就够" in raw and "Ctrl + Z" in raw and "escape" in raw, str(code))
+
+def part_board_mobile(ctx: Ctx) -> None:
+    """移动端适配：窄屏首屏让给画布、触摸可圈选、按钮够大好点。"""
+    base = ctx.base
+    check = ctx.check
+    print("4l. 移动端适配：窄屏布局、触摸圈选与按钮尺寸")
+    code, css = _req(base, "GET", "/static/board_mobile.css")
+    raw = str(css.get("_raw") or "")
+    check("移动端样式表可访问", code == 200 and len(raw) > 300, f"{code}/{len(raw)}")
+    for label, must in (
+        ("平板断点", "@media (max-width: 820px)"),
+        ("手机断点", "@media (max-width: 520px)"),
+        ("触摸圈选不滚页面", "touch-action: none"),
+        ("窄屏侧栏横向滑动", "overflow-x: auto"),
+        ("手指可点的按钮高度", "min-height: 40px"),
+        ("底部输入条收紧", "#ask-root"),
+    ):
+        check(f"移动端：{label}", must in raw, must)
+    code, home = _req(base, "GET", "/")
+    check("首页已引入移动端样式", code == 200 and "board_mobile.css" in str(home.get("_raw") or ""), str(code))

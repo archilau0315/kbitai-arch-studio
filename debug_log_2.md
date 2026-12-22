@@ -297,3 +297,20 @@
   3. 浏览器工具仍报「客户端不支持子代理隔离」，真实点击与滚动性能不可实测：本轮英文说明与文档明确写为“静态资源与接口复验”，性能结论只到实现层面。
 - 验证：`node --check`（4 个前端文件）与 `py_compile` 通过；`python -X utf8 -m studio.selftest` → **392/392 通过，失败 0 项**（较上轮 +7）。
 - 备注：本轮为前端体验优化，无接口变更；真实浏览器的滚动/拖动实测仍待补；代码仅本地提交，未推送云端。
+
+### 105. M5：真实浏览器走查与移动端适配（v0.71.0）
+- 时间：2026-12-22 15:10
+- 模块：`studio/__init__.py`、`studio/selftest.py`、`studio/selftest_cases_compose.py`、`studio/web/{board_mobile.css（新增）,index.html,i18n_dict_ask.js}`、`README.md`、`项目开发计划_v0.3.md`
+- 变更：
+  1. **真实点击走查**：新增临时脚本（`.tmp_walk/`，走查后删除）用 Chrome headless + DevTools 协议发真实鼠标事件，点「进阶模式 / 操作历史 / 撤销 / 中英切换」，逐个核对按钮文案、抽屉开关、提示条与英文版本行。
+  2. **四档尺寸实量**：`Emulation.setDeviceMetricsOverride` 强制 1440 / 768 / 390 / 360，读取 `scrollWidth`、区块高度与按钮高度，横向溢出均为 0。
+  3. **移动端样式表 `board_mobile.css`**：窄屏（≤820px）顶部导航改一行横滑、顶栏并一行并隐藏副标题、项目标签让位给下拉、隐藏画布次要说明；手机（≤520px）画布 56vh、卡片 218px；小屏（≤400px）按钮再收一档。
+  4. **触摸与按钮**：画布、圈选框、圈选图统一 `touch-action: none`；窄屏工具栏/卡片/气泡/抽屉按钮 ≥40px 高。
+  5. **自检**：新增 `part_board_mobile()` 8 项（样式表可访问、两个断点、触摸不滚、侧栏横滑、按钮高度、输入条收紧、首页引用）。
+- 问题与处理：
+  1. Chrome headless 最小窗口宽约 500px，`--window-size=390,844` 实际拿到 `innerWidth=500`，等于没测到手机：改用 CDP `Emulation.setDeviceMetricsOverride`（`mobile: true`）强制 390，才拿到真实数值。
+  2. 走查首版用 `#knowledge`、`#inbox` 切页，结果三页内容完全相同：真实路由名是 `kb / team / skills / plugins / doctor`，未知 hash 会按设计回落到画布，不是缺陷；换成真实路由名后八页均有内容。
+  3. 截图工具上传失败（`media resource upload failed`），无法人眼看图：改为在页面内量测 `getBoundingClientRect` + `elementFromPoint`，用“点击命中元素 id 是否就是要点的按钮”客观证明没被遮挡。
+  4. 首测量到 390px 宽下画布顶部在 y=727（视口 844）、且被固定输入条压住：按“侧栏压缩 → 顶栏并一行 → 项目标签让位”三步降到 y=487；输入条 138px → 105px。
+- 验证：`python -X utf8 -m studio.selftest` → **400/400 通过，失败 0 项**（较上轮 +8）；真实浏览器 1440/768/390/360 四档量测通过，八页点击走查通过。
+- 备注：触摸手势仅在 Chrome 设备模拟下验证，未上真机；横屏手机与画布手势冲突未专项调优；临时脚本与截图已清理，代码仅本地提交，未推送云端。

@@ -1,0 +1,105 @@
+/* 移动端与窄屏适配：首屏让给画布，按钮放大到手指能点，圈选支持触摸拖动。 */
+
+/* 触屏：在图片上拖圈时不要带着页面一起滚 */
+.bcard-pick,
+.bcard-pick img,
+.bcard-pick-box,
+.bcompose,
+.board-stage {
+  touch-action: none;
+}
+
+/* 平板与窄屏：侧栏落到画布下方，先看画布 */
+@media (max-width: 1180px) {
+  .board-wrap { grid-template-columns: 1fr; }
+  .board-side { order: 2; }
+}
+
+/* 窄屏：顶部导航收成一行横向滑动，省下的高度全部给画布 */
+@media (max-width: 820px) {
+  .sidebar { padding: 10px 12px 6px; }
+  .brand { padding: 0 2px 8px; }
+  .nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 4px;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav-item { flex: 0 0 auto; white-space: nowrap; padding: 9px 11px; font-size: 13px; }
+  .nav-more-caret { display: none; }
+  .nav-sub { flex: 0 0 auto; width: auto; flex-wrap: nowrap; margin: 0; padding-left: 0; border-left: none; }
+
+  .main { padding: 10px 14px 150px; }
+  .topbar { gap: 8px; margin-bottom: 12px; }
+  .topbar h1 { font-size: 20px; }
+  .subtitle { font-size: 12px; margin-top: 2px; }
+  .top-actions { gap: 6px; }
+  .ai-badge, .local-badge { padding: 3px 9px; font-size: 11px; }
+
+  .board-entrybar { padding: 8px 10px; gap: 8px; margin-bottom: 8px; }
+  .board-toolbar { padding: 8px 10px; gap: 8px; }
+  .board-toolbar .btn-row { width: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+  /* 次要说明在手机上收起，把高度让给画布 */
+  .board-toolbar .board-context { display: none; }
+  .board-toolbar .card-title { font-size: 14px; }
+  .board-toolbar .btn,
+  .bcard .btn,
+  .bcompose-foot .btn,
+  .tool-drawer .btn {
+    min-height: 40px;
+    padding: 9px 12px;
+    font-size: 12.5px;
+  }
+
+  .board-stage {
+    height: 62vh;
+    min-height: 360px;
+    border-radius: 12px;
+  }
+  .bcard { width: 248px; }
+  .bcard-img-wrap img { max-height: 58vh; object-fit: contain; }
+  .bcompose { width: min(300px, calc(100vw - 28px)); }
+  .tool-drawer { width: 100vw; }
+  .modal-card { padding: 14px; }
+  .board-guide { padding: 10px 12px; }
+  .board-guide li { line-height: 1.85; }
+
+  /* 底部 AI 输入条收紧，少挡画布 */
+  #ask-root { padding: 8px 14px 10px; }
+  .ask-dock { padding: 8px 10px 6px; }
+  .ask-meta { font-size: 11px; gap: 8px; }
+}
+
+/* 手机竖屏：更紧凑，一屏能看到画布主体 */
+@media (max-width: 520px) {
+  .board-stage {
+    height: 56vh;
+    min-height: 320px;
+  }
+  .bcard { width: 218px; font-size: 12px; }
+  .board-toolbar .btn-row { gap: 6px; }
+  .board-toolbar .btn { padding: 8px 10px; font-size: 12px; }
+  .board-guide ol { margin-left: 15px; font-size: 12px; }
+  .kbd { font-size: 10px; }
+  .board-entrybar .btn { min-height: 40px; }
+  /* 顶栏并成一行，把首屏高度让给画布 */
+  .topbar { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .topbar h1 { font-size: 18px; }
+  .subtitle { display: none; }
+  /* 项目名已在下拉里，标签在手机上让位 */
+  .board-project-label { display: none; }
+  .board-project-picker { flex-wrap: nowrap; }
+  .board-project-picker .select { flex: 1; min-width: 0; }
+}
+
+/* 小屏手机：按钮再收一点，减少换行 */
+@media (max-width: 400px) {
+  .board-toolbar .btn,
+  .board-entrybar .btn {
+    padding: 8px 9px;
+    font-size: 11.5px;
+  }
+}

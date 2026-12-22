@@ -329,3 +329,19 @@
   3. 编辑 `board_candidate.py` 时误把 `_lines()` 与 `compare()` 拼到同一行导致 `SyntaxError`：`py_compile` 立刻发现并修复。
 - 验证：`python -X utf8 -m studio.selftest` → **411/411 通过，失败 0 项**（较上轮 +11）；headless Chrome 真实点击全链路通过（面板 4 行 / 默认勾 3 行 / 新建议独有 1 行未勾 / 只留我的仍 3 行 / 合并后多 1 张候选 / 面板收起 / 提示文案正确 / 测试卡清理）。
 - 备注：合并为按行拼接，不做字级改写；AI 重跑前的「影响范围提示」留待下一轮；临时脚本目录 `.tmp_merge` 已删除；仅本地提交，未推送。
+
+### 107. M5：重跑前的影响范围提示（v0.73.0）
+- 时间：2026-12-22 17:20
+- 模块：`studio/rerun_impact.py`（新增）、`studio/server.py`、`studio/web/{rerun_impact.js（新增）,workbench.js,board_flow.js,styles.css,i18n_dict_board.js,index.html,i18n_dict_ask.js}`、`studio/{__init__.py,selftest.py,selftest_cases_rerun.py（新增）}`、`README.md`、`项目开发计划_v0.3.md`
+- 变更：
+  1. **后端只读接口**：`rerun_impact.impact()` 汇总这一步名称、拦住原因（任务在跑/待确认）、成果与卡片保留数量；`GET /api/projects/{pid}/steps/{sid}/rerun-impact`。不改任何文件。
+  2. **前端确认弹层**：`rerun_impact.js` 的 `askRerun(stepId, run)` 先取影响范围，被拦住直接 toast 原因不弹层；弹层列出「只重跑这一步」「你改过的成果/卡片/合并版/候选都不会动」「成果共 N 项可回看历史」，两个按钮「先不重跑」「确认重跑这一步」。
+  3. **两处入口统一**：工作台 `.step-rerun` 与画布 `data-bf-rerun` 改为先 `askRerun` 再执行原逻辑。
+  4. **文案双语**：12 条加到 `i18n_dict_board.js`（含 `{n}`/`{name}` 占位）。
+  5. **自检**：新增 `selftest_cases_rerun.py` 的 `part_rerun_impact()` 10 项。
+- 问题与处理：
+  1. `rerun_impact.py` 首版用 `import board` 绝对导入导致 `ModuleNotFoundError: No module named 'board'`：改为包内相对导入 `from . import board, board_output, skills, tasks`。
+  2. 自检初稿用步骤 id `design` 之外先猜的几个 id，改为查 `skills.py` 的真实步骤 id 后固定用 `draw`（无副作用、真实存在）。
+  3. 走查里拿不到 `core.S.task`（重跑后任务对象由工作台模块内部维护）→ 无法自动取消任务；确认任务只在内存（`_TASKS`），服务停止即清空，检查项目目录无 task 持久文件，无残留。
+- 验证：`python -X utf8 -m studio.selftest` → **421/421 通过，失败 0 项**（较上轮 +10）；headless Chrome 真实点击：弹层标题/3 条清单/两个按钮正确，点「先不重跑」后重跑请求为 0（仅 1 次 impact 查询），再点确认后记录到且仅记录到 `/api/projects/riverfront-creative-center/steps/parse/rerun`。
+- 备注：本轮只做「提示 + 确认」，未做重跑前自动备份成果快照；临时目录 `.tmp_rerun` 已删除；仅本地提交，未推送。

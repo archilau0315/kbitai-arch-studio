@@ -4,7 +4,23 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：M5 · 新旧差异对比与合并（v0.72.0，2026-12-22）
+## 当前阶段：M5 · 重跑前先说清影响范围（v0.73.0，2026-12-22）
+
+> **English brief (v0.73.0)** — Re-running a step used to fire immediately, with no word about what it would touch. Now both rerun entrances (the workbench step card and the canvas step inspector) first ask a read-only endpoint for the impact, then show a small dialog: which step re-runs, that only this step runs while other steps and confirmed results stay put, how many results you edited by hand live in the override area and will not be overwritten, how many canvas cards you edited, how many merged versions are kept, and how many candidates stay un-adopted. **Cancel sends no rerun request at all** — verified by recording every `fetch` in a headless Chrome session: cancel produced zero rerun calls, confirm produced exactly one `/steps/parse/rerun`. If a task is already running or waiting for confirmation, the dialog does not even open; you get the reason instead. All 421 self-check cases pass.
+
+本轮把「重跑」从"点了就跑"改成"先说清会动什么，你自己决定"。
+
+- **两个入口都拦一道**：工作台的步骤卡「重跑这一步」、画布步骤检查器里的重跑，都会先查影响范围再弹确认。
+- **说清四件事**：① 只重跑这一步，其它步骤与已确认成果不动；② 你手动改过的成果有几项（它们存在覆盖区，重跑只重新生成原文件，不会冲掉你的版本）；③ 画布上你手改过的卡片几张、合并出来的版本几个，都不会被改动；④ 还有几个候选没被采纳，也不会被自动采纳。
+- **取消就是什么都没发生**：点「先不重跑」不会发出任何重跑请求（走查里记录了全部网络请求，取消后重跑请求为 0，只有 1 次影响范围查询）。
+- **任务在跑就不让点**：当前有任务在跑或等确认时，弹层不出现，直接把原因告诉你——和接口的拒绝原因保持一致。
+- **只读**：影响范围接口不写任何文件，看完画布卡片数量不变（有自检项专门盯着这点）。
+- **中英双语**：弹层文案、按钮都成对收录，切英文后是 *Before re-running …, here is the impact* / *Not now* / *Re-run this step*。
+- **真实浏览器验证**：headless Chrome 真实鼠标点击——弹层出现（标题「重跑「解读任务书」前，先看清影响范围」+ 3 条清单 + 两个按钮）→ 取消后弹层关闭且 0 次重跑请求 → 再打开点确认，记录到且仅记录到 `/steps/parse/rerun`。
+- **自检**：全量 **421/421 通过**（新增 10 项：接口可用、步骤名、保留数量字段齐全、拦住原因字段、只读不改画布、没的步骤被拒、两个入口都先问、弹层两个按钮、文案双语）。
+- **边界**：本轮只做"提示 + 确认"，没有做「重跑前自动备份成果快照」；成果的历史回看沿用原有覆盖区历史，不是本轮新做的。
+
+## 上一阶段：M5 · 新旧差异对比与合并（v0.72.0，2026-12-22）
 
 > **English brief (v0.72.0)** — The missing half of "never overwrite my edits" is now in place: a *merge* step next to the existing side-by-side comparison. Open any two versions of a card, click **合并这两版**, and you get one row per line, tagged *shared / mine only / new only*. Your lines are ticked by default, the suggestion's extra lines are not, so the safe outcome costs zero clicks; **只留我的** resets to that state and **全选** takes everything from both. Confirming writes a **new** candidate version (`v1`, `v2`, …) and records both sources (`merged_from`) plus a note; the original card and both source versions keep their exact text, so nothing is destroyed and you can adopt, compare or merge again. Verified end to end in a headless Chrome session with real mouse events: 4 rows, 3 pre-ticked, merged card created, panel closed, correct toast — then the test cards were cleaned up. All 411 self-check cases pass.
 

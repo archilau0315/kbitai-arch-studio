@@ -6,6 +6,7 @@ import { loadInbox } from "./inbox.js";
 import { loadProjects, loadStepNotes, refreshProject, schedulePoll, selectProject } from "./data.js";
 import { bindTemplates, renderTemplatesCard } from "./templates.js";
 import { bindRefcards, renderRefcardsCard } from "./refcards.js";
+import { askRerun } from "./rerun_impact.js";
 import { bindAigen, renderAigenCard } from "./aigen.js";
 import { renderSteps } from "./workbench_steps.js";
 import { renderTaskPanel, scrollLog, stepName } from "./workbench_task.js";
@@ -390,7 +391,7 @@ function bindWorkbenchEvents() {
       loadInbox();
     } catch (e) { toast(e.message, "bad"); renderWorkbench(); }
   });
-  $$(".step-rerun").forEach((el) => el.addEventListener("click", async () => {
+  $$(".step-rerun").forEach((el) => el.addEventListener("click", () => askRerun(el.dataset.rerun, async () => {
     const sid = el.dataset.rerun;
     el.disabled = true;
     el.textContent = "正在重跑…";
@@ -402,7 +403,7 @@ function bindWorkbenchEvents() {
       schedulePoll();
       loadInbox();
     } catch (e) { toast(e.message, "bad"); renderWorkbench(); }
-  }));
+  })));
   bindRefcards();
   bindTemplates();
   bindAigen();

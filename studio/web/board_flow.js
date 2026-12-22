@@ -4,6 +4,7 @@
 import { $, $$, S, api, esc, toast } from "./core.js";
 import { schedulePoll } from "./data.js";
 import { t } from "./i18n.js";
+import { askRerun } from "./rerun_impact.js";
 
 const STEP_TONE = { confirmed: "ok", pending: "wait", done: "wait", rejected: "bad", failed: "bad", cancelled: "idle", not_started: "idle" };
 
@@ -294,7 +295,7 @@ function bindFlow(onChange) {
   }));
   $$("[data-bf-card]").forEach((b) => b.addEventListener("click", () => focusCard(b.dataset.bfCard)));
   // 检查器里直接重跑这一步（带上画布意见；接口会拒绝“任务在跑 / 等确认”的情况）
-  $$("[data-bf-rerun]").forEach((b) => b.addEventListener("click", async () => {
+  $$("[data-bf-rerun]").forEach((b) => b.addEventListener("click", () => askRerun(b.dataset.bfRerun, async () => {
     const sid = b.dataset.bfRerun;
     b.disabled = true;
     b.textContent = "正在重跑…";
@@ -308,7 +309,7 @@ function bindFlow(onChange) {
       toast(e.message, "bad");
       repaint();
     }
-  }));
+  })));
   // 把这次运行的对账摘要贴成一张记录卡（用户点一下才生成）
   $$("[data-bf-canvas]").forEach((b) => b.addEventListener("click", async () => {
     const sid = b.dataset.bfCanvas;

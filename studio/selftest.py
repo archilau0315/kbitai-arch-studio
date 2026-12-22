@@ -16,6 +16,7 @@ from .selftest_cases_collab import part_board, part_candidates, part_downstream,
 from .selftest_cases_compose import part_board_arrows, part_board_compose, part_board_history, part_board_merge, part_board_mobile, part_board_receipt, part_board_redraw, part_board_region, part_board_ux, part_board_zoom
 from .selftest_cases_core import part_basic, part_gates, part_models, part_overrides, part_route
 from .selftest_cases_inbox import part_inbox
+from .selftest_cases_rerun import part_rerun_impact
 from .selftest_cases_lineage import part_board_assets, part_board_batch, part_board_output, part_board_refcard, part_board_skill, part_board_template, part_board_tpldraft, part_lineage
 from .selftest_cases_kb import (
     part_board_plugins,
@@ -58,6 +59,7 @@ PART_ORDER = (
     part_board_ux,
     part_board_mobile,
     part_board_merge,
+    part_rerun_impact,
     part_candidates,
     part_lineage,
     part_board_assets,

@@ -304,6 +304,19 @@ const exact = {
   "点「先请 AI 回执」，确认要改什么 AI 才动手；每一步都能撤销。": "Press Get an AI receipt first; AI acts only after you confirm — and every step can be undone.",
   "快捷键：": "Shortcuts: ",
   "：图片滚动到位再加载，拖动更顺。": ": images load as you scroll, dragging stays smooth.",
+  // ---------- 重跑前的影响范围 ----------
+  "重跑「{name}」前，先看清影响范围": "Before re-running {name}, here is the impact",
+  "会重新生成这一步的 AI 产出（覆盖原文件）；下面这些是你自己的东西，重跑不会动。": "This step's AI output will be regenerated (its own file is overwritten). Everything listed below is yours and stays untouched.",
+  "重跑范围只有这一步，其它步骤和已确认成果不动": "Only this step re-runs; other steps and confirmed results stay as they are",
+  "你手动改过的 {n} 项成果保存在覆盖区，重跑只重新生成原文件，不会冲掉你的版本": "{n} result(s) you edited by hand live in the override area — re-running only regenerates the original file, your version is not overwritten",
+  "画布上你手改过的 {n} 张卡片不会被改动": "{n} canvas card(s) you edited by hand will not be changed",
+  "你合并出来的 {n} 个版本原样保留": "{n} merged version(s) stay exactly as they are",
+  "{n} 个待采纳的候选版本不会被自动采纳": "{n} pending candidate version(s) will not be adopted automatically",
+  "画布与成果里没有你手动改过的内容，这次重跑只会重新生成 AI 产出": "Nothing on the canvas or in the results has been edited by hand — this re-run only regenerates AI output",
+  "这一步的成果文件共 {n} 项，重新生成后可在成果历史里回看旧版": "This step has {n} result file(s); old versions stay viewable in result history after regenerating",
+  "你改过的成果：{names}": "Results you edited: {names}",
+  "先不重跑": "Not now",
+  "确认重跑这一步": "Re-run this step",
 };
 
 const patterns = [

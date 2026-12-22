@@ -53,7 +53,7 @@ const exact = {
   "M5 · 先回执再执行 · v0.67.0": "M5 · Receipt before execution · v0.67.0",
   "M5 · 局部重绘 · v0.68.0": "M5 · Local redraw · v0.68.0",
   "M5 · 撤销重做 · v0.69.0": "M5 · Undo & redo · v0.69.0",
-  "M5 · 新旧合并 · v0.72.0": "M5 · Merge versions · v0.72.0",
+  "M5 · 重跑先说影响 · v0.73.0": "M5 · Rerun impact first · v0.73.0",
   // ---- 选中感知命令条 / selection-aware command bar ----
   "已选中：": "Selected: ",
   "问这张": "Ask about this",

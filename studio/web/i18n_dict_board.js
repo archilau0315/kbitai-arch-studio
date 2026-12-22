@@ -205,6 +205,19 @@ const exact = {
   "点或拖动可跳转": "Click or drag to jump",
   "隐藏": "Hide",
   "画布还没有卡片": "No cards on the canvas yet",
+  // ---------- 就地提意见气泡 ----------
+  "就地提意见": "Comment in place",
+  "双击或右键画布空白处，也可以在鼠标位置直接提意见": "Double-click or right-click a blank spot to comment right where you point",
+  "在这里提意见": "Comment here",
+  "写出您的意见、修改要求或约束…": "Write your opinion, change request or constraint…",
+  "自动匹配 AI 员工": "Auto-match an AI teammate",
+  "同时存为长期约束": "Also save as a standing constraint",
+  "保存后请 AI 回应": "Ask AI to respond after saving",
+  "AI 回应标为“AI 建议（待确认）”，需您确认后才生效，不会自动改成果。": "AI replies are marked “AI suggestion (pending)”; they only take effect after you confirm and never change outputs automatically.",
+  "保存意见卡": "Save opinion card",
+  "保存中…": "Saving…",
+  "已在原位置生成意见卡": "Opinion card created where you clicked",
+  "已在原位置生成意见卡，并记为长期约束（AI 后续必须遵守）": "Opinion card created where you clicked and saved as a standing constraint (AI must follow it later)",
 };
 
 const patterns = [

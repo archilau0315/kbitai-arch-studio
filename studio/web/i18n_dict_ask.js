@@ -27,7 +27,7 @@ const exact = {
   "在上方统一输入，自动匹配专业；点左侧角色可手动指定。": "Use the unified input above. Pick a role on the left only for manual override.",
   "看图提建议": "Ask AI about an image",
   "已关联这张图，请补充意见后发送": "Image linked. Add your opinion and send.",
-  "画布还是空的，在上方统一输入第一条意见。": "The canvas is empty. Add your first opinion in the unified input above.",
+  "画布还是空的：双击空白处就地提意见，或在上方统一输入第一条。": "The canvas is empty. Double-click a blank spot to comment in place, or add your first opinion in the unified input above.",
   "关联图纸 / 成果（可选）": "Link drawing / output (optional)",
   "无限协作画布": "Infinite collaboration canvas",
   "画布缩略图导航 · v0.37.0": "Canvas mini map · v0.37.0",
@@ -48,7 +48,7 @@ const exact = {
   "参考图解读挂上画布 · v0.59.0": "Reference readings on the canvas · v0.59.0",
   "模板草案挂上画布 · v0.60.0": "Template drafts on the canvas · v0.60.0",
   "多图批量解读 · v0.61.0": "Batch image readings · v0.61.0",
-  "M4 收口 · v0.62.0": "M4 wrap-up · v0.62.0",
+  "M5 起步 · v0.63.0": "M5 start · v0.63.0",
   // ---- 选中感知命令条 / selection-aware command bar ----
   "已选中：": "Selected: ",
   "问这张": "Ask about this",

@@ -4,7 +4,22 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## M4 收口：多模态输入闭环完成（v0.62.0，2026-12-22）
+## 当前阶段：M5 起步 · 画布就地提意见（v0.63.0，2026-12-22）
+
+> **English brief** — M5 begins with the most essential part of human-AI collaboration: commenting exactly where you think of something. Double-click or right-click any blank spot on the canvas and a small composer opens right there, in canvas coordinates. Write an opinion, optionally pin it to a specific AI teammate, tick *Also save as a standing constraint* to write it into the confirmed-constraints list in the same save, and choose whether AI should respond immediately. The card lands where you clicked and keeps its place while you pan and zoom. Replies still arrive as *AI suggestion (pending)* and only take effect after you confirm; no output file is ever changed. All 326 self-check cases pass. Browser automation was unavailable in this session, so the UI was verified through static-asset checks and API replay instead of a live click-through.
+
+本轮（v0.63.0）开始阶段 5，先做最核心的一条：**在哪里想到，就在哪里提意见**。
+
+- **就地写、就地落**：画布空白处双击或右键，气泡直接开在鼠标位置；保存后意见卡落在同一坐标，平移缩放不会跑位。
+- **顺手指定 AI 员工**：气泡里可选「自动匹配」或指定某位 AI 员工，不选则沿用原有自动匹配。
+- **一次保存即成长约束**：勾选「同时存为长期约束」，这条意见会同时写进「主创已确认约束」，后续 AI 对话必须遵守；超过 600 字在建卡前直接提示，不留半成品。
+- **回应可选**：勾选「保存后请 AI 回应」才会去请 AI；没配模型也能先把意见卡放下，之后随时再请回应。
+- **规矩不变**：AI 回应仍是「AI 建议（待确认）」，需您确认后才生效，也不会自动改动任何正式成果文件。
+- **工具条入口**：画布工具条新增「就地提意见」，在视野中央打开气泡，方便先看说明再用。
+- **范围边界**：本轮不含圈选图纸局部、箭头指向、手绘批注与批量意见，留待 M5 后续小步。
+- **验证**：全量自检 **326/326 通过**（新增 7 项：按点击坐标落卡、默认不带约束标记、勾选即写入约束清单、已是约束不重复添加、超长拒绝、拒绝后不留卡片等）；浏览器自动化本次仍不可用（客户端不支持子代理隔离），改为静态资源与接口复验：新模块与新样式均 200、首页已引用新样式与 v0.63.0、坐标 512/368 精确落位、删除后无残留；临时项目与本地服务均已清理。
+
+## 上一阶段：M4 收口：多模态输入闭环完成（v0.62.0，2026-12-22）
 
 > **English brief** — M4 is wrapped up within the canvas multimodal scope. Across v0.51–v0.61 the canvas gained: asset references, dragged assets, skill nodes, template layout generation, output nodes with editing/versioning/export, knowledge references inside AI replies, reference-reading cards, template drafts, and batch upload for both. Every AI result stays "AI suggestion" until the user confirms it, and no project file is overwritten. Two planned items are explicitly deferred, not claimed: native PPTX/HTML template parsing and PPTX/HTML re-layout export. Current re-layout outputs a reviewable PNG through the offline layout engine. All 319 self-check cases pass.
 

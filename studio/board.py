@@ -19,6 +19,7 @@ LABEL_PLUGIN = "插件结果（仅供参考）"
 LABEL_RUN = "运行对账（系统记录）"
 IMG_W = 420
 MAX_IMAGES = 12
+INTENT_MAX = 600  # 主创约束单条上限，与 intents 模块保持一致
 
 
 def _root(project_id: str) -> Path:
@@ -111,12 +112,15 @@ def _reference_snapshot(cards: list[dict], reference_ids) -> list[dict]:
 
 
 def add_opinion(project_id: str, text: str, role_id: str = "", x=120, y=120,
-                ref_rel: str = "", ref_title: str = "", reference_ids=None) -> dict:
+                ref_rel: str = "", ref_title: str = "", reference_ids=None,
+                as_constraint: bool = False) -> dict:
     text = (text or "").strip()
     if not text:
         raise ValueError("请先写下您的意见或修改要求")
     if len(text) > 1500:
         raise ValueError("单条意见请控制在 1500 字以内")
+    if as_constraint and len(text) > INTENT_MAX:
+        raise ValueError(f"同时存为长期约束时，请把内容控制在 {INTENT_MAX} 字以内")
     root = _root(project_id)
     if not root.exists():
         raise ValueError("项目不存在")
@@ -138,6 +142,8 @@ def add_opinion(project_id: str, text: str, role_id: str = "", x=120, y=120,
         cards = _load(root)
         card["references"] = _reference_snapshot(cards, reference_ids)
         cards.append(card)
+        if as_constraint:
+            _apply_intent(project_id, card)
         _save(root, cards)
     return _result(cards, card=card)
 
@@ -593,6 +599,18 @@ def undispatch_note(project_id: str, card_id: str) -> dict:
     return _result(cards, step_notes=notes)
 
 
+def _apply_intent(project_id: str, target: dict) -> list[dict]:
+    """把一条意见写成主创约束（长期生效），并在来源卡片上留标记。"""
+    text = str(target.get("text") or "").strip()
+    ref_title = str(target.get("ref_title") or "").strip()
+    if ref_title:
+        text = f"关于《{ref_title}》：{text}"
+    items = intents.add_intent(project_id, text[:INTENT_MAX])
+    target["intent_at"] = now_text()
+    target["updated_at"] = now_text()
+    return items
+
+
 def to_intent(project_id: str, card_id: str) -> dict:
     """把画布意见升级为“主创已确认约束”，之后 AI 对话必须遵守。"""
     root = _root(project_id)
@@ -605,13 +623,7 @@ def to_intent(project_id: str, card_id: str) -> dict:
             raise ValueError("意见卡不存在，可能已被删除")
         if target.get("intent_at"):
             raise ValueError("这条意见已经加为主创约束了")
-        text = str(target.get("text") or "").strip()
-        ref_title = str(target.get("ref_title") or "").strip()
-        if ref_title:
-            text = f"关于《{ref_title}》：{text}"
-        items = intents.add_intent(project_id, text[:600])
-        target["intent_at"] = now_text()
-        target["updated_at"] = now_text()
+        items = _apply_intent(project_id, target)
         _save(root, cards)
     return _result(cards, items=items)
 

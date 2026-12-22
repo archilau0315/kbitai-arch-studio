@@ -157,3 +157,18 @@
   3. v0.61.0 批量上传的页面实测因浏览器工具不可用尚未完成，列入下次补测，不影响接口与自检结论。
 - 验证：`node --check` 通过；`python -X utf8 -m studio.selftest` → **319/319 通过，失败 0 项**。
 - 备注：本轮只做收口记录与版本号，不改业务逻辑；代码仅本地提交，未推送云端。
+
+### 97. M5 起步：画布就地提意见（v0.63.0）
+- 时间：2026-12-22 10:30
+- 模块：`studio/{board.py,server.py,__init__.py,selftest.py}`、`studio/selftest_cases_compose.py`（新增）、`studio/web/{board_compose.js（新增）,board_compose.css（新增）,board.js,core.js,index.html,i18n_dict_board.js,i18n_dict_ask.js}`、`README.md`
+- 变更：
+  1. **后端**：`board.add_opinion()` 新增 `as_constraint` 参数，勾选时同一次保存即写入主创约束清单并给卡片打 `intent_at` 标记；抽出 `_apply_intent()` 供 `to_intent()` 复用；勾选超出 600 字在建卡前直接拒绝，不留半成品。
+  2. **接口**：`POST /api/projects/{id}/board/cards` 透传 `as_constraint`。
+  3. **前端**：新增 `board_compose.js` 提供就地意见气泡；双击 / 右键画布空白处在鼠标位置打开，按世界坐标落卡；可选 AI 员工、可勾选「同时存为长期约束」与「保存后请 AI 回应」；Esc 关闭、Ctrl/⌘+Enter 保存；工具栏新增「就地提意见」入口。样式独立在 `board_compose.css`，浅/深色共用变量。
+  4. **中英界面**：新增气泡内全部文案、按钮、提示与结果提示的英文词条；首页版本标注改为「M5 起步 · v0.63.0」并补英文。
+  5. **自检**：新增 `part_board_compose()` 7 项，覆盖按点击坐标落卡、默认不带约束标记、勾选即写入约束清单、已是约束不重复添加、超长拒绝、拒绝后不留卡片。
+- 问题与处理：
+  1. 浏览器工具仍报「客户端不支持子代理隔离」，页面实测无法执行；改为静态资源 + 接口复验（`board_compose.js`/`board_compose.css` 200、首页已引用新样式与 v0.63.0、坐标 512/368 精确落位、删除后无残留），并把页面实测列入下次补测。
+  2. 原生 `dblclick` 会被画布重绘打断（第一次点击会重画 DOM），因此把双击 / 右键监听挂在稳定的 `#view` 上做委托，锚点不随卡片重画失效。
+- 验证：`py_compile` 与 4 个 JavaScript `node --check` 通过；`python -X utf8 -m studio.selftest` → **326/326 通过，失败 0 项**（较上轮 +7）。临时项目 `selftest-compose-ui` 与本地服务均已清理。
+- 备注：本轮只做「就地提意见」一小步，圈选图纸局部、箭头指向、批注手绘与批量意见留待 M5 后续小步；代码仅本地提交，未推送云端。

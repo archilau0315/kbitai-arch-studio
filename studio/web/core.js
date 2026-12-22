@@ -77,6 +77,8 @@ const S = {
   boardMiniMap: null,
   boardRef: null,
   boardRefOpen: false,
+  boardCompose: null,
+  boardComposeBusy: false,
   boardTools: false,
   boardPro: false,
   boardMore: {},

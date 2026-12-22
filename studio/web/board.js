@@ -1,4 +1,4 @@
-﻿// 协作画布：卡片渲染、连线、缩放与提问。
+﻿﻿// 协作画布：卡片渲染、连线、缩放与提问。
 
 import { $, $$, S, TASK_STATUS, api, esc, toast } from "./core.js";
 import { tx } from "./i18n.js";
@@ -10,6 +10,7 @@ import { bindAssets, boardAssetsHtml } from "./board_assets.js";
 import { bindGroups, boardBatchHtml, groupLayerHtml } from "./board_group.js";
 import { bindMini, boardMiniHtml } from "./board_minimap.js";
 import { bindCompare, boardCompareHtml } from "./board_compare.js";
+import { bindCompose, boardComposeHtml } from "./board_compose.js";
 import { boardSideHtml, renderZones } from "./board_zone.js";
 import { loadStepRuns, selectProject } from "./data.js";
 import { createAndStart, renderNewProjectForm, sampleRun } from "./workbench.js";
@@ -185,7 +186,7 @@ function renderCollab() {
   const refChip = refRel
     ? `<span class="chip blue">已关联：${esc(refTitle)}</span><button class="btn" data-bd-ref-clear="1">取消关联</button>`
     : "";
-  const emptyHtml = plain.length ? "" : `<div class="board-empty">画布还是空的，在上方统一输入第一条意见。</div>`;
+  const emptyHtml = plain.length ? "" : `<div class="board-empty">画布还是空的：双击空白处就地提意见，或在上方统一输入第一条。</div>`;
   view.innerHTML = tx(`
     ${projectEntryHtml(project)}
     ${S.showNew ? renderNewProjectForm() : ""}
@@ -198,6 +199,7 @@ function renderCollab() {
       </div>
       <div class="btn-row">
         ${refRel ? refChip : `<button class="btn ghost" id="btn-bd-ref-toggle">${S.boardRefOpen ? "收起关联" : "关联图纸 / 成果（可选）"}</button>`}
+        <button class="btn" id="btn-bd-compose" title="双击或右键画布空白处，也可以在鼠标位置直接提意见">就地提意见</button>
         <button class="btn" id="btn-bd-tools">${S.boardTools ? "收起画布工具" : "画布工具"}</button>
         <button class="btn" id="btn-bd-select" title="打开后可直接在空白处拖动框选卡片，Shift + 拖动随时可框选">${S.boardSelect ? "框选：开" : "框选"}</button>
         <button class="btn" id="btn-bd-pro" title="打开后每张卡片显示全部按钮">${S.boardPro ? "进阶模式：开" : "进阶模式"}</button>
@@ -249,6 +251,7 @@ function renderCollab() {
           <div class="board-zones" id="board-zones"></div>
           <div class="board-groups" id="board-groups">${groupLayerHtml()}</div>
           <svg class="board-lines" id="board-lines" width="8000" height="8000"></svg>
+          ${boardComposeHtml()}
           ${cardsHtml}
         </div>
         ${emptyHtml}
@@ -266,6 +269,7 @@ function renderCollab() {
   drawBoardLines();
   bindProjectEntry();
   bindCollab();
+  bindCompose(renderCollab);
   bindFlow(renderCollab);
   bindGroups(renderCollab);
   bindCompare(renderCollab);

@@ -3,8 +3,30 @@
 import { $, $$, S, api, toast } from "./core.js";
 import { applyBoard, applyBoardView, askBoardCard, branchCandidate, loadBoardAssets, loadBoardPlugins, openAssets, openCompare, openLineage, renderCollab } from "./board.js";
 import { focusCard } from "./board_flow.js";
+import { schedulePoll } from "./data.js";
 
 let selBound = false;
+
+async function runBoardSkill(sourceId) {
+  if (S.boardSkillBusy || !S.currentId) return;
+  S.boardSkillBusy = sourceId;
+  renderCollab();
+  try {
+    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(sourceId)}/skill-run`, {
+      method: "POST", body: {},
+    });
+    applyBoard(data);
+    S.task = data.task || S.task;
+    S.boardSkillBusy = "";
+    renderCollab();
+    schedulePoll();
+    toast("已启动当前技能：只运行这一步，不自动执行下游", "ok");
+  } catch (e) {
+    S.boardSkillBusy = "";
+    renderCollab();
+    toast(e.message, "bad");
+  }
+}
 
 async function runBoardPlugin(pluginId, sourceId = "") {
   if (S.boardPluginBusy || !S.currentId) return;
@@ -204,6 +226,9 @@ function bindCollab() {
   }));
   $$("[data-bd-template-node]").forEach((btn) => btn.addEventListener("click", () => {
     runBoardTemplate(btn.dataset.bdTemplateNode);
+  }));
+  $$("[data-bd-skill-node]").forEach((btn) => btn.addEventListener("click", () => {
+    runBoardSkill(btn.dataset.bdSkillNode);
   }));
   const addImgsBtn = $("#btn-bd-add-images");
   if (addImgsBtn) addImgsBtn.addEventListener("click", async () => {

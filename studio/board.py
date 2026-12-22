@@ -707,12 +707,12 @@ def add_reference_card(project_id: str, kind: str, ref_id: str, title: str,
             "title": title,
             "text": text,
             "x": _clamp(x), "y": _clamp(y),
-            "label": "插件节点" if kind == "plugin" else LABEL_REF,
-            "status": "ready" if kind == "plugin" else "done",
+            "label": {"plugin": "插件节点", "skill": "技能节点"}.get(kind, LABEL_REF),
+            "status": "ready" if kind in ("plugin", "skill") else "done",
             "at": now_text(),
             "updated_at": now_text(),
         }
-        if kind in ("plugin", "template"):
+        if kind in ("plugin", "template", "skill"):
             card["run_count"] = 0
         cards.append(card)
         _save(root, cards)

@@ -167,22 +167,44 @@ function referenceCard(c) {
   }
   const plugin = c.ref_kind === "plugin";
   const template = c.ref_kind === "template";
+  const skill = c.ref_kind === "skill";
   const assets = S.boardAssets || [];
-  const runMeta = plugin ? `<span>${c.run_count ? `已运行 ${c.run_count} 次` : "待运行"}</span>`
+  const task = S.task || null;
+  const steps = (task && task.steps) || [];
+  const ownTask = task && (task.current_step === c.ref_id || task.pending_step === c.ref_id
+    || (steps.length === 1 && steps[0] === c.ref_id));
+  const running = ownTask && ["queued", "running"].includes(task.status);
+  const waiting = ownTask && task.status === "awaiting_confirmation";
+  const taskBusy = task && ["queued", "running", "awaiting_confirmation"].includes(task.status);
+  const step = (((S.boardFlow || {}).nodes) || []).find((n) => n.kind === "step" && n.ref === c.ref_id) || {};
+  let runMeta = plugin ? `<span>${c.run_count ? `已运行 ${c.run_count} 次` : "待运行"}</span>`
     : template ? `<span>${c.run_count ? `已生成 ${c.run_count} 次` : "待生成排版图"}</span>` : "";
+  if (skill) {
+    runMeta = `<span>${c.run_count ? `已运行 ${c.run_count} 次` : "待运行"}</span>` +
+      `<span>${esc(waiting ? "等待您确认" : running ? "执行中" : step.status_label || "尚未运行")}</span>`;
+  }
   const meta = [runMeta, c.at ? esc(c.at) : ""].filter(Boolean).join(" · ");
   const picker = template && !S.boardEditing[c.id] ? `<select class="select" data-bd-template-source="${esc(c.id)}" style="width:100%;margin:10px 0 6px">
     <option value="">选择一张项目图片</option>
     ${assets.map((a) => `<option value="${esc(a.rel)}">${esc(a.label)}</option>`).join("")}
     ${assets.length ? "" : `<option value="" disabled>暂无项目图片，请先上传或生成</option>`}
   </select>` : "";
-  const run = plugin
-    ? `<button class="btn primary" data-bd-plugin-node="${esc(c.id)}" ${S.boardPluginBusy ? "disabled" : ""}>${S.boardPluginBusy === c.ref_id ? "运行中…" : "运行插件"}</button>`
-    : template ? `<button class="btn primary" data-bd-template-node="${esc(c.id)}" ${S.boardTemplateBusy || !assets.length ? "disabled" : ""}>${S.boardTemplateBusy === c.id ? "排版生成中…" : "生成待确认排版图"}</button>` : "";
-  const ask = plugin ? "" : `<button class="btn ${template ? "" : "primary"}" data-bd-use-ref="${esc(c.id)}">选中并提问</button>`;
-  return cardShell(c, "reference", "blue", c.label || "引用参考", meta,
+  let run = "";
+  if (plugin) {
+    run = `<button class="btn primary" data-bd-plugin-node="${esc(c.id)}" ${S.boardPluginBusy ? "disabled" : ""}>${S.boardPluginBusy === c.ref_id ? "运行中…" : "运行插件"}</button>`;
+  } else if (template) {
+    run = `<button class="btn primary" data-bd-template-node="${esc(c.id)}" ${S.boardTemplateBusy || !assets.length ? "disabled" : ""}>${S.boardTemplateBusy === c.id ? "排版生成中…" : "生成待确认排版图"}</button>`;
+  } else if (skill && waiting) {
+    run = `<button class="btn primary" data-board-wb="todo">去确认当前步骤</button>`;
+  } else if (skill) {
+    const label = S.boardSkillBusy === c.id ? "正在启动…" : running ? "执行中…" : c.run_count ? "重新运行" : "运行此技能";
+    run = `<button class="btn primary" data-bd-skill-node="${esc(c.id)}" ${S.boardSkillBusy || taskBusy ? "disabled" : ""}>${label}</button>`;
+  }
+  const ask = plugin ? "" : `<button class="btn ${template || skill ? "" : "primary"}" data-bd-use-ref="${esc(c.id)}">选中并提问</button>`;
+  const hint = template ? "离线生成，不调用模型，不改原图" : skill ? "手动单步运行，不自动执行下游；结果按原流程确认" : "";
+  return cardShell(c, "reference", "blue", skill ? "技能节点" : c.label || "引用参考", meta,
     `<div class="bcard-title">${esc(c.title || "")}</div>` + body + picker +
-    `${template ? `<div class="hint">离线生成，不调用模型，不改原图</div>` : ""}` +
+    `${hint ? `<div class="hint">${hint}</div>` : ""}` +
     `<div class="bcard-actions">${run}${ask}<span class="chip slate">${kindLabel}</span>${moreBtn(c.id, true)}</div>${more}`);
 }
 

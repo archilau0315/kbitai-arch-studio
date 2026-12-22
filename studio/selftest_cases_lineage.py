@@ -1,7 +1,9 @@
 """画布增强自检分区：版本谱系 + 资产引用及当次 AI 参考快照（本机模拟模型）。"""
 from __future__ import annotations
 
-from .selftest_support import Ctx, TEST_PROJECT, req as _req
+from .selftest_support import Ctx, TEST_PROJECT, req as _req, wait as _wait
+
+SKILL_PROJECT = "selftest-skill-node"
 
 
 def part_lineage(ctx: Ctx) -> None:
@@ -233,3 +235,73 @@ def part_board_template(ctx: Ctx) -> None:
     check("画布删除结果同步删除排版记录和 PNG，原图保留",
           code == 200 and all(x.get("id") != app1 for x in apps_final.get("items", []))
           and not output1.exists() and (ctx.project_dir / source_rel).exists(), str(deleted.get("error", "")))
+
+
+def part_board_skill(ctx: Ctx) -> None:
+    """技能节点只启动选中的一步，复用确认门、运行记录与画布流程状态。"""
+    base = ctx.base
+    check = ctx.check
+    print("4b-5. 技能节点：手动单步运行、确认门与运行计数")
+    _req(base, "DELETE", f"/api/projects/{SKILL_PROJECT}")
+    code, created = _req(base, "POST", "/api/projects", {
+        "name": "自检技能节点", "use_sample": True, "folder": SKILL_PROJECT,
+    })
+    check("可创建技能节点独立验收项目",
+          code == 200 and (created.get("project") or {}).get("id") == SKILL_PROJECT, str(created.get("error", "")))
+    _, catalog = _req(base, "GET", "/api/board-assets")
+    parse_asset = next((x for x in catalog.get("skills", []) if x.get("id") == "parse"), {})
+    code, made = _req(base, "POST", f"/api/projects/{SKILL_PROJECT}/board/reference", {
+        "kind": "skill", "ref_id": "parse", "title": parse_asset.get("title") or "解读任务书",
+        "text": parse_asset.get("summary") or "解析项目任务书。",
+    })
+    node = made.get("card") or {}
+    node_id = node.get("id", "")
+    check("真实技能可添加为待运行节点",
+          code == 200 and node.get("ref_kind") == "skill" and node.get("label") == "技能节点"
+          and node.get("status") == "ready" and node.get("run_count") == 0, str(made.get("error", "")))
+
+    _, missing_node = _req(base, "POST", f"/api/projects/{SKILL_PROJECT}/board/reference", {
+        "kind": "skill", "ref_id": "sk-not-exist", "title": "不存在技能", "text": "错误节点",
+    })
+    missing_id = (missing_node.get("card") or {}).get("id", "")
+    code, missing = _req(base, "POST", f"/api/projects/{SKILL_PROJECT}/board/cards/{missing_id}/skill-run", {})
+    check("不存在的技能不能启动", code == 400 and "没有可运行的技能" in missing.get("error", ""),
+          str(missing.get("error", "")))
+    _, opinion = _req(base, "POST", f"/api/projects/{SKILL_PROJECT}/board/cards", {"text": "错误节点类型"})
+    wrong_id = (opinion.get("card") or {}).get("id", "")
+    code, wrong = _req(base, "POST", f"/api/projects/{SKILL_PROJECT}/board/cards/{wrong_id}/skill-run", {})
+    check("非技能节点不能启动技能", code == 400 and "技能节点" in wrong.get("error", ""), str(wrong.get("error", "")))
+
+    code, started = _req(base, "POST", f"/api/projects/{SKILL_PROJECT}/board/cards/{node_id}/skill-run", {})
+    task = started.get("task") or {}
+    task_id = task.get("id", "")
+    source = started.get("card") or {}
+    check("点击后只创建当前技能的单步任务并累计次数",
+          code == 200 and task.get("steps") == ["parse"] and source.get("id") == node_id
+          and source.get("run_count") == 1 and source.get("last_task_id") == task_id
+          and bool(source.get("last_run_at")), str(started.get("error", "")))
+    waiting = _wait(base, task_id, ("awaiting_confirmation", "failed"))
+    check("技能执行完仍停在原确认门",
+          waiting.get("status") == "awaiting_confirmation" and waiting.get("pending_step") == "parse",
+          str(waiting.get("status")))
+    code, blocked = _req(base, "POST", f"/api/projects/{SKILL_PROJECT}/board/cards/{node_id}/skill-run", {})
+    check("等待确认时禁止重复启动技能", code == 400 and "确认" in blocked.get("error", ""), str(blocked.get("error", "")))
+    _, board_waiting = _req(base, "GET", f"/api/projects/{SKILL_PROJECT}/board")
+    persisted = next((c for c in board_waiting.get("cards", []) if c.get("id") == node_id), {})
+    _, runs = _req(base, "GET", f"/api/projects/{SKILL_PROJECT}/step-runs")
+    record = (runs.get("runs") or {}).get("parse") or {}
+    check("节点运行元数据与既有步骤对账均已持久化",
+          persisted.get("run_count") == 1 and persisted.get("last_task_id") == task_id
+          and record.get("task_id") == task_id and record.get("status") == "done", str(record)[:120])
+
+    _req(base, "POST", f"/api/tasks/{task_id}/confirm", {"comment": "自检确认技能节点"})
+    finished = _wait(base, task_id, ("done", "failed"))
+    check("确认后单步任务正常完成", finished.get("status") == "done", str(finished.get("status")))
+    _, board_done = _req(base, "GET", f"/api/projects/{SKILL_PROJECT}/board")
+    flow_nodes = ((board_done.get("flow") or {}).get("nodes") or [])
+    parse_node = next((n for n in flow_nodes if n.get("kind") == "step" and n.get("ref") == "parse"), {})
+    strategy_node = next((n for n in flow_nodes if n.get("kind") == "step" and n.get("ref") == "strategy"), {})
+    check("确认同步流程节点且不会自动执行下游",
+          parse_node.get("status") == "confirmed" and strategy_node.get("status") != "confirmed",
+          f"parse={parse_node.get('status')} strategy={strategy_node.get('status')}")
+    _req(base, "DELETE", f"/api/projects/{SKILL_PROJECT}")

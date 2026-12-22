@@ -476,7 +476,10 @@ function bindCollab() {
       if (ev.target.closest("[data-bd-card]")) return;
       const b = ev.target.closest("button, input, textarea, select, a");
       if (b) return;
-      S.boardDrag = { mode: "pan", sx: ev.clientX, sy: ev.clientY, tx: S.boardView.tx, ty: S.boardView.ty };
+      const narrow = ev.pointerType === "touch" && window.matchMedia("(max-width: 820px)").matches;
+      S.boardDrag = { mode: "pan", pid: ev.pointerId, sx: ev.clientX, sy: ev.clientY,
+                      tx: S.boardView.tx, ty: S.boardView.ty,
+                      ly: ev.clientY, scroll: false, narrow };
       stage.classList.add("panning");
     });
   }

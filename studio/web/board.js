@@ -513,12 +513,85 @@ async function askBoardCard(cid) {
 }
 
 function bindBoardPointer() {
+  // 触屏：两指捏合缩放、两指一起移动画布；单指上下滑交给页面滚动（见 board_mobile.css 的 touch-action）
+  const pts = new Map();
+
+  const startPinch = () => {
+    const p = [...pts.values()];
+    const d0 = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1;
+    S.boardDrag = {
+      mode: "pinch", d0,
+      cx: (p[0].x + p[1].x) / 2, cy: (p[0].y + p[1].y) / 2,
+      z0: S.boardView.z, tx0: S.boardView.tx, ty0: S.boardView.ty,
+    };
+    const stageEl = $("#board-stage");
+    if (stageEl) stageEl.classList.add("panning");
+  };
+
+  window.addEventListener("pointerdown", (ev) => {
+    if (ev.pointerType === "mouse") return;
+    const stageEl = $("#board-stage");
+    if (!stageEl || !stageEl.contains(ev.target)) return;
+    pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (pts.size >= 2) startPinch();
+  });
+
+  window.addEventListener("pointermove", (ev) => {
+    if (!pts.has(ev.pointerId)) return;
+    pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    const d = S.boardDrag;
+    if (!d || d.mode !== "pinch" || pts.size < 2) return;
+    const p = [...pts.values()];
+    const dist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1;
+    const stageEl = $("#board-stage");
+    const rect = stageEl ? stageEl.getBoundingClientRect() : { left: 0, top: 0 };
+    const z = Math.max(0.4, Math.min(2.2, Math.round(d.z0 * (dist / d.d0) * 100) / 100));
+    const wx = (d.cx - rect.left - d.tx0) / d.z0;  // 起始中点下的世界坐标，缩放时钉住它
+    const wy = (d.cy - rect.top - d.ty0) / d.z0;
+    S.boardView.z = z;
+    S.boardView.tx = (p[0].x + p[1].x) / 2 - rect.left - wx * z;
+    S.boardView.ty = (p[0].y + p[1].y) / 2 - rect.top - wy * z;
+    applyBoardView();
+  });
+
+  const endPointer = (ev) => {
+    if (!pts.has(ev.pointerId)) return;
+    pts.delete(ev.pointerId);
+    const d = S.boardDrag;
+    if (!d || d.mode !== "pinch") return;
+    if (pts.size) {
+      // 抬起一根手指：剩下的那根接着平移，画面不会突然卡住
+      const p = [...pts.values()][0];
+      S.boardDrag = { mode: "pan", sx: p.x, sy: p.y, tx: S.boardView.tx, ty: S.boardView.ty };
+    } else {
+      S.boardDrag = null;
+      const stageEl = $("#board-stage");
+      if (stageEl) stageEl.classList.remove("panning");
+    }
+  };
+  window.addEventListener("pointerup", endPointer);
+  window.addEventListener("pointercancel", endPointer);
+
   window.addEventListener("pointermove", (ev) => {
     const d = S.boardDrag;
     if (!d) return;
     const dx = ev.clientX - d.sx;
     const dy = ev.clientY - d.sy;
     if (d.mode === "pan") {
+      if (d.pid != null && ev.pointerId !== d.pid) return;  // 只跟按下的那根手指，别被第二根手指带跑
+      if (d.narrow) {
+        // 手机上：竖向为主 → 滚页面；横向为主 → 只平移画布；双指仍是缩放 + 自由移动
+        if (!d.scroll && Math.abs(dy) < 10 && Math.abs(dx) < 10) return;
+        if (!d.scroll && Math.abs(dy) > Math.abs(dx)) d.scroll = true;
+        if (d.scroll) {
+          window.scrollBy(0, -(ev.clientY - d.ly));
+          d.ly = ev.clientY;
+          return;
+        }
+        S.boardView.tx = d.tx + dx;
+        applyBoardView();
+        return;
+      }
       S.boardView.tx = d.tx + dx;
       S.boardView.ty = d.ty + dy;
       applyBoardView();

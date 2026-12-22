@@ -13,6 +13,7 @@ function guideHtml() {
       <li><b>先回执再执行</b>：点「先请 AI 回执」，确认要改什么 AI 才动手；每一步都能撤销。</li>
     </ol>
     <div class="hint">快捷键：<span class="kbd">Ctrl + Z</span> 撤销 · <span class="kbd">Ctrl + Shift + Z</span> 重做 · <span class="kbd">Esc</span> 取消圈选或收起面板</div>
+    <div class="hint guide-touch">手机：单指横拖移动画布 · 单指竖滑翻页面 · 双指捏合缩放</div>
   </div>`;
 }
 

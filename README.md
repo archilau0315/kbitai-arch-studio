@@ -4,7 +4,27 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：M5 · 重跑前自动备份成果快照（v0.75.0，2026-12-22）
+## 当前阶段：M5 · 触屏手势、横屏与 120 卡性能（v0.76.0，2026-12-22）
+
+> **English brief (v0.76.0)** — The last four §4.7 items were all "needs a real device" work, so this round started by measuring instead of guessing. A headless Chrome with touch emulation, a 390×844 phone viewport and 120 cards on the board showed three real problems: pinch-to-zoom did not exist at all, a one-finger drag on the canvas could never scroll the page (the canvas owns `touch-action:none` and covers most of the screen), and in landscape the canvas started at y=277 on a 390px-tall viewport. Fixes: two-finger pinch now scales between 0.4× and 2.2× anchored at the finger midpoint, two fingers also pan; on narrow screens a vertical one-finger drag scrolls the page (`window.scrollBy`) while a horizontal one pans the canvas, so both gestures coexist; the landscape layout compresses the header and toolbar (144px → 72px) and pins the canvas to `100vh - 168px`, bringing the canvas from y=277 to y=164 and fully on screen. Panning 120 cards runs at 60 fps with a 17 ms worst frame gap. 454 self-check cases pass.
+
+§4.7 剩下这四项都是"得上真设备才知道"的事，所以先量再改。用 headless Chrome + 触摸模拟，390×844 手机视口、画布上放 120 张卡片，量出来三个真问题：
+
+- **双指缩放根本不存在**：以前只有滚轮和工具栏按钮，手机上没法缩放。
+- **画布把页面滚死了**：画布占了大半屏且是 `touch-action:none`，手指在画布上怎么滑都不翻页。
+- **横屏画布进不了屏**：844×390 时画布顶端在 y=277，390 的高度里大半被页头与工具栏吃掉。
+
+对应改动：
+
+- **双指捏合缩放**：以两指中点为锚点在 0.4×–2.2× 之间缩放，双指同时移动也能平移画布；抬起一根手指，剩下那根接着平移，画面不会突然卡住（`board.js`）。
+- **手势不再打架**：窄屏上单指**竖向**拖 → 用 `window.scrollBy` 翻页面、画布零位移；单指**横向**拖 → 只平移画布；**双指** → 缩放 + 自由移动。平移只跟按下那根手指（`pointerId`），不会被第二根手指带跑。
+- **横屏专项**：新增 `(max-height:480px) and (orientation:landscape)` 一套——页头副标题收起、入口条与工具栏压扁、工具栏按钮单行横滑，画布高度 `calc(100vh - 168px)`。实测画布顶端 277 → 164、底边 386 ≤ 390，工具栏 144 → 72，一屏能看全画布。
+- **发现的坑**：一开始把画布改成 `touch-action: pan-y` 让浏览器接管竖向滚动，结果**第二根手指的事件被浏览器吞掉**，捏合退化成平移（transform 从 `scale(1)` 变成 `translate(-60px)`）。所以画布必须保留 `touch-action:none`，滚动改成 JS 自己算。
+- **120 卡性能实测**：桌面 1440×900 下卡片渲染 < 100ms（100ms 轮询粒度内全部到齐），连续拖动 60 帧：**60fps，最长帧间隔 17ms**，无需额外优化；卡片超过 80 张时画布顶部已有"图片滚动到位再加载"的提示。
+- **引导补一行**：窄屏才显示的"手机：单指横拖移动画布 · 单指竖滑翻页面 · 双指捏合缩放"。
+- **自检**：全量 **454/454 通过**（新增 9 项：捏合实现与锚点算法、竖滑翻页、横拖平移、只跟按下那根手指、画布保留 `touch-action:none`、横屏媒体查询、窄屏手势提示、多卡性能提示）。
+
+## 上一阶段：M5 · 重跑前自动备份成果快照（v0.75.0，2026-12-22）
 
 > **English brief (v0.75.0)** — Re-running a step overwrites its generated files, and until now the only protection was the override area for hand-edited outputs. This round adds an automatic snapshot: the moment a single-step re-run or a downstream run is confirmed, the files that step is about to regenerate are copied verbatim into `studio/rerun_snapshots/<timestamp>-<step>/`, together with a `meta.json` listing them. The re-run dialog now says how many files will be backed up, lists the most recent snapshot, and offers "restore that version", which copies the files back over the project and reloads the page. Snapshots are capped at five per step (oldest pruned automatically), restoring only touches the files recorded in the snapshot, and deleting a project removes its snapshots with it. The ordering matters: the copy happens before the task thread starts, so a snapshot can never capture freshly generated output. 445 self-check cases pass, and the dialog was verified in a real headless Chrome.
 

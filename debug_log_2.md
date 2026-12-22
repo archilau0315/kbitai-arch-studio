@@ -378,3 +378,21 @@
   3. 自检打印编号与已有分区撞号（都是 `3g.`），改为 `3h.`。
 - 验证：`python -X utf8 -m studio.selftest` → **445/445 通过，失败 0 项**（+14）；headless Chrome 真实点击「重跑这一步」：弹层四条说明正确，底部显示“上次重跑前的备份：2026-12-22 11:52:42 · 2 个文件”与「还原到那一版」，点「先不重跑」后弹层关闭且未发重跑请求。
 - 备注：实验期间造的 `riverfront-creative-center` 快照已在脚本收尾删除，项目里不留测试痕迹；`projects/*/studio/rerun_snapshots/` 属运行期数据，不纳入版本管理；临时脚本在 `%TEMP%\kbitai_snap`，已删；仅本地提交，未推送。
+
+### 110. M5：真机触摸手势、横屏手机与 120 卡性能实测（v0.76.0）
+- 时间：2026-12-22 20:35
+- 模块：`studio/web/{board.js,board_bind.js,board_mobile.css,board_ux.js,index.html,i18n_dict_ask.js}`、`studio/{__init__.py,selftest.py,selftest_cases_gesture.py（新增）}`、`README.md`、`项目开发计划_v0.3.md`
+- 变更：
+  1. **双指捏合缩放**：`board.js` 的 `bindBoardPointer()` 增加 `pts` 指针表与 `startPinch()`，两指按下记 `{z0, d0, cx, cy, tx0, ty0}`；移动时 `z = clamp(z0 * 当前指距 / d0, 0.4, 2.2)`，并按两指中点锚定（`wx = (cx - rect.left - tx0) / z0`，`tx = midX - rect.left - wx * z`），缩放时手指下的内容不跑位。
+  2. **手机单指手势分工**：窄屏（≤820px）单指竖向滑动改为 `window.scrollBy(0, -dy)` 翻页面，横向滑动才平移画布；桌面与平板仍是整块平移。抬指时把剩下那根手指转成平移，不会卡住。
+  3. **只跟按下那根手指**：pan 状态记录 `pid`，移动时 `ev.pointerId !== d.pid` 直接返回，第二根手指不再把画布带偏。
+  4. **横屏手机专项**：`board_mobile.css` 新增 `@media (max-height: 480px) and (orientation: landscape)`，压缩 `.main` 内边距、隐藏 `.subtitle` 与引导卡、把入口条/工具栏压成单行横滑，画布 `height: calc(100vh - 168px); min-height: 220px`，解决横屏时画布底边超出屏幕的问题。
+  5. **手势提示**：`board_ux.js` 引导卡加一行 `.guide-touch`（仅窄屏显示）：单指横拖移动画布 · 单指竖滑翻页面 · 双指捏合缩放。
+  6. **自检**：新增 `selftest_cases_gesture.py` 的 `part_gesture()` 9 项，并在 `selftest.py` 登记到 `PART_ORDER`（打印编号 `4z.`）。
+- 问题与处理：
+  1. 最初给 `.board-stage` 用 `touch-action: pan-y` 想"交给浏览器滚页"，实测第二根手指的事件被浏览器吞掉，捏合退化成平移（transform 只出现 `translate(-60px)`，没有 scale）；改回 `touch-action: none` 并让 JS 自己算滚动，双指与单指手势才都正常。
+  2. 手势测点一开始落在底部 AI 输入条（dockTop 729）上，测出"页面滚了画布也动了"的假象；改到画布内 `left+40 / top+70`，并在滚动后重新取画布矩形再测捏合。
+  3. 捏合一度测出 `scale(1)`：滚动后旧坐标已失效，且 pan 未绑 pointerId 被第二根手指带偏；补 `pid` 过滤 + 重取坐标后实测 `scale(2.2)`。
+  4. 自检项"双指捏合缩放已实现"断言写成 `mode === "pinch"`（源码里只有 `mode: "pinch"` 与 `!== "pinch"`），改为匹配 `mode: "pinch"` 后通过。
+- 验证：`python -X utf8 -m studio.selftest` → **454/454 通过，失败 0 项**（+9）。真机口径量测（Chrome CDP 触摸事件 + 设备模拟）：竖屏 390×844 单指上滑页面滚动 `0 → 176` 且画布位移变化 `false`；单指横拖画布 `translate(136px,40px) scale(1)`；双指 `scale(1) → 2.2`（`translate(191.2px,-44.13px)`）；横屏 844×390 画布 `stageTop 277 → 164`、`stageBottom 737 → 386`（≤ 390 不超出）、工具栏高 `144 → 72`、横向 `overflowX 0`；120 张卡片项目首屏渲染 `<0.1s`，拖动 60 帧 `fps 60`、最长单帧 `17ms`。
+- 备注：量测用的 `_perf-120` 项目与测试产生的 `board_history.json` 已删除，项目目录不留测试数据；临时脚本 `%TEMP%\kbitai_ux`（`measure.py` / `probe.py`）已清理；计划内 §4.7 剩余项至此清空，仅留"iOS Safari / Android Chrome 真机复验"作为可选后续；仅本地提交，未推送。

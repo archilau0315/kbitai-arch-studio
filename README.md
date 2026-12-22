@@ -4,7 +4,37 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：多图批量解读（v0.61.0，2026-12-22）
+## M4 收口：多模态输入闭环完成（v0.62.0，2026-12-22）
+
+> **English brief** — M4 is wrapped up within the canvas multimodal scope. Across v0.51–v0.61 the canvas gained: asset references, dragged assets, skill nodes, template layout generation, output nodes with editing/versioning/export, knowledge references inside AI replies, reference-reading cards, template drafts, and batch upload for both. Every AI result stays "AI suggestion" until the user confirms it, and no project file is overwritten. Two planned items are explicitly deferred, not claimed: native PPTX/HTML template parsing and PPTX/HTML re-layout export. Current re-layout outputs a reviewable PNG through the offline layout engine. All 319 self-check cases pass.
+
+M4（阶段 4：多模态输入）按「画布内看图、拆模板、确认后使用」的范围收口，共 11 个小步（v0.51.0 → v0.61.0）。
+
+**已完成**
+
+| 计划任务 | 落地方式 | 版本 |
+| --- | --- | --- |
+| 草图/参考图上传 | 画布资产面板上传，图片归档到项目 uploads，节点可直接打开原图 | v0.59.0 |
+| 视觉解读卡 | 客观描述 + 可借鉴/不照搬/应用建议/待确认问题，默认「AI 建议（待确认）」，可就地编辑 | v0.59.0 |
+| 无视觉模型兜底 | 未配置看图模型时图片照存，生成空白解读卡手动填写，流程不断 | v0.59.0 |
+| 解读确认后才生效 | 点「确认解读」才标为已确认并进入后续 AI 上下文 | v0.59.0 |
+| 模板拆解 | 上传图纸/展板参考图拆出版式草案，挂成待确认节点，确认后进模板库 | v0.60.0 |
+| 模板重排 | 模板节点用离线排版引擎生成 1600×1130 待确认排版图，重复生成不覆盖 | v0.54.0 |
+| 批量处理 | 参考图一次最多 6 张、模板参考图最多 4 张，并排成节点，单张失败不拖累 | v0.61.0 |
+
+**明确不做（不计入 M4，转 M5 前置遗留）**
+
+- **L1 PPTX / HTML 原生模板拆解**：当前拆解基于图片参考图，尚未解析 PPTX 页面类型、字体层级与占位区。
+- **L2 PPTX / HTML 重排导出**：当前重排产出 PNG 排版图，尚不能导出同风格 PPTX / HTML。
+- **L3 应用映射开关**：解读卡确认后进入 AI 上下文与来源连线，但未做「逐项开/关 + 重跑前后对比」。
+
+**验证**
+
+- 全量自检 **319/319 通过，失败 0 项**。
+- 浏览器实测覆盖 v0.59.0（解读卡确认/编辑）、v0.60.0（模板草案挂载与确认）；v0.61.0 批量上传因浏览器工具不可用，仅完成接口复验与前端语法检查，页面实测列入下次补测。
+- 所有临时验收项目、草案、模板与临时服务均已清理。
+
+## 上一阶段：多图批量解读（v0.61.0，2026-12-22）
 
 > **English brief** — The canvas upload forms now accept several images at once: up to 6 sketches or references per batch for reading cards, and up to 4 drawings per batch for template drafts. The backend processes each image separately and lays the resulting nodes out in one row, so nothing overlaps. One bad file no longer aborts the batch — it is skipped and reported by filename, while successful images still become pending nodes. Without a vision model, image readings still fall back to blank cards for manual input; template drafts stay strict and report the missing model. Single-image behaviour is unchanged. This closes the remaining batch items of M4.
 

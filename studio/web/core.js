@@ -91,6 +91,7 @@ const S = {
   boardAssets: [],
   boardPicker: false,
   boardImgBusy: false,
+  boardTemplateBusy: "",
   doctor: null,
   doctorLoading: false,
   backups: [],

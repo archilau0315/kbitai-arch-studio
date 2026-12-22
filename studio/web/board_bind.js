@@ -30,6 +30,29 @@ async function runBoardPlugin(pluginId, sourceId = "") {
   }
 }
 
+async function runBoardTemplate(sourceId) {
+  if (S.boardTemplateBusy || !S.currentId) return;
+  const picker = document.querySelector(`[data-bd-template-source="${sourceId}"]`);
+  const sourceRel = picker ? picker.value : "";
+  if (!sourceRel) return toast("请选择一张项目图片", "bad");
+  S.boardTemplateBusy = sourceId;
+  renderCollab();
+  try {
+    const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(sourceId)}/template-run`, {
+      method: "POST", body: { source_rel: sourceRel },
+    });
+    applyBoard(data);
+    S.boardTemplateBusy = "";
+    renderCollab();
+    focusCard((data.card || {}).id || sourceId);
+    toast("已生成真实待确认排版图；未调用模型，原图未修改", "ok");
+  } catch (e) {
+    S.boardTemplateBusy = "";
+    renderCollab();
+    toast(e.message, "bad");
+  }
+}
+
 function bindCollab() {
   const stage = $("#board-stage");
   // 命令条点“取消选择”时回到画布：清掉选中并重画描边（window 监听只绑一次）
@@ -179,6 +202,9 @@ function bindCollab() {
     const card = (S.board || []).find((c) => c.id === btn.dataset.bdPluginNode);
     if (card && card.ref_kind === "plugin") runBoardPlugin(card.ref_id, card.id);
   }));
+  $$("[data-bd-template-node]").forEach((btn) => btn.addEventListener("click", () => {
+    runBoardTemplate(btn.dataset.bdTemplateNode);
+  }));
   const addImgsBtn = $("#btn-bd-add-images");
   if (addImgsBtn) addImgsBtn.addEventListener("click", async () => {
     const sel = $("#bd-assets");
@@ -231,7 +257,7 @@ function bindCollab() {
         S.boardPick = [];
         const card = (S.board || []).find((c) => c.id === S.boardCtx);
         if (card && card.type === "image" && card.source_rel) {
-          S.boardRef = { rel: card.source_rel, title: card.title || "这张图" };
+          S.boardRef = { rel: card.template_app_id ? card.output_rel : card.source_rel, title: card.title || "这张图" };
         }
       } else if (ev.target.closest(".bgroup, .bflow, .binsp, .bbatch, .bmini, .board-empty")) {
         return;
@@ -296,13 +322,18 @@ function bindCollab() {
     } catch (e) { toast(e.message, "bad"); }
   };
   const removeCard = async (cid) => {
-    if (!window.confirm("确认删除这张卡片吗？删除意见卡会同时删除它的 AI 回应。")) return;
+    const card = (S.board || []).find((c) => c.id === cid);
+    const isTemplate = !!(card && card.template_app_id);
+    const msg = isTemplate
+      ? "确认删除这张排版图吗？将同时删除对应排版记录和 PNG 文件；原图与模板不受影响。"
+      : "确认删除这张卡片吗？删除意见卡会同时删除它的 AI 回应。";
+    if (!window.confirm(msg)) return;
     try {
       const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(cid)}`, { method: "DELETE" });
       applyBoard(data);
       delete S.boardEditing[cid];
       renderCollab();
-      toast("卡片已删除", "ok");
+      toast(isTemplate ? "排版图、排版记录和卡片已删除" : "卡片已删除", "ok");
     } catch (e) { toast(e.message, "bad"); }
   };
 
@@ -327,6 +358,17 @@ function bindCollab() {
     renderCollab();
   }));
   $$("[data-bd-save]").forEach((b) => b.addEventListener("click", () => saveEdited(b.dataset.bdSave)));
+  $$("[data-bd-template-confirm]").forEach((b) => b.addEventListener("click", async () => {
+    if (!window.confirm("确认采用这张排版图吗？只会确认此排版记录，不会覆盖原图或其它成果。")) return;
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(S.currentId)}/board/cards/${encodeURIComponent(b.dataset.bdTemplateConfirm)}/template-confirm`, {
+        method: "POST", body: {},
+      });
+      applyBoard(data);
+      renderCollab();
+      toast("排版图已确认；原图与其它成果未修改", "ok");
+    } catch (e) { toast(e.message, "bad"); }
+  }));
   $$("[data-bd-confirm]").forEach((b) => b.addEventListener("click", () => {
     if (!window.confirm("确认采用这条 AI 建议吗？确认后卡片会标为“已确认（用户）”，但不会自动改动正式成果文件。")) return;
     updateStatus(b.dataset.bdConfirm, "confirmed", "已确认采用（标为“已确认（用户）”）");

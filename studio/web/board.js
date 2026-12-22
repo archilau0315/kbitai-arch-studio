@@ -303,7 +303,9 @@ async function citeAsset(kind, refId, title, text, pos) {
     renderCollab();
     const cardId = (data.card || {}).id || "";
     if (pos && cardId) focusCard(cardId);
-    toast(kind === "plugin" ? "插件节点已添加，点击“运行插件”执行" : `已引用「${title}」到画布`, "ok");
+    toast(kind === "plugin" ? "插件节点已添加，点击“运行插件”执行"
+      : kind === "template" ? "模板节点已添加，选择项目图片后可生成待确认排版图"
+        : `已引用「${title}」到画布`, "ok");
   } catch (e) { toast(e.message, "bad"); }
 }
 

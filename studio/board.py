@@ -457,6 +457,9 @@ def delete_card(project_id: str, card_id: str) -> dict:
     root = _root(project_id)
     with _LOCK:
         cards = _load(root)
+        target = next((c for c in cards if c.get("id") == card_id), None)
+        if target and target.get("template_app_id"):
+            templates.delete_app(project_id, target["template_app_id"])
         cards = [c for c in cards if c.get("id") != card_id and c.get("parent_id") != card_id]
         cards = board_groups.prune_members(cards, card_id)
         _save(root, cards)
@@ -469,11 +472,13 @@ def delete_card(project_id: str, card_id: str) -> dict:
 
 def board_view(project_id: str) -> dict:
     """画布视图：卡片 + 方案分区框（按当前坐标算，不移动卡片）+ 步骤/成果只读节点。"""
+    from . import board_template
+
     root = _root(project_id)
     if not root.exists():
         raise ValueError("项目不存在")
     with _LOCK:
-        cards = _load(root)
+        cards = board_template.reconcile(project_id, _load(root))
     data = _result(cards)
     data["flow"] = board_nodes.project_nodes(project_id)
     data["links"] = board_links.graph(project_id)
@@ -631,11 +636,13 @@ def board_assets() -> dict:
         pass
     tpl = []
     try:
-        for t in (templates.get_state().get("confirmed") or []):
+        state = templates.get_state()
+        for t in (state.get("confirmed") or []) + (state.get("presets") or []):
+            summary = "；".join(str(x) for x in (t.get("rules") or [])[:3])
             tpl.append({
                 "id": t.get("id", ""),
                 "title": str(t.get("name") or t.get("title") or "")[:80],
-                "summary": str(t.get("style") or t.get("desc") or "")[:200],
+                "summary": (summary or str(t.get("style") or t.get("desc") or ""))[:200],
             })
     except Exception:  # noqa: BLE001
         pass
@@ -705,7 +712,7 @@ def add_reference_card(project_id: str, kind: str, ref_id: str, title: str,
             "at": now_text(),
             "updated_at": now_text(),
         }
-        if kind == "plugin":
+        if kind in ("plugin", "template"):
             card["run_count"] = 0
         cards.append(card)
         _save(root, cards)

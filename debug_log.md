@@ -981,3 +981,18 @@ egulation.py(225)、principle.py(171)、	ypology.py(125)、cases.py(105)、mater
   2. Chrome 中文实测：框选知识与技能两张参考卡后发问，意见和回复均显示「带入 2 条参考」，回复包含甲乙标记，来源连线完整；编辑原参考后再次回应仍读取原快照，删除两张来源卡后意见和两条回复仍保留。
   3. Chrome 英文复验：`Select & ask`、`2 reference(s) included`、`1 reference(s) will be included in this request only` 等文案正确，选择后输入框自动聚焦，控制台无错误；独立验收项目、模拟模型、标签页和本机服务均已清理。
 - 备注：本轮只把参考快照带入 AI 回应，不执行技能、不套用模板、不自动核实规范、不修改正式成果；M4 尚未完成。
+
+### 88. 模板节点生成待确认排版图（v0.54.0，M4 第四小步）
+- 时间：2026-12-22 08:05
+- 模块：`studio/board_template.py`、`studio/board.py`、`studio/server.py`、`studio/selftest.py`、`studio/selftest_cases_lineage.py`、`studio/web/{board.js,board_assets.js,board_bind.js,board_card.js,core.js,i18n_dict_ask.js,index.html}`、`studio/__init__.py`、`README.md`
+- 变更：
+  1. **真实模板运行**：新增 `board_template.run_template()`，校验模板引用节点和单张项目图片后直接复用 `templates.apply_template()`，生成真实 1600×1130 PNG、`template-apps` 记录与待确认图片卡；来源节点记录运行次数，重复运行生成独立结果。
+  2. **来源与删除边界**：结果以 `template_app_id` 关联真实排版记录，以 `ref_ids` 绘制模板节点及已有原图卡的来源线，不写 `parent_id`，因此删除来源节点不会级联删除结果；删除结果卡时才同步删除对应记录和 PNG，原图不修改。
+  3. **双侧重排对账**：新增画布确认接口并复用 `templates.confirm_app()`；`board_view()` 加载时调用 `reconcile()`，同步工作台确认状态，清理已在工作台删除的结果卡及其分组成员关系。
+  4. **画布交互与双语**：资产面板同时提供系统预置和已确认模板；模板节点提供项目图片单选、手动生成、运行次数和离线说明；结果卡显示待确认 / 已确认、原图来源、确认和删除入口，选中结果进行讨论时使用生成图而非原图。新增接口、按钮、状态和错误提示均补齐中英词条，版本升级到 v0.54.0。
+  5. **自检**：新增 `part_board_template()` 14 项，覆盖预置模板发现、非法输入与节点拒绝、真实 PNG 尺寸、来源关系、重复运行、双侧确认 / 删除对账、来源删除隔离和原图保留。
+- 验证：
+  1. 相关 Python 编译、JavaScript `node --check` 通过；全量 `python -m studio.selftest` → **272/272 通过，失败 0 项**。主要模块行数：`board.py` 745、`server.py` 586、`board_bind.js` 424、`board_card.js` 218，新增模板模块低于 500 行。
+  2. Chrome 实测两次独立生成、两条 SVG 来源线与「已生成 2 次」；确认一张、删除另一张后，模板节点与一张已确认结果保留；英文界面显示 `Generate pending layout`、`Generated 2 times`、`Template layout (confirmed)` 等，控制台无错误。
+  3. 最终接口状态为一条已确认排版记录及对应结果卡；临时项目 `_-_v054` 已删除，验收标签页无残留，本机服务已停止。
+- 备注：本轮只支持手动、单图、离线模板排版，结果始终待用户确认，不覆盖正式成果，不代表 M4 完成。删除行为与代码路径已验证，但原生 `confirm` 弹窗未单独取证，因此不把弹窗显示列为已验证项。

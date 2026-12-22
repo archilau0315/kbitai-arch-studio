@@ -4,7 +4,19 @@
 
 > 换电脑继续开发：请先看 [交接说明](交接说明.md)。
 
-## 当前阶段：知识参考进入 AI 回应（v0.53.0，2026-12-22）
+## 当前阶段：模板节点生成待确认排版图（v0.54.0，2026-12-22）
+
+> **English brief** — Preset and confirmed templates can now be added to the canvas as manually triggered nodes. Select one project image and click *Generate pending layout* to run the existing offline layout engine. Each run creates an independent 1600×1130 PNG, a real template-app record and a pending image card with source links and a run count. Confirmation stays synchronized between the canvas and the template workbench. Deleting a result removes only its own record and PNG; deleting the source template node never deletes its results. Source images and official outputs are never overwritten. No model is called, no fee is incurred, and no batch expansion or M4 completion is claimed.
+
+本轮（v0.54.0）让模板从“可引用卡”升级为可手动运行的画布节点，形成「选模板 → 选一张项目图片 → 生成待确认排版图 → 确认或删除」的真实离线闭环。
+
+- **手动单图生成**：系统预置与已确认模板都可添加为画布节点；选择一张项目图片后点击「生成待确认排版图」，直接复用现有 Pillow 排版引擎，不调用模型、不产生模型费用，也不会自动批量运行。
+- **结果独立可追溯**：每次运行新增独立的 1600×1130 PNG、`template-apps` 记录和待确认图片卡，节点累计运行次数；结果通过 `ref_ids` 连线到模板节点及已有原图卡，重复运行不会覆盖旧结果。
+- **确认与删除同源**：画布确认会更新同一条排版记录；在工作台确认或删除后，画布加载时也会对账。删除生成结果只删除该结果卡、对应记录和 PNG；删除模板来源节点不会级联删除结果，原图始终保留。
+- **范围边界**：结果必须经过用户确认，不会自动替换正式成果；本轮不包含技能节点执行、自动排版、批量展开或 M4 完成声明。
+- **验证**：全量自检 **272/272 通过**，新增 14 项模板节点检查；Chrome 实测两次独立生成、运行计数与来源连线、确认和删除同步，以及英文界面，控制台无错误。临时验收项目与服务均已清理。
+
+## 上一阶段：知识参考进入 AI 回应（v0.53.0，2026-12-22）
 
 > **English brief** — Knowledge, confirmed-template and skill reference cards can now be explicitly selected for a canvas question. The opinion stores a snapshot of each selected title and text at creation time and includes that snapshot in its AI request. Source links and reference counts make the relationship visible. Editing or deleting a source card never changes the existing snapshot or deletes the discussion. References are treated as user-provided material, not verified regulations, executed skills or applied templates. This increment does not modify official outputs or complete M4.
 
@@ -377,7 +389,7 @@ P1 五项（v0.25.0 ~ v0.26.0）已完成，路径变化：
 ```powershell
 python studio.py            # 自动打开浏览器，默认 http://127.0.0.1:8765/
 python studio.py --port 8766 --no-browser
-python -m studio.selftest   # 当前自检 248 项，全部通过
+python -m studio.selftest   # 当前自检 272 项，全部通过
 ```
 
 备份与恢复在页面里操作：侧栏“更多 → 环境自检 → 数据备份与恢复”，点“立即备份”即可；备份文件在工作区 `backups/`（不进 Git，保留最近 10 份），恢复前会自动再做一份安全备份。
@@ -388,7 +400,7 @@ python -m studio.selftest   # 当前自检 248 项，全部通过
 - **分步执行与确认闸门**：把 V1 全流程登记成 9 个小步骤；其中解读任务书、设计策略、主创讨论、方案与比选、汇报文件 5 个关键步骤完成后会停下来等待确认。全部 AI 结论先标“AI 建议（待确认）”，用户点确认后才继续并变为“已确认（用户）”；可填写确认意见、否决并停止、或中途停止任务。
 - **模型设置**：支持 OpenAI 兼容接口（OpenRouter、主流厂商兼容地址、本地 Ollama 等）；API Key 用 Windows 系统加密（DPAPI）保存在本机 `settings/`（不进 Git），界面只显示尾号；支持测试连接、设为默认、删除。断网或无模型时仍可用 V1 离线引擎出图。
 - **环境自检页**：检查 Python、Pillow、浏览器、ffmpeg、知识库、本机加密与模型配置状态。
-- **模块拆分**：`studio/` 下按路径、存储、加密、模型网关、项目、会话、技能、任务、服务、自检拆成小模块；入口为 `studio.py`。备份与恢复在 `studio/backup.py`，网页取正文在 `studio/webimport.py`，重复导入判断在 `studio/kbdedupe.py`，文字成果的人工覆盖与历史版本在 `studio/overrides.py`；统一输入的本地路由在 `studio/router.py`，配套回归语料在 `studio/router_corpus.py`。
+- **模块拆分**：`studio/` 下按路径、存储、加密、模型网关、项目、会话、技能、任务、服务、自检拆成小模块；入口为 `studio.py`。备份与恢复在 `studio/backup.py`，网页取正文在 `studio/webimport.py`，重复导入判断在 `studio/kbdedupe.py`，文字成果的人工覆盖与历史版本在 `studio/overrides.py`；统一输入的本地路由在 `studio/router.py`，配套回归语料在 `studio/router_corpus.py`；画布模板节点与真实排版记录同步在 `studio/board_template.py`。
 - **前端模块化（2026-12-21）**：`studio/web/` 由单个 2749 行 `app.js` 拆成多个 ES 模块，`index.html` 只加载 `main.js`：`core.js`（状态与公共工具）、`ask.js`（统一输入与动作调度）、`nav.js`（导航与页面切换）、`data.js`（数据加载）、`theme.js`（浅色 / 深色 / 高对比切换与记忆）、`workbench.js` / `templates.js` / `refcards.js` / `aigen.js`（工作台、模板重排、解读卡、AI 生图）、`team.js`（AI 员工与纪要）、`kb.js` + `kb_bind.js`（知识库视图与交互）、`skills.js`、`plugins.js`、`models.js`、`board.js` + `board_bind.js` + `board_zone.js` + `board_card.js` + `board_compare.js` + `board_lineage.js` + `board_assets.js`（协作画布视图、交互、分区与侧栏、卡片分层渲染、并排比较、版本谱系、资产引用）、`palette.js`（命令面板）、`main.js`（入口）；样式拆出 `theme.css`（主题变量与覆盖）。单文件均 ≤500 行；静态服务已显式声明 `text/javascript`，确保浏览器能加载 ES 模块。
 - **界面中英双语（2026-12-21，v0.23.0）**：右上角“EN / 中文”一键切换，选择记在 `localStorage`，刷新后保持。新增 `studio/web/i18n.js`（`t()` 文本翻译、`tx()` 整段模板翻译、`applyShell()` 外壳翻译）与 7 个词典（`i18n_dict_shell.js` / `_workbench.js` / `_board.js` / `_team.js` / `_kb.js` / `_ux.js` / `_ask.js`）；词典以中文原文为键，缺词条时自动回落中文，不会出现空白。服务端下发的中文（步骤名、角色卡、成果标签、预置版式）同样收录，AI 回答、用户内容与运行日志保持原语言。
 - **端到端实测（2026-12-20）**：通过工作室接口从示例任务书跑完 9 步，5 个确认闸门（解读任务书 / 策略 / 主创讨论 / 方案与比选 / 汇报文件）逐一停下并确认，最终通过“交付完整性检查”：48 张图纸、15 张效果图、3 个视频、41 页 PPTX（70 个媒体）、HTML 成果页、7 泳道 56 卡片无限画布；实测后已清理临时测试项目。

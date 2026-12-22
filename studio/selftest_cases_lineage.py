@@ -141,3 +141,95 @@ def part_board_assets(ctx: Ctx) -> None:
           op_card.get("id") in remaining and reply.get("id") in remaining, str(after.get("error", "")))
     if op_card.get("id"):
         _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{op_card['id']}")
+
+
+def part_board_template(ctx: Ctx) -> None:
+    """模板节点真实离线排版：重复运行、双端确认/删除对账、来源卡不级联。"""
+    from PIL import Image
+
+    base = ctx.base
+    check = ctx.check
+    print("4b-4. 模板节点：真实待确认排版图与来源追踪")
+    _, assets = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/visual-assets")
+    source_rel = ((assets.get("items") or [{}])[0]).get("rel", "")
+    _, catalog = _req(base, "GET", "/api/board-assets")
+    preset = next((x for x in catalog.get("templates", []) if x.get("id") == "preset-top"), {})
+    check("资产面板提供可运行的系统预置模板", bool(preset.get("title")) and bool(preset.get("summary")), str(preset))
+    code, made = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/reference", {
+        "kind": "template", "ref_id": "preset-top", "title": "上图下文（图纸说明）",
+        "text": "主图在上方，下方为设计说明。",
+    })
+    node = made.get("card") or {}
+    node_id = node.get("id", "")
+    check("预置模板可拖入画布形成待运行节点",
+          code == 200 and node.get("ref_kind") == "template" and node.get("run_count") == 0,
+          str(made.get("error", "")))
+    code, empty = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{node_id}/template-run", {})
+    check("模板节点未选图片时拒绝运行", code == 400 and "项目图片" in empty.get("error", ""), str(empty.get("error", "")))
+    code, bad_source = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{node_id}/template-run",
+                            {"source_rel": "missing/outside.png"})
+    check("模板节点拒绝项目外或不存在的图片", code == 400, str(bad_source.get("error", "")))
+    _, opinion = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards", {"text": "错误节点类型"})
+    wrong_id = (opinion.get("card") or {}).get("id", "")
+    code, wrong = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{wrong_id}/template-run",
+                       {"source_rel": source_rel})
+    check("非模板节点不能运行模板排版", code == 400 and "模板节点" in wrong.get("error", ""), str(wrong.get("error", "")))
+    if wrong_id:
+        _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{wrong_id}")
+
+    code, first = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{node_id}/template-run",
+                       {"source_rel": source_rel})
+    card1 = first.get("card") or {}
+    item1 = first.get("item") or {}
+    app1 = item1.get("id", "")
+    output1 = ctx.project_dir / str(item1.get("output_rel") or "")
+    size = None
+    if item1.get("output_rel") and output1.exists():
+        with Image.open(output1) as im:
+            size = im.size
+    check("模板节点生成真实 1600×1130 PNG 与待确认结果卡",
+          code == 200 and size == (1600, 1130) and card1.get("status") == "pending"
+          and card1.get("template_app_id") == app1 and not card1.get("parent_id"), str(first.get("error", "")))
+    check("结果卡保留模板来源和原图路径",
+          node_id in (card1.get("ref_ids") or []) and card1.get("source_rel") == source_rel
+          and card1.get("output_rel") != source_rel, str(card1.get("ref_ids")))
+    _, board1 = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board")
+    source1 = next((c for c in board1.get("cards", []) if c.get("id") == node_id), {})
+    check("首次运行后模板节点计数为 1", source1.get("run_count") == 1, str(source1.get("run_count")))
+
+    code, second = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{node_id}/template-run",
+                        {"source_rel": source_rel})
+    card2 = second.get("card") or {}
+    app2 = (second.get("item") or {}).get("id", "")
+    _, board2 = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board")
+    source2 = next((c for c in board2.get("cards", []) if c.get("id") == node_id), {})
+    check("重复运行新增独立结果且计数为 2",
+          code == 200 and app2 and app2 != app1 and card2.get("id") != card1.get("id")
+          and source2.get("run_count") == 2, str(second.get("error", "")))
+
+    code, confirmed = _req(base, "POST", f"/api/projects/{TEST_PROJECT}/board/cards/{card1.get('id')}/template-confirm", {})
+    _, apps_after = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/template-apps")
+    app1_after = next((x for x in apps_after.get("items", []) if x.get("id") == app1), {})
+    check("画布确认同步真实排版记录",
+          code == 200 and (confirmed.get("card") or {}).get("status") == "confirmed"
+          and app1_after.get("status") == "confirmed", str(confirmed.get("error", "")))
+    _req(base, "POST", f"/api/projects/{TEST_PROJECT}/template-apps/{app2}", {})
+    _, board_external = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board")
+    card2_external = next((c for c in board_external.get("cards", []) if c.get("id") == card2.get("id")), {})
+    check("工作台确认后画布加载自动对账", card2_external.get("status") == "confirmed", str(card2_external.get("status")))
+
+    _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{node_id}")
+    _, after_source = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board")
+    remaining = {c.get("id") for c in after_source.get("cards", [])}
+    check("删除模板来源卡不级联删除已生成结果",
+          card1.get("id") in remaining and card2.get("id") in remaining, str(after_source.get("error", "")))
+    _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/template-apps/{app2}")
+    _, after_external_delete = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/board")
+    remaining = {c.get("id") for c in after_external_delete.get("cards", [])}
+    check("工作台删除排版后画布移除失效结果卡",
+          card2.get("id") not in remaining and card1.get("id") in remaining, str(after_external_delete.get("error", "")))
+    code, deleted = _req(base, "DELETE", f"/api/projects/{TEST_PROJECT}/board/cards/{card1.get('id')}")
+    _, apps_final = _req(base, "GET", f"/api/projects/{TEST_PROJECT}/template-apps")
+    check("画布删除结果同步删除排版记录和 PNG，原图保留",
+          code == 200 and all(x.get("id") != app1 for x in apps_final.get("items", []))
+          and not output1.exists() and (ctx.project_dir / source_rel).exists(), str(deleted.get("error", "")))

@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import __version__, aigen, backup, board, board_candidate, board_groups, board_links, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, step_run, tasks, templates, vision, webimport
+from . import __version__, aigen, backup, board, board_candidate, board_groups, board_links, board_template, brand, chat, doctor, inbox, intents, kb_auto, kb_batch, kbimages, kbfolders, knowledge, minutes, models, overrides, plugins, projects, refcards, roles, router, skillfactory, skills, step_run, tasks, templates, vision, webimport
 from .paths import DEFAULT_PORT, HOST, PROJECTS_DIR, WEB_DIR, WORKSPACE_ROOT
 
 # Windows 的注册表常把 .js 认成 text/plain，浏览器会拒绝加载 ES 模块，这里显式指定
@@ -287,6 +287,14 @@ class StudioHandler(BaseHTTPRequestHandler):
             run = plugins.run_plugin(parts[4], parts[1])
             return self._json({"ok": True, "run": run, **board.add_plugin_result(
                 parts[1], run, source_id=str(body.get("source_id") or ""))})
+        if len(parts) == 6 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards" and method == "POST":
+            if parts[5] == "template-run":
+                body = self._body()
+                return self._json({"ok": True, **board_template.run_template(
+                    parts[1], parts[4], str(body.get("source_rel") or ""), str(body.get("title") or ""),
+                    str(body.get("subtitle") or ""), body.get("notes") or "")})
+            if parts[5] == "template-confirm":
+                return self._json({"ok": True, **board_template.confirm_result(parts[1], parts[4])})
         if len(parts) == 5 and parts[0] == "projects" and parts[2] == "board" and parts[3] == "cards":
             if method == "POST":
                 return self._json({"ok": True, **board.update_card(parts[1], parts[4], self._body())})

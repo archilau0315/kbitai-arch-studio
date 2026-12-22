@@ -26,14 +26,20 @@ function moreBox(id, html) {
 function imageCard(c) {
   const more = moreBox(c.id, `<a class="btn" href="${esc(c.image_url || "")}" target="_blank" rel="noopener">看大图</a>
     <button class="btn" data-bd-del="${esc(c.id)}">删除</button>`);
-  return cardShell(c, "image", "blue", c.label || "项目成果图", esc(c.title || ""), `
+  const isTemplate = !!c.template_app_id;
+  const meta = isTemplate ? `${esc(c.title || "")} · 原图：${esc(c.source_title || c.source_rel || "")}` : esc(c.title || "");
+  const main = !isTemplate
+    ? `<button class="btn primary" data-bd-aimg="${esc(c.id)}">就这张图提意见</button>`
+    : c.status === "confirmed"
+      ? `<span class="chip green">已确认（用户）</span>`
+      : `<button class="btn primary" data-bd-template-confirm="${esc(c.id)}">确认采用</button>`;
+  return cardShell(c, "image", isTemplate ? (c.status === "confirmed" ? "green" : "amber") : "blue",
+    c.label || "项目成果图", meta, `
     <div class="bcard-img-wrap">
       <a href="${esc(c.image_url || "")}" target="_blank" rel="noopener"><img src="${esc(c.image_url || "")}" alt="${esc(c.title || "项目图纸或效果图")}" draggable="false" /></a>
     </div>
-    <div class="bcard-actions">
-      <button class="btn primary" data-bd-aimg="${esc(c.id)}">就这张图提意见</button>
-      ${moreBtn(c.id, true)}
-    </div>
+    ${isTemplate ? `<div class="bcard-text">离线真实排版 · 未调用模型 · 原图未修改</div>` : ""}
+    <div class="bcard-actions">${main}${moreBtn(c.id, true)}</div>
     ${more}`);
 }
 
@@ -160,14 +166,24 @@ function referenceCard(c) {
       <div class="bcard-actions"><button class="btn primary" data-bd-save="${esc(c.id)}">保存修改</button><button class="btn" data-bd-cancel="${esc(c.id)}">取消</button></div>`;
   }
   const plugin = c.ref_kind === "plugin";
-  const runMeta = plugin ? `<span>${c.run_count ? `已运行 ${c.run_count} 次` : "待运行"}</span>` : "";
+  const template = c.ref_kind === "template";
+  const assets = S.boardAssets || [];
+  const runMeta = plugin ? `<span>${c.run_count ? `已运行 ${c.run_count} 次` : "待运行"}</span>`
+    : template ? `<span>${c.run_count ? `已生成 ${c.run_count} 次` : "待生成排版图"}</span>` : "";
   const meta = [runMeta, c.at ? esc(c.at) : ""].filter(Boolean).join(" · ");
+  const picker = template && !S.boardEditing[c.id] ? `<select class="select" data-bd-template-source="${esc(c.id)}" style="width:100%;margin:10px 0 6px">
+    <option value="">选择一张项目图片</option>
+    ${assets.map((a) => `<option value="${esc(a.rel)}">${esc(a.label)}</option>`).join("")}
+    ${assets.length ? "" : `<option value="" disabled>暂无项目图片，请先上传或生成</option>`}
+  </select>` : "";
   const run = plugin
     ? `<button class="btn primary" data-bd-plugin-node="${esc(c.id)}" ${S.boardPluginBusy ? "disabled" : ""}>${S.boardPluginBusy === c.ref_id ? "运行中…" : "运行插件"}</button>`
-    : `<button class="btn primary" data-bd-use-ref="${esc(c.id)}">选中并提问</button>`;
+    : template ? `<button class="btn primary" data-bd-template-node="${esc(c.id)}" ${S.boardTemplateBusy || !assets.length ? "disabled" : ""}>${S.boardTemplateBusy === c.id ? "排版生成中…" : "生成待确认排版图"}</button>` : "";
+  const ask = plugin ? "" : `<button class="btn ${template ? "" : "primary"}" data-bd-use-ref="${esc(c.id)}">选中并提问</button>`;
   return cardShell(c, "reference", "blue", c.label || "引用参考", meta,
-    `<div class="bcard-title">${esc(c.title || "")}</div>` + body +
-    `<div class="bcard-actions">${run}<span class="chip slate">${kindLabel}</span>${moreBtn(c.id, true)}</div>${more}`);
+    `<div class="bcard-title">${esc(c.title || "")}</div>` + body + picker +
+    `${template ? `<div class="hint">离线生成，不调用模型，不改原图</div>` : ""}` +
+    `<div class="bcard-actions">${run}${ask}<span class="chip slate">${kindLabel}</span>${moreBtn(c.id, true)}</div>${more}`);
 }
 
 function cardShell(c, kind, chipCls, labelText, meta, body, extraHead) {
@@ -178,7 +194,7 @@ function cardShell(c, kind, chipCls, labelText, meta, body, extraHead) {
   if (S.boardCtx === c.id) cls += " ctx";
   const x = Number(c.x) || 0;
   const y = Number(c.y) || 0;
-  const refIds = (c.references || []).map((r) => r.id).filter(Boolean).join(",");
+  const refIds = [...new Set([...(c.ref_ids || []), ...(c.references || []).map((r) => r.id)])].filter(Boolean).join(",");
   return `<div class="${cls}" data-bd-card="${esc(c.id)}" data-parent="${esc(c.parent_id || "")}" data-refs="${esc(refIds)}" data-x="${x}" data-y="${y}" style="left:${x}px;top:${y}px">
     <div class="bcard-head" title="按住这里可拖动卡片">
       <span class="chip ${chipCls}">${esc(labelText)}</span>
